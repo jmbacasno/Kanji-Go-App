@@ -1,0 +1,6288 @@
+[
+  {
+    "id": "ichi",
+    "character": "一",
+    "strokeCount": 1,
+    "meanings": [
+      "One"
+    ],
+    "onyomi": [
+      "イチ",
+      "イツ"
+    ],
+    "kunyomi": [
+      "ひと-",
+      "ひと.つ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "一 (one)",
+    "mnemonic": "A single horizontal brush stroke laid flat on washi paper represents the number one.",
+    "examples": [
+      {
+        "word": "一つ",
+        "reading": "ひとつ",
+        "meaning": "one thing"
+      },
+      {
+        "word": "一月",
+        "reading": "いちがつ",
+        "meaning": "January"
+      }
+    ],
+    "frequency": 2,
+    "learningOrder": 1
+  },
+  {
+    "id": "ni",
+    "character": "二",
+    "strokeCount": 2,
+    "meanings": [
+      "Two"
+    ],
+    "onyomi": [
+      "ニ"
+    ],
+    "kunyomi": [
+      "ふた",
+      "ふた.つ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "二 (two)",
+    "mnemonic": "Two parallel strokes—a shorter heaven line above a wider earth line—count two.",
+    "examples": [
+      {
+        "word": "二つ",
+        "reading": "ふたつ",
+        "meaning": "two things"
+      },
+      {
+        "word": "二月",
+        "reading": "にがつ",
+        "meaning": "February"
+      }
+    ],
+    "frequency": 9,
+    "learningOrder": 2
+  },
+  {
+    "id": "san",
+    "character": "三",
+    "strokeCount": 3,
+    "meanings": [
+      "Three"
+    ],
+    "onyomi": [
+      "サン"
+    ],
+    "kunyomi": [
+      "み",
+      "みっ.つ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "一 (one)",
+    "mnemonic": "Three stacked horizontal bars bridging heaven, humanity, and earth.",
+    "examples": [
+      {
+        "word": "三つ",
+        "reading": "みっつ",
+        "meaning": "three things"
+      },
+      {
+        "word": "三日",
+        "reading": "みっか",
+        "meaning": "3rd day of month"
+      }
+    ],
+    "frequency": 14,
+    "learningOrder": 3
+  },
+  {
+    "id": "shi",
+    "character": "四",
+    "strokeCount": 5,
+    "meanings": [
+      "Four"
+    ],
+    "onyomi": [
+      "シ"
+    ],
+    "kunyomi": [
+      "よ",
+      "よん",
+      "よっ.つ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "囗 (enclosure)",
+    "mnemonic": "A square enclosure divided inside with two curtains forming four corners.",
+    "examples": [
+      {
+        "word": "四つ",
+        "reading": "よっつ",
+        "meaning": "four things"
+      },
+      {
+        "word": "四月",
+        "reading": "しがつ",
+        "meaning": "April"
+      }
+    ],
+    "frequency": 41,
+    "learningOrder": 4
+  },
+  {
+    "id": "go",
+    "character": "五",
+    "strokeCount": 4,
+    "meanings": [
+      "Five"
+    ],
+    "onyomi": [
+      "ゴ"
+    ],
+    "kunyomi": [
+      "いつ",
+      "いつ.つ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "二 (two)",
+    "mnemonic": "Crossed tally strokes between top and bottom bars marking five.",
+    "examples": [
+      {
+        "word": "五つ",
+        "reading": "いつつ",
+        "meaning": "five things"
+      },
+      {
+        "word": "五月",
+        "reading": "ごがつ",
+        "meaning": "May"
+      }
+    ],
+    "frequency": 31,
+    "learningOrder": 5
+  },
+  {
+    "id": "roku",
+    "character": "六",
+    "strokeCount": 4,
+    "meanings": [
+      "Six"
+    ],
+    "onyomi": [
+      "ロク"
+    ],
+    "kunyomi": [
+      "む",
+      "むっ.つ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "八 (eight)",
+    "mnemonic": "A peaked lid sitting neatly atop two sturdy legs stands for six.",
+    "examples": [
+      {
+        "word": "六つ",
+        "reading": "むっつ",
+        "meaning": "six things"
+      },
+      {
+        "word": "六月",
+        "reading": "ろくがつ",
+        "meaning": "June"
+      }
+    ],
+    "frequency": 93,
+    "learningOrder": 6
+  },
+  {
+    "id": "shichi",
+    "character": "七",
+    "strokeCount": 2,
+    "meanings": [
+      "Seven"
+    ],
+    "onyomi": [
+      "シチ"
+    ],
+    "kunyomi": [
+      "なな",
+      "なな.つ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "一 (one)",
+    "mnemonic": "An upside-down number 7 crossed with a diagonal slash.",
+    "examples": [
+      {
+        "word": "七つ",
+        "reading": "ななつ",
+        "meaning": "seven things"
+      },
+      {
+        "word": "七月",
+        "reading": "しちがつ",
+        "meaning": "July"
+      }
+    ],
+    "frequency": 115,
+    "learningOrder": 7
+  },
+  {
+    "id": "hachi",
+    "character": "八",
+    "strokeCount": 2,
+    "meanings": [
+      "Eight"
+    ],
+    "onyomi": [
+      "ハチ"
+    ],
+    "kunyomi": [
+      "や",
+      "やっ.つ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "八 (eight)",
+    "mnemonic": "Two strokes dividing outward symmetrically—easily split into halves for eight.",
+    "examples": [
+      {
+        "word": "八つ",
+        "reading": "やっつ",
+        "meaning": "eight things"
+      },
+      {
+        "word": "八月",
+        "reading": "はちがつ",
+        "meaning": "August"
+      }
+    ],
+    "frequency": 92,
+    "learningOrder": 8
+  },
+  {
+    "id": "kyuu",
+    "character": "九",
+    "strokeCount": 2,
+    "meanings": [
+      "Nine"
+    ],
+    "onyomi": [
+      "キュウ",
+      "ク"
+    ],
+    "kunyomi": [
+      "ここの",
+      "ここの.つ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "乙 (second)",
+    "mnemonic": "A bent arm hooking upward—one finger tucked away leaves nine.",
+    "examples": [
+      {
+        "word": "九つ",
+        "reading": "ここのつ",
+        "meaning": "nine things"
+      },
+      {
+        "word": "九月",
+        "reading": "くがつ",
+        "meaning": "September"
+      }
+    ],
+    "frequency": 55,
+    "learningOrder": 9
+  },
+  {
+    "id": "juu",
+    "character": "十",
+    "strokeCount": 2,
+    "meanings": [
+      "Ten"
+    ],
+    "onyomi": [
+      "ジュウ",
+      "ジッ"
+    ],
+    "kunyomi": [
+      "とお",
+      "と"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "十 (ten)",
+    "mnemonic": "Two crossed lines—all ten fingers counted and tied together.",
+    "examples": [
+      {
+        "word": "十月",
+        "reading": "じゅうがつ",
+        "meaning": "October"
+      },
+      {
+        "word": "十分",
+        "reading": "じゅうぶん",
+        "meaning": "enough"
+      }
+    ],
+    "frequency": 8,
+    "learningOrder": 10
+  },
+  {
+    "id": "hyaku",
+    "character": "百",
+    "strokeCount": 6,
+    "meanings": [
+      "Hundred"
+    ],
+    "onyomi": [
+      "ヒャク"
+    ],
+    "kunyomi": [
+      "もも"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "白 (white)",
+    "mnemonic": "One (一) bar resting above white (白) marks a clean one hundred.",
+    "examples": [
+      {
+        "word": "百円",
+        "reading": "ひゃくえん",
+        "meaning": "100 yen"
+      },
+      {
+        "word": "三百",
+        "reading": "さんびゃく",
+        "meaning": "three hundred"
+      }
+    ],
+    "frequency": 163,
+    "learningOrder": 11
+  },
+  {
+    "id": "sen",
+    "character": "千",
+    "strokeCount": 3,
+    "meanings": [
+      "Thousand"
+    ],
+    "onyomi": [
+      "セン"
+    ],
+    "kunyomi": [
+      "ち"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "十 (ten)",
+    "mnemonic": "Ten (十) topped with a sweeping stroke multiplies into a thousand.",
+    "examples": [
+      {
+        "word": "千円",
+        "reading": "せんえん",
+        "meaning": "1,000 yen"
+      },
+      {
+        "word": "三千",
+        "reading": "さんぜん",
+        "meaning": "three thousand"
+      }
+    ],
+    "frequency": 195,
+    "learningOrder": 12
+  },
+  {
+    "id": "man",
+    "character": "万",
+    "strokeCount": 3,
+    "meanings": [
+      "Ten Thousand"
+    ],
+    "onyomi": [
+      "マン",
+      "バン"
+    ],
+    "kunyomi": [
+      "よろず"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Numbers",
+    "radical": "一 (one)",
+    "mnemonic": "A sweeping roof hook capturing countless ten-thousands beneath.",
+    "examples": [
+      {
+        "word": "一万円",
+        "reading": "いちまんえん",
+        "meaning": "10,000 yen"
+      },
+      {
+        "word": "万国",
+        "reading": "ばんこく",
+        "meaning": "all nations"
+      }
+    ],
+    "frequency": 375,
+    "learningOrder": 13
+  },
+  {
+    "id": "en",
+    "character": "円",
+    "strokeCount": 4,
+    "meanings": [
+      "Yen",
+      "Circle",
+      "Round"
+    ],
+    "onyomi": [
+      "エン"
+    ],
+    "kunyomi": [
+      "まる.い"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Numbers",
+    "radical": "冂 (upside down box)",
+    "mnemonic": "A stamped coin frame standing upright represents a round coin or Japanese yen.",
+    "examples": [
+      {
+        "word": "百円",
+        "reading": "ひゃくえん",
+        "meaning": "100 yen"
+      },
+      {
+        "word": "円高",
+        "reading": "えんだか",
+        "meaning": "strong yen"
+      }
+    ],
+    "frequency": 67,
+    "learningOrder": 14
+  },
+  {
+    "id": "nichi",
+    "character": "日",
+    "strokeCount": 4,
+    "meanings": [
+      "Sun",
+      "Day"
+    ],
+    "onyomi": [
+      "ニチ",
+      "ジツ"
+    ],
+    "kunyomi": [
+      "ひ",
+      "-び",
+      "-か"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Nature",
+    "radical": "日 (sun)",
+    "mnemonic": "A glowing window frame capturing the round sun at midday—one sun equals one day.",
+    "examples": [
+      {
+        "word": "日本",
+        "reading": "にほん",
+        "meaning": "Japan"
+      },
+      {
+        "word": "日曜日",
+        "reading": "にちようび",
+        "meaning": "Sunday"
+      }
+    ],
+    "frequency": 1,
+    "learningOrder": 15
+  },
+  {
+    "id": "getsu",
+    "character": "月",
+    "strokeCount": 4,
+    "meanings": [
+      "Moon",
+      "Month"
+    ],
+    "onyomi": [
+      "ゲツ",
+      "ガツ"
+    ],
+    "kunyomi": [
+      "つき"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Nature",
+    "radical": "月 (moon)",
+    "mnemonic": "A slender crescent moon hanging in the night sky with two drifting cloud bands.",
+    "examples": [
+      {
+        "word": "今月",
+        "reading": "こんげつ",
+        "meaning": "this month"
+      },
+      {
+        "word": "月見",
+        "reading": "つきみ",
+        "meaning": "moon viewing"
+      }
+    ],
+    "frequency": 23,
+    "learningOrder": 16
+  },
+  {
+    "id": "ka",
+    "character": "火",
+    "strokeCount": 4,
+    "meanings": [
+      "Fire"
+    ],
+    "onyomi": [
+      "カ"
+    ],
+    "kunyomi": [
+      "ひ",
+      "-び"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Elements",
+    "radical": "火 (fire)",
+    "mnemonic": "A central flame tongue flanked by rising sparks on the left and right.",
+    "examples": [
+      {
+        "word": "火曜日",
+        "reading": "かようび",
+        "meaning": "Tuesday"
+      },
+      {
+        "word": "花火",
+        "reading": "はなび",
+        "meaning": "fireworks"
+      }
+    ],
+    "frequency": 574,
+    "learningOrder": 17
+  },
+  {
+    "id": "sui",
+    "character": "水",
+    "strokeCount": 4,
+    "meanings": [
+      "Water"
+    ],
+    "onyomi": [
+      "スイ"
+    ],
+    "kunyomi": [
+      "みず"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Elements",
+    "radical": "水 (water)",
+    "mnemonic": "A strong central current with splashing droplets curling off both banks.",
+    "examples": [
+      {
+        "word": "水曜日",
+        "reading": "すいようび",
+        "meaning": "Wednesday"
+      },
+      {
+        "word": "お水",
+        "reading": "おみず",
+        "meaning": "drinking water"
+      }
+    ],
+    "frequency": 223,
+    "learningOrder": 18
+  },
+  {
+    "id": "moku",
+    "character": "木",
+    "strokeCount": 4,
+    "meanings": [
+      "Tree",
+      "Wood"
+    ],
+    "onyomi": [
+      "ボク",
+      "モク"
+    ],
+    "kunyomi": [
+      "き",
+      "こ-"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Elements",
+    "radical": "木 (tree)",
+    "mnemonic": "A tall vertical trunk crossed by wide branches, with two roots bracing the ground.",
+    "examples": [
+      {
+        "word": "木曜日",
+        "reading": "もくようび",
+        "meaning": "Thursday"
+      },
+      {
+        "word": "大木",
+        "reading": "たいぼく",
+        "meaning": "large tree"
+      }
+    ],
+    "frequency": 317,
+    "learningOrder": 19
+  },
+  {
+    "id": "kin",
+    "character": "金",
+    "strokeCount": 8,
+    "meanings": [
+      "Gold",
+      "Money",
+      "Metal"
+    ],
+    "onyomi": [
+      "キン",
+      "コン"
+    ],
+    "kunyomi": [
+      "かね",
+      "かな-"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Elements",
+    "radical": "金 (metal)",
+    "mnemonic": "A peaked roof sheltering two golden nuggets buried inside the earth.",
+    "examples": [
+      {
+        "word": "金曜日",
+        "reading": "きんようび",
+        "meaning": "Friday"
+      },
+      {
+        "word": "お金",
+        "reading": "おかね",
+        "meaning": "money"
+      }
+    ],
+    "frequency": 53,
+    "learningOrder": 20
+  },
+  {
+    "id": "do",
+    "character": "土",
+    "strokeCount": 3,
+    "meanings": [
+      "Earth",
+      "Soil"
+    ],
+    "onyomi": [
+      "ド",
+      "ト"
+    ],
+    "kunyomi": [
+      "つち"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Elements",
+    "radical": "土 (earth)",
+    "mnemonic": "A sprout pushing upward through two layers of fertile topsoil.",
+    "examples": [
+      {
+        "word": "土曜日",
+        "reading": "どようび",
+        "meaning": "Saturday"
+      },
+      {
+        "word": "土地",
+        "reading": "とち",
+        "meaning": "land, plot"
+      }
+    ],
+    "frequency": 307,
+    "learningOrder": 21
+  },
+  {
+    "id": "yama",
+    "character": "山",
+    "strokeCount": 3,
+    "meanings": [
+      "Mountain"
+    ],
+    "onyomi": [
+      "サン",
+      "セン"
+    ],
+    "kunyomi": [
+      "やま"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Nature",
+    "radical": "山 (mountain)",
+    "mnemonic": "Three craggy peaks silhouetted against the horizon, with the tallest summit in the middle.",
+    "examples": [
+      {
+        "word": "富士山",
+        "reading": "ふじさん",
+        "meaning": "Mount Fuji"
+      },
+      {
+        "word": "山道",
+        "reading": "やまみち",
+        "meaning": "mountain trail"
+      }
+    ],
+    "frequency": 131,
+    "learningOrder": 22
+  },
+  {
+    "id": "kawa",
+    "character": "川",
+    "strokeCount": 3,
+    "meanings": [
+      "River"
+    ],
+    "onyomi": [
+      "セン"
+    ],
+    "kunyomi": [
+      "かわ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Nature",
+    "radical": "川 (river)",
+    "mnemonic": "Three winding streams carving channels downstream.",
+    "examples": [
+      {
+        "word": "小川",
+        "reading": "おがわ",
+        "meaning": "stream, brook"
+      },
+      {
+        "word": "川岸",
+        "reading": "かわぎし",
+        "meaning": "riverbank"
+      }
+    ],
+    "frequency": 181,
+    "learningOrder": 23
+  },
+  {
+    "id": "hito",
+    "character": "人",
+    "strokeCount": 2,
+    "meanings": [
+      "Person"
+    ],
+    "onyomi": [
+      "ジン",
+      "ニン"
+    ],
+    "kunyomi": [
+      "ひと"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "People & Body",
+    "radical": "人 (person)",
+    "mnemonic": "Two legs leaning against one another in stride—a person walking forward.",
+    "examples": [
+      {
+        "word": "日本人",
+        "reading": "にほんじん",
+        "meaning": "Japanese person"
+      },
+      {
+        "word": "一人",
+        "reading": "ひとり",
+        "meaning": "one person"
+      }
+    ],
+    "frequency": 5,
+    "learningOrder": 24
+  },
+  {
+    "id": "kuchi",
+    "character": "口",
+    "strokeCount": 3,
+    "meanings": [
+      "Mouth",
+      "Entrance"
+    ],
+    "onyomi": [
+      "コウ",
+      "ク"
+    ],
+    "kunyomi": [
+      "くち"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "People & Body",
+    "radical": "口 (mouth)",
+    "mnemonic": "An open square frame shaped like an open mouth or doorway.",
+    "examples": [
+      {
+        "word": "入口",
+        "reading": "いりぐち",
+        "meaning": "entrance"
+      },
+      {
+        "word": "人口",
+        "reading": "じんこう",
+        "meaning": "population"
+      }
+    ],
+    "frequency": 284,
+    "learningOrder": 25
+  },
+  {
+    "id": "me",
+    "character": "目",
+    "strokeCount": 5,
+    "meanings": [
+      "Eye",
+      "Item"
+    ],
+    "onyomi": [
+      "モク",
+      "ボク"
+    ],
+    "kunyomi": [
+      "め",
+      "-め"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "People & Body",
+    "radical": "目 (eye)",
+    "mnemonic": "An eye turned vertically with two inner lines marking the iris.",
+    "examples": [
+      {
+        "word": "目的",
+        "reading": "もくてき",
+        "meaning": "purpose"
+      },
+      {
+        "word": "一日目",
+        "reading": "いちにちめ",
+        "meaning": "the first day"
+      }
+    ],
+    "frequency": 78,
+    "learningOrder": 26
+  },
+  {
+    "id": "te",
+    "character": "手",
+    "strokeCount": 4,
+    "meanings": [
+      "Hand"
+    ],
+    "onyomi": [
+      "シュ"
+    ],
+    "kunyomi": [
+      "て"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "People & Body",
+    "radical": "手 (hand)",
+    "mnemonic": "Outstretched fingers resting on a curved wrist.",
+    "examples": [
+      {
+        "word": "手紙",
+        "reading": "てがみ",
+        "meaning": "letter"
+      },
+      {
+        "word": "上手",
+        "reading": "じょうず",
+        "meaning": "skillful"
+      }
+    ],
+    "frequency": 60,
+    "learningOrder": 27
+  },
+  {
+    "id": "mimi",
+    "character": "耳",
+    "strokeCount": 6,
+    "meanings": [
+      "Ear"
+    ],
+    "onyomi": [
+      "ジ"
+    ],
+    "kunyomi": [
+      "みみ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "People & Body",
+    "radical": "耳 (ear)",
+    "mnemonic": "A tall outer ear shell traced with inner ear ridges.",
+    "examples": [
+      {
+        "word": "耳",
+        "reading": "みみ",
+        "meaning": "ear"
+      },
+      {
+        "word": "初耳",
+        "reading": "はつみみ",
+        "meaning": "news to me"
+      }
+    ],
+    "frequency": 915,
+    "learningOrder": 28
+  },
+  {
+    "id": "ashi",
+    "character": "足",
+    "strokeCount": 7,
+    "meanings": [
+      "Foot",
+      "Leg",
+      "Suffice"
+    ],
+    "onyomi": [
+      "ソク"
+    ],
+    "kunyomi": [
+      "あし",
+      "た.りる",
+      "た.す"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "People & Body",
+    "radical": "足 (foot)",
+    "mnemonic": "A knee joint (口) balanced on a striding foot below.",
+    "examples": [
+      {
+        "word": "足りる",
+        "reading": "たりる",
+        "meaning": "to be enough"
+      },
+      {
+        "word": "遠足",
+        "reading": "えんそく",
+        "meaning": "excursion, field trip"
+      }
+    ],
+    "frequency": 241,
+    "learningOrder": 29
+  },
+  {
+    "id": "ko",
+    "character": "子",
+    "strokeCount": 3,
+    "meanings": [
+      "Child"
+    ],
+    "onyomi": [
+      "シ",
+      "ス"
+    ],
+    "kunyomi": [
+      "こ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "People & Body",
+    "radical": "子 (child)",
+    "mnemonic": "A small child with outstretched arms ready to be lifted.",
+    "examples": [
+      {
+        "word": "子ども",
+        "reading": "こども",
+        "meaning": "child"
+      },
+      {
+        "word": "女の子",
+        "reading": "おんなのこ",
+        "meaning": "girl"
+      }
+    ],
+    "frequency": 72,
+    "learningOrder": 30
+  },
+  {
+    "id": "onna",
+    "character": "女",
+    "strokeCount": 3,
+    "meanings": [
+      "Woman",
+      "Female"
+    ],
+    "onyomi": [
+      "ジョ",
+      "ニョ"
+    ],
+    "kunyomi": [
+      "おんな",
+      "め"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "People & Body",
+    "radical": "女 (woman)",
+    "mnemonic": "A graceful seated figure bowing with folded hands.",
+    "examples": [
+      {
+        "word": "女性",
+        "reading": "じょせい",
+        "meaning": "woman, female"
+      },
+      {
+        "word": "女の人",
+        "reading": "おんなのひと",
+        "meaning": "woman"
+      }
+    ],
+    "frequency": 151,
+    "learningOrder": 31
+  },
+  {
+    "id": "otoko",
+    "character": "男",
+    "strokeCount": 7,
+    "meanings": [
+      "Man",
+      "Male"
+    ],
+    "onyomi": [
+      "ダン",
+      "ナン"
+    ],
+    "kunyomi": [
+      "おとこ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "People & Body",
+    "radical": "田 (rice field)",
+    "mnemonic": "Strength (力) working in the rice field (田) depicts a man.",
+    "examples": [
+      {
+        "word": "男性",
+        "reading": "だんせい",
+        "meaning": "man, male"
+      },
+      {
+        "word": "男の子",
+        "reading": "おとこのこ",
+        "meaning": "boy"
+      }
+    ],
+    "frequency": 240,
+    "learningOrder": 32
+  },
+  {
+    "id": "chichi",
+    "character": "父",
+    "strokeCount": 4,
+    "meanings": [
+      "Father"
+    ],
+    "onyomi": [
+      "フ"
+    ],
+    "kunyomi": [
+      "ちち"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "People & Body",
+    "radical": "父 (father)",
+    "mnemonic": "Crossed tools held by a father at work.",
+    "examples": [
+      {
+        "word": "お父さん",
+        "reading": "おとうさん",
+        "meaning": "father"
+      },
+      {
+        "word": "父母",
+        "reading": "ふぼ",
+        "meaning": "father and mother"
+      }
+    ],
+    "frequency": 730,
+    "learningOrder": 33
+  },
+  {
+    "id": "haha",
+    "character": "母",
+    "strokeCount": 5,
+    "meanings": [
+      "Mother"
+    ],
+    "onyomi": [
+      "ボ"
+    ],
+    "kunyomi": [
+      "はは"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "People & Body",
+    "radical": "毋 (do not)",
+    "mnemonic": "A cradling enclosure with two nurturing dots represents a mother.",
+    "examples": [
+      {
+        "word": "お母さん",
+        "reading": "おかあさん",
+        "meaning": "mother"
+      },
+      {
+        "word": "母国",
+        "reading": "ぼこく",
+        "meaning": "homeland"
+      }
+    ],
+    "frequency": 532,
+    "learningOrder": 34
+  },
+  {
+    "id": "tomo",
+    "character": "友",
+    "strokeCount": 4,
+    "meanings": [
+      "Friend"
+    ],
+    "onyomi": [
+      "ユウ"
+    ],
+    "kunyomi": [
+      "とも"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "People & Body",
+    "radical": "又 (again)",
+    "mnemonic": "Two hands clasping together in friendship.",
+    "examples": [
+      {
+        "word": "友達",
+        "reading": "ともだち",
+        "meaning": "friend"
+      },
+      {
+        "word": "友人",
+        "reading": "ゆうじん",
+        "meaning": "friend (formal)"
+      }
+    ],
+    "frequency": 622,
+    "learningOrder": 35
+  },
+  {
+    "id": "na",
+    "character": "名",
+    "strokeCount": 6,
+    "meanings": [
+      "Name",
+      "Famous"
+    ],
+    "onyomi": [
+      "メイ",
+      "ミョウ"
+    ],
+    "kunyomi": [
+      "な"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Society & Life",
+    "radical": "口 (mouth)",
+    "mnemonic": "Calling out with your mouth (口) at dusk (夕) so people know your name.",
+    "examples": [
+      {
+        "word": "名前",
+        "reading": "なまえ",
+        "meaning": "name"
+      },
+      {
+        "word": "有名",
+        "reading": "ゆうめい",
+        "meaning": "famous"
+      }
+    ],
+    "frequency": 178,
+    "learningOrder": 36
+  },
+  {
+    "id": "saki",
+    "character": "先",
+    "strokeCount": 6,
+    "meanings": [
+      "Before",
+      "Ahead",
+      "Previous"
+    ],
+    "onyomi": [
+      "セン"
+    ],
+    "kunyomi": [
+      "さき"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Time & Space",
+    "radical": "儿 (legs)",
+    "mnemonic": "Legs stepping out ahead of the earth to lead the way.",
+    "examples": [
+      {
+        "word": "先生",
+        "reading": "せんせい",
+        "meaning": "teacher"
+      },
+      {
+        "word": "先週",
+        "reading": "せんしゅう",
+        "meaning": "last week"
+      }
+    ],
+    "frequency": 173,
+    "learningOrder": 37
+  },
+  {
+    "id": "sei",
+    "character": "生",
+    "strokeCount": 5,
+    "meanings": [
+      "Life",
+      "Birth",
+      "Raw"
+    ],
+    "onyomi": [
+      "セイ",
+      "ショウ"
+    ],
+    "kunyomi": [
+      "い.きる",
+      "う.まれる",
+      "なま"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Foundations",
+    "radical": "生 (life)",
+    "mnemonic": "A fresh green shoot sprouting up through layers of soil into life.",
+    "examples": [
+      {
+        "word": "学生",
+        "reading": "がくせい",
+        "meaning": "student"
+      },
+      {
+        "word": "生活",
+        "reading": "せいかつ",
+        "meaning": "daily life"
+      }
+    ],
+    "frequency": 29,
+    "learningOrder": 38
+  },
+  {
+    "id": "gaku",
+    "character": "学",
+    "strokeCount": 8,
+    "meanings": [
+      "Study",
+      "Learning"
+    ],
+    "onyomi": [
+      "ガク"
+    ],
+    "kunyomi": [
+      "まな.ぶ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Society & Life",
+    "radical": "子 (child)",
+    "mnemonic": "A child (子) sheltered under a school roof sparking bright ideas.",
+    "examples": [
+      {
+        "word": "大学",
+        "reading": "だいがく",
+        "meaning": "university"
+      },
+      {
+        "word": "学ぶ",
+        "reading": "まなぶ",
+        "meaning": "to study, learn"
+      }
+    ],
+    "frequency": 63,
+    "learningOrder": 39
+  },
+  {
+    "id": "kou",
+    "character": "校",
+    "strokeCount": 10,
+    "meanings": [
+      "School"
+    ],
+    "onyomi": [
+      "コウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Society & Life",
+    "radical": "木 (tree)",
+    "mnemonic": "A wooden (木) building where students gather and mingle (交) at school.",
+    "examples": [
+      {
+        "word": "学校",
+        "reading": "がっこう",
+        "meaning": "school"
+      },
+      {
+        "word": "高校",
+        "reading": "こうこう",
+        "meaning": "high school"
+      }
+    ],
+    "frequency": 275,
+    "learningOrder": 40
+  },
+  {
+    "id": "nen",
+    "character": "年",
+    "strokeCount": 6,
+    "meanings": [
+      "Year"
+    ],
+    "onyomi": [
+      "ネン"
+    ],
+    "kunyomi": [
+      "とし"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Time & Space",
+    "radical": "干 (dry)",
+    "mnemonic": "Grain stalks bundled together after each yearly harvest.",
+    "examples": [
+      {
+        "word": "今年",
+        "reading": "ことし",
+        "meaning": "this year"
+      },
+      {
+        "word": "来年",
+        "reading": "らいねん",
+        "meaning": "next year"
+      }
+    ],
+    "frequency": 6,
+    "learningOrder": 41
+  },
+  {
+    "id": "ji",
+    "character": "時",
+    "strokeCount": 10,
+    "meanings": [
+      "Time",
+      "Hour"
+    ],
+    "onyomi": [
+      "ジ"
+    ],
+    "kunyomi": [
+      "とき"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "日 (sun)",
+    "mnemonic": "Sun (日) shadows passing along a temple (寺) courtyard mark the hour.",
+    "examples": [
+      {
+        "word": "時間",
+        "reading": "じかん",
+        "meaning": "time, hour"
+      },
+      {
+        "word": "時々",
+        "reading": "ときどき",
+        "meaning": "sometimes"
+      }
+    ],
+    "frequency": 16,
+    "learningOrder": 42
+  },
+  {
+    "id": "fun",
+    "character": "分",
+    "strokeCount": 4,
+    "meanings": [
+      "Minute",
+      "Part",
+      "Understand"
+    ],
+    "onyomi": [
+      "ブン",
+      "フン",
+      "プン"
+    ],
+    "kunyomi": [
+      "わ.ける",
+      "わ.かる"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "刀 (sword)",
+    "mnemonic": "A blade (刀) dividing (八) an hour into smaller minutes and parts.",
+    "examples": [
+      {
+        "word": "五分",
+        "reading": "ごふん",
+        "meaning": "five minutes"
+      },
+      {
+        "word": "分かる",
+        "reading": "わかる",
+        "meaning": "to understand"
+      }
+    ],
+    "frequency": 25,
+    "learningOrder": 43
+  },
+  {
+    "id": "han",
+    "character": "半",
+    "strokeCount": 5,
+    "meanings": [
+      "Half"
+    ],
+    "onyomi": [
+      "ハン"
+    ],
+    "kunyomi": [
+      "なか.ば"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Numbers",
+    "radical": "十 (ten)",
+    "mnemonic": "Two marks split evenly down the center line into half.",
+    "examples": [
+      {
+        "word": "半分",
+        "reading": "はんぶん",
+        "meaning": "half"
+      },
+      {
+        "word": "一時半",
+        "reading": "いちじはん",
+        "meaning": "half past one"
+      }
+    ],
+    "frequency": 224,
+    "learningOrder": 44
+  },
+  {
+    "id": "go-noon",
+    "character": "午",
+    "strokeCount": 4,
+    "meanings": [
+      "Noon"
+    ],
+    "onyomi": [
+      "ゴ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "十 (ten)",
+    "mnemonic": "A pestle marking the middle point of the day—high noon.",
+    "examples": [
+      {
+        "word": "午前",
+        "reading": "ごぜん",
+        "meaning": "morning, a.m."
+      },
+      {
+        "word": "午後",
+        "reading": "ごご",
+        "meaning": "afternoon, p.m."
+      }
+    ],
+    "frequency": 158,
+    "learningOrder": 45
+  },
+  {
+    "id": "ima",
+    "character": "今",
+    "strokeCount": 4,
+    "meanings": [
+      "Now"
+    ],
+    "onyomi": [
+      "コン",
+      "キン"
+    ],
+    "kunyomi": [
+      "いま"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "人 (person)",
+    "mnemonic": "A roof sheltering the present moment right here and now.",
+    "examples": [
+      {
+        "word": "今日",
+        "reading": "きょう",
+        "meaning": "today"
+      },
+      {
+        "word": "今",
+        "reading": "いま",
+        "meaning": "now"
+      }
+    ],
+    "frequency": 49,
+    "learningOrder": 46
+  },
+  {
+    "id": "mae",
+    "character": "前",
+    "strokeCount": 9,
+    "meanings": [
+      "Before",
+      "In Front"
+    ],
+    "onyomi": [
+      "ゼン"
+    ],
+    "kunyomi": [
+      "まえ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "刂 (knife)",
+    "mnemonic": "Advancing on a boat beside the moon—stepping straight out in front.",
+    "examples": [
+      {
+        "word": "名前",
+        "reading": "なまえ",
+        "meaning": "name"
+      },
+      {
+        "word": "午前",
+        "reading": "ごぜん",
+        "meaning": "a.m., morning"
+      }
+    ],
+    "frequency": 27,
+    "learningOrder": 47
+  },
+  {
+    "id": "ato",
+    "character": "後",
+    "strokeCount": 9,
+    "meanings": [
+      "After",
+      "Behind",
+      "Later"
+    ],
+    "onyomi": [
+      "ゴ",
+      "コウ"
+    ],
+    "kunyomi": [
+      "あと",
+      "うし.ろ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "彳 (step)",
+    "mnemonic": "Walking slowly with a trailing thread following behind.",
+    "examples": [
+      {
+        "word": "午後",
+        "reading": "ごご",
+        "meaning": "p.m., afternoon"
+      },
+      {
+        "word": "後ろ",
+        "reading": "うしろ",
+        "meaning": "behind"
+      }
+    ],
+    "frequency": 26,
+    "learningOrder": 48
+  },
+  {
+    "id": "mai",
+    "character": "毎",
+    "strokeCount": 6,
+    "meanings": [
+      "Every"
+    ],
+    "onyomi": [
+      "マイ"
+    ],
+    "kunyomi": [
+      "ごと"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "毋 (do not)",
+    "mnemonic": "Just like a mother’s daily care, a sprouting pattern repeated every day.",
+    "examples": [
+      {
+        "word": "毎日",
+        "reading": "まいにち",
+        "meaning": "every day"
+      },
+      {
+        "word": "毎週",
+        "reading": "まいしゅう",
+        "meaning": "every week"
+      }
+    ],
+    "frequency": 436,
+    "learningOrder": 49
+  },
+  {
+    "id": "shuu",
+    "character": "週",
+    "strokeCount": 11,
+    "meanings": [
+      "Week"
+    ],
+    "onyomi": [
+      "シュウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "辶 (walk)",
+    "mnemonic": "Making a full circuit (周) along the road (辶) completes one week.",
+    "examples": [
+      {
+        "word": "今週",
+        "reading": "こんしゅう",
+        "meaning": "this week"
+      },
+      {
+        "word": "週末",
+        "reading": "しゅうまつ",
+        "meaning": "weekend"
+      }
+    ],
+    "frequency": 1349,
+    "learningOrder": 50
+  },
+  {
+    "id": "aida",
+    "character": "間",
+    "strokeCount": 12,
+    "meanings": [
+      "Interval",
+      "Between",
+      "Space"
+    ],
+    "onyomi": [
+      "カン",
+      "ケン"
+    ],
+    "kunyomi": [
+      "あいだ",
+      "ま"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "門 (gate)",
+    "mnemonic": "Sunlight (日) peeking through the narrow gap between gate doors (門).",
+    "examples": [
+      {
+        "word": "時間",
+        "reading": "じかん",
+        "meaning": "time"
+      },
+      {
+        "word": "人間",
+        "reading": "にんげん",
+        "meaning": "human being"
+      }
+    ],
+    "frequency": 33,
+    "learningOrder": 51
+  },
+  {
+    "id": "ue",
+    "character": "上",
+    "strokeCount": 3,
+    "meanings": [
+      "Up",
+      "Above",
+      "Top"
+    ],
+    "onyomi": [
+      "ジョウ",
+      "ショウ"
+    ],
+    "kunyomi": [
+      "うえ",
+      "あ.がる",
+      "のぼ.る"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Time & Space",
+    "radical": "一 (one)",
+    "mnemonic": "A marker standing clearly above the baseline points up.",
+    "examples": [
+      {
+        "word": "上手",
+        "reading": "じょうず",
+        "meaning": "skillful"
+      },
+      {
+        "word": "上がる",
+        "reading": "あがる",
+        "meaning": "to rise, go up"
+      }
+    ],
+    "frequency": 35,
+    "learningOrder": 52
+  },
+  {
+    "id": "shita",
+    "character": "下",
+    "strokeCount": 3,
+    "meanings": [
+      "Down",
+      "Below",
+      "Under"
+    ],
+    "onyomi": [
+      "カ",
+      "ゲ"
+    ],
+    "kunyomi": [
+      "した",
+      "さ.がる",
+      "くだ.る"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Time & Space",
+    "radical": "一 (one)",
+    "mnemonic": "A marker hanging beneath the top bar points down.",
+    "examples": [
+      {
+        "word": "地下鉄",
+        "reading": "ちかてつ",
+        "meaning": "subway"
+      },
+      {
+        "word": "下さい",
+        "reading": "ください",
+        "meaning": "please give me"
+      }
+    ],
+    "frequency": 97,
+    "learningOrder": 53
+  },
+  {
+    "id": "hidari",
+    "character": "左",
+    "strokeCount": 5,
+    "meanings": [
+      "Left"
+    ],
+    "onyomi": [
+      "サ"
+    ],
+    "kunyomi": [
+      "ひだり"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Time & Space",
+    "radical": "工 (craft)",
+    "mnemonic": "The left hand holding a carpenter’s square (工).",
+    "examples": [
+      {
+        "word": "左手",
+        "reading": "ひだりて",
+        "meaning": "left hand"
+      },
+      {
+        "word": "左右",
+        "reading": "さゆう",
+        "meaning": "left and right"
+      }
+    ],
+    "frequency": 630,
+    "learningOrder": 54
+  },
+  {
+    "id": "migi",
+    "character": "右",
+    "strokeCount": 5,
+    "meanings": [
+      "Right"
+    ],
+    "onyomi": [
+      "ウ",
+      "ユウ"
+    ],
+    "kunyomi": [
+      "みぎ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Time & Space",
+    "radical": "口 (mouth)",
+    "mnemonic": "The right hand bringing food to the mouth (口).",
+    "examples": [
+      {
+        "word": "右手",
+        "reading": "みぎて",
+        "meaning": "right hand"
+      },
+      {
+        "word": "右側",
+        "reading": "みぎがわ",
+        "meaning": "right side"
+      }
+    ],
+    "frequency": 602,
+    "learningOrder": 55
+  },
+  {
+    "id": "naka",
+    "character": "中",
+    "strokeCount": 4,
+    "meanings": [
+      "Middle",
+      "Inside",
+      "Center"
+    ],
+    "onyomi": [
+      "チュウ"
+    ],
+    "kunyomi": [
+      "なか"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Time & Space",
+    "radical": "丨 (line)",
+    "mnemonic": "A straight arrow piercing right through the center of a target box.",
+    "examples": [
+      {
+        "word": "中心",
+        "reading": "ちゅうしん",
+        "meaning": "center"
+      },
+      {
+        "word": "中学校",
+        "reading": "ちゅうがっこう",
+        "meaning": "junior high school"
+      }
+    ],
+    "frequency": 11,
+    "learningOrder": 56
+  },
+  {
+    "id": "soto",
+    "character": "外",
+    "strokeCount": 5,
+    "meanings": [
+      "Outside",
+      "Foreign"
+    ],
+    "onyomi": [
+      "ガイ",
+      "ゲ"
+    ],
+    "kunyomi": [
+      "そと",
+      "ほか",
+      "はず.す"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "夕 (evening)",
+    "mnemonic": "Step outside at dusk (夕) to read cracks in a divining shell (卜).",
+    "examples": [
+      {
+        "word": "外国",
+        "reading": "がいこく",
+        "meaning": "foreign country"
+      },
+      {
+        "word": "外",
+        "reading": "そと",
+        "meaning": "outside"
+      }
+    ],
+    "frequency": 81,
+    "learningOrder": 57
+  },
+  {
+    "id": "higashi",
+    "character": "東",
+    "strokeCount": 8,
+    "meanings": [
+      "East"
+    ],
+    "onyomi": [
+      "トウ"
+    ],
+    "kunyomi": [
+      "ひがし"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "木 (tree)",
+    "mnemonic": "The rising sun (日) shining through the branches of a tree (木) in the east.",
+    "examples": [
+      {
+        "word": "東京",
+        "reading": "とうきょう",
+        "meaning": "Tokyo"
+      },
+      {
+        "word": "東口",
+        "reading": "ひがしぐち",
+        "meaning": "east exit"
+      }
+    ],
+    "frequency": 37,
+    "learningOrder": 58
+  },
+  {
+    "id": "nishi",
+    "character": "西",
+    "strokeCount": 6,
+    "meanings": [
+      "West"
+    ],
+    "onyomi": [
+      "セイ",
+      "サイ"
+    ],
+    "kunyomi": [
+      "にし"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "襾 (cover)",
+    "mnemonic": "Birds settling back into their nest as the sun sets in the west.",
+    "examples": [
+      {
+        "word": "西口",
+        "reading": "にしぐち",
+        "meaning": "west exit"
+      },
+      {
+        "word": "東西",
+        "reading": "とうざい",
+        "meaning": "east and west"
+      }
+    ],
+    "frequency": 256,
+    "learningOrder": 59
+  },
+  {
+    "id": "minami",
+    "character": "南",
+    "strokeCount": 9,
+    "meanings": [
+      "South"
+    ],
+    "onyomi": [
+      "ナン"
+    ],
+    "kunyomi": [
+      "みなみ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "十 (ten)",
+    "mnemonic": "Warm southern breeze drifting through a spacious open pavilion.",
+    "examples": [
+      {
+        "word": "南口",
+        "reading": "みなみぐち",
+        "meaning": "south exit"
+      },
+      {
+        "word": "東南",
+        "reading": "とうなん",
+        "meaning": "southeast"
+      }
+    ],
+    "frequency": 341,
+    "learningOrder": 60
+  },
+  {
+    "id": "kita",
+    "character": "北",
+    "strokeCount": 5,
+    "meanings": [
+      "North"
+    ],
+    "onyomi": [
+      "ホク"
+    ],
+    "kunyomi": [
+      "きた"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "匕 (spoon)",
+    "mnemonic": "Two figures huddled back-to-back against the cold north wind.",
+    "examples": [
+      {
+        "word": "北海道",
+        "reading": "ほっかいどう",
+        "meaning": "Hokkaido"
+      },
+      {
+        "word": "北口",
+        "reading": "きたぐち",
+        "meaning": "north exit"
+      }
+    ],
+    "frequency": 153,
+    "learningOrder": 61
+  },
+  {
+    "id": "ten",
+    "character": "天",
+    "strokeCount": 4,
+    "meanings": [
+      "Heaven",
+      "Sky"
+    ],
+    "onyomi": [
+      "テン"
+    ],
+    "kunyomi": [
+      "あめ",
+      "あま"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Nature",
+    "radical": "大 (big)",
+    "mnemonic": "What stretches higher above a person standing tall (大) is heaven.",
+    "examples": [
+      {
+        "word": "天気",
+        "reading": "てんき",
+        "meaning": "weather"
+      },
+      {
+        "word": "天国",
+        "reading": "てんごく",
+        "meaning": "heaven, paradise"
+      }
+    ],
+    "frequency": 477,
+    "learningOrder": 62
+  },
+  {
+    "id": "ki",
+    "character": "気",
+    "strokeCount": 6,
+    "meanings": [
+      "Spirit",
+      "Air",
+      "Mood"
+    ],
+    "onyomi": [
+      "キ",
+      "ケ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Elements",
+    "radical": "气 (steam)",
+    "mnemonic": "Rising vapor curls lifting crisp energy into the air.",
+    "examples": [
+      {
+        "word": "元気",
+        "reading": "げんき",
+        "meaning": "healthy, energetic"
+      },
+      {
+        "word": "天気",
+        "reading": "てんき",
+        "meaning": "weather"
+      }
+    ],
+    "frequency": 113,
+    "learningOrder": 63
+  },
+  {
+    "id": "ame",
+    "character": "雨",
+    "strokeCount": 8,
+    "meanings": [
+      "Rain"
+    ],
+    "onyomi": [
+      "ウ"
+    ],
+    "kunyomi": [
+      "あめ",
+      "あま-"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Nature",
+    "radical": "雨 (rain)",
+    "mnemonic": "Four neat raindrops falling from clouds under the sky bar.",
+    "examples": [
+      {
+        "word": "大雨",
+        "reading": "おおあめ",
+        "meaning": "heavy rain"
+      },
+      {
+        "word": "雨天",
+        "reading": "うてん",
+        "meaning": "rainy weather"
+      }
+    ],
+    "frequency": 950,
+    "learningOrder": 64
+  },
+  {
+    "id": "den",
+    "character": "電",
+    "strokeCount": 13,
+    "meanings": [
+      "Electricity"
+    ],
+    "onyomi": [
+      "デン"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Elements",
+    "radical": "雨 (rain)",
+    "mnemonic": "Lightning flashing from storm rain clouds (雨) brings electricity.",
+    "examples": [
+      {
+        "word": "電車",
+        "reading": "でんしゃ",
+        "meaning": "train"
+      },
+      {
+        "word": "電話",
+        "reading": "でんわ",
+        "meaning": "telephone"
+      }
+    ],
+    "frequency": 268,
+    "learningOrder": 65
+  },
+  {
+    "id": "oo",
+    "character": "大",
+    "strokeCount": 3,
+    "meanings": [
+      "Big",
+      "Large"
+    ],
+    "onyomi": [
+      "ダイ",
+      "タイ"
+    ],
+    "kunyomi": [
+      "おお-",
+      "おお.きい"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Foundations",
+    "radical": "大 (big)",
+    "mnemonic": "A person stretching arms and legs wide to show something big.",
+    "examples": [
+      {
+        "word": "大きい",
+        "reading": "おおきい",
+        "meaning": "big, large"
+      },
+      {
+        "word": "大学",
+        "reading": "だいがく",
+        "meaning": "university"
+      }
+    ],
+    "frequency": 7,
+    "learningOrder": 66
+  },
+  {
+    "id": "chiisai",
+    "character": "小",
+    "strokeCount": 3,
+    "meanings": [
+      "Small",
+      "Little"
+    ],
+    "onyomi": [
+      "ショウ"
+    ],
+    "kunyomi": [
+      "ちい.さい",
+      "こ-",
+      "お-"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Foundations",
+    "radical": "小 (small)",
+    "mnemonic": "Three tiny grains divided cleanly—small in size.",
+    "examples": [
+      {
+        "word": "小さい",
+        "reading": "ちいさい",
+        "meaning": "small"
+      },
+      {
+        "word": "小学校",
+        "reading": "しょうがっこう",
+        "meaning": "elementary school"
+      }
+    ],
+    "frequency": 114,
+    "learningOrder": 67
+  },
+  {
+    "id": "takai",
+    "character": "高",
+    "strokeCount": 10,
+    "meanings": [
+      "Tall",
+      "High",
+      "Expensive"
+    ],
+    "onyomi": [
+      "コウ"
+    ],
+    "kunyomi": [
+      "たか.い"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Foundations",
+    "radical": "高 (tall)",
+    "mnemonic": "A tall watchtower rising high above a gated courtyard.",
+    "examples": [
+      {
+        "word": "高い",
+        "reading": "たかい",
+        "meaning": "high, expensive"
+      },
+      {
+        "word": "高校",
+        "reading": "こうこう",
+        "meaning": "high school"
+      }
+    ],
+    "frequency": 65,
+    "learningOrder": 68
+  },
+  {
+    "id": "yasui",
+    "character": "安",
+    "strokeCount": 6,
+    "meanings": [
+      "Cheap",
+      "Safe",
+      "Peaceful"
+    ],
+    "onyomi": [
+      "アン"
+    ],
+    "kunyomi": [
+      "やす.い"
+    ],
+    "jlptLevel": "N5",
+    "grade": 3,
+    "category": "Foundations",
+    "radical": "宀 (roof)",
+    "mnemonic": "A woman (女) resting safely beneath a home roof (宀) brings peace.",
+    "examples": [
+      {
+        "word": "安い",
+        "reading": "やすい",
+        "meaning": "cheap, inexpensive"
+      },
+      {
+        "word": "安心",
+        "reading": "あんしん",
+        "meaning": "relief, peace of mind"
+      }
+    ],
+    "frequency": 162,
+    "learningOrder": 69
+  },
+  {
+    "id": "atarashii",
+    "character": "新",
+    "strokeCount": 13,
+    "meanings": [
+      "New"
+    ],
+    "onyomi": [
+      "シン"
+    ],
+    "kunyomi": [
+      "あたら.しい",
+      "あら.た"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Foundations",
+    "radical": "斤 (axe)",
+    "mnemonic": "Cutting fresh timber with an axe (斤) produces something brand new.",
+    "examples": [
+      {
+        "word": "新しい",
+        "reading": "あたらしい",
+        "meaning": "new"
+      },
+      {
+        "word": "新聞",
+        "reading": "しんぶん",
+        "meaning": "newspaper"
+      }
+    ],
+    "frequency": 52,
+    "learningOrder": 70
+  },
+  {
+    "id": "furui",
+    "character": "古",
+    "strokeCount": 5,
+    "meanings": [
+      "Old"
+    ],
+    "onyomi": [
+      "コ"
+    ],
+    "kunyomi": [
+      "ふる.い"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Foundations",
+    "radical": "口 (mouth)",
+    "mnemonic": "Stories passed through ten (十) generations of mouths (口) are old.",
+    "examples": [
+      {
+        "word": "古い",
+        "reading": "ふるい",
+        "meaning": "old"
+      },
+      {
+        "word": "中古",
+        "reading": "ちゅうこ",
+        "meaning": "secondhand"
+      }
+    ],
+    "frequency": 467,
+    "learningOrder": 71
+  },
+  {
+    "id": "nagai",
+    "character": "長",
+    "strokeCount": 8,
+    "meanings": [
+      "Long",
+      "Leader"
+    ],
+    "onyomi": [
+      "チョウ"
+    ],
+    "kunyomi": [
+      "なが.い"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Foundations",
+    "radical": "長 (long)",
+    "mnemonic": "Long flowing hair trailing down beside a walking cane.",
+    "examples": [
+      {
+        "word": "長い",
+        "reading": "ながい",
+        "meaning": "long"
+      },
+      {
+        "word": "社長",
+        "reading": "しゃちょう",
+        "meaning": "company president"
+      }
+    ],
+    "frequency": 12,
+    "learningOrder": 72
+  },
+  {
+    "id": "ooi",
+    "character": "多",
+    "strokeCount": 6,
+    "meanings": [
+      "Many",
+      "Much"
+    ],
+    "onyomi": [
+      "タ"
+    ],
+    "kunyomi": [
+      "おお.い"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Numbers",
+    "radical": "夕 (evening)",
+    "mnemonic": "Evening (夕) stacked upon evening—days pile up into many.",
+    "examples": [
+      {
+        "word": "多い",
+        "reading": "おおい",
+        "meaning": "many, numerous"
+      },
+      {
+        "word": "多分",
+        "reading": "たぶん",
+        "meaning": "probably"
+      }
+    ],
+    "frequency": 116,
+    "learningOrder": 73
+  },
+  {
+    "id": "sukunai",
+    "character": "少",
+    "strokeCount": 4,
+    "meanings": [
+      "Few",
+      "Little"
+    ],
+    "onyomi": [
+      "ショウ"
+    ],
+    "kunyomi": [
+      "すく.ない",
+      "すこ.し"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Numbers",
+    "radical": "小 (small)",
+    "mnemonic": "Small (小) with a slice pared away leaves just a few.",
+    "examples": [
+      {
+        "word": "少し",
+        "reading": "すこし",
+        "meaning": "a little"
+      },
+      {
+        "word": "少ない",
+        "reading": "すくない",
+        "meaning": "few, scarce"
+      }
+    ],
+    "frequency": 276,
+    "learningOrder": 74
+  },
+  {
+    "id": "shiro",
+    "character": "白",
+    "strokeCount": 5,
+    "meanings": [
+      "White"
+    ],
+    "onyomi": [
+      "ハク",
+      "ビャク"
+    ],
+    "kunyomi": [
+      "しろ",
+      "しろ.い"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Nature",
+    "radical": "白 (white)",
+    "mnemonic": "A single bright ray beaming from the sun—pure white.",
+    "examples": [
+      {
+        "word": "白い",
+        "reading": "しろい",
+        "meaning": "white"
+      },
+      {
+        "word": "面白い",
+        "reading": "おもしろい",
+        "meaning": "interesting"
+      }
+    ],
+    "frequency": 461,
+    "learningOrder": 75
+  },
+  {
+    "id": "kuni",
+    "character": "国",
+    "strokeCount": 8,
+    "meanings": [
+      "Country"
+    ],
+    "onyomi": [
+      "コク"
+    ],
+    "kunyomi": [
+      "くに"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Society & Life",
+    "radical": "囗 (enclosure)",
+    "mnemonic": "A precious jewel (玉) guarded inside borders makes a country.",
+    "examples": [
+      {
+        "word": "外国",
+        "reading": "がいこく",
+        "meaning": "foreign country"
+      },
+      {
+        "word": "中国",
+        "reading": "ちゅうごく",
+        "meaning": "China"
+      }
+    ],
+    "frequency": 3,
+    "learningOrder": 76
+  },
+  {
+    "id": "hon",
+    "character": "本",
+    "strokeCount": 5,
+    "meanings": [
+      "Book",
+      "Origin",
+      "Main"
+    ],
+    "onyomi": [
+      "ホン"
+    ],
+    "kunyomi": [
+      "もと"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Foundations",
+    "radical": "木 (tree)",
+    "mnemonic": "A slash across the root of a tree (木) marks its origin—and paper for books.",
+    "examples": [
+      {
+        "word": "日本",
+        "reading": "にほん",
+        "meaning": "Japan"
+      },
+      {
+        "word": "本屋",
+        "reading": "ほんや",
+        "meaning": "bookstore"
+      }
+    ],
+    "frequency": 10,
+    "learningOrder": 77
+  },
+  {
+    "id": "go-lang",
+    "character": "語",
+    "strokeCount": 14,
+    "meanings": [
+      "Word",
+      "Language"
+    ],
+    "onyomi": [
+      "ゴ"
+    ],
+    "kunyomi": [
+      "かた.る"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Society & Life",
+    "radical": "言 (say)",
+    "mnemonic": "Words (言) spoken by five (五) mouths (口) build a shared language.",
+    "examples": [
+      {
+        "word": "日本語",
+        "reading": "にほんご",
+        "meaning": "Japanese language"
+      },
+      {
+        "word": "英語",
+        "reading": "えいご",
+        "meaning": "English language"
+      }
+    ],
+    "frequency": 298,
+    "learningOrder": 78
+  },
+  {
+    "id": "sha",
+    "character": "社",
+    "strokeCount": 7,
+    "meanings": [
+      "Company",
+      "Shrine",
+      "Society"
+    ],
+    "onyomi": [
+      "シャ"
+    ],
+    "kunyomi": [
+      "やしろ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Society & Life",
+    "radical": "礻 (spirit)",
+    "mnemonic": "An altar (礻) on sacred earth (土) brings a community or company together.",
+    "examples": [
+      {
+        "word": "会社",
+        "reading": "かいしゃ",
+        "meaning": "company"
+      },
+      {
+        "word": "神社",
+        "reading": "じんじゃ",
+        "meaning": "Shinto shrine"
+      }
+    ],
+    "frequency": 76,
+    "learningOrder": 79
+  },
+  {
+    "id": "mise",
+    "character": "店",
+    "strokeCount": 8,
+    "meanings": [
+      "Shop",
+      "Store"
+    ],
+    "onyomi": [
+      "テン"
+    ],
+    "kunyomi": [
+      "みせ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Society & Life",
+    "radical": "广 (dotted cliff)",
+    "mnemonic": "An awning (广) over a busy counter (占) welcomes shoppers into a store.",
+    "examples": [
+      {
+        "word": "お店",
+        "reading": "おみせ",
+        "meaning": "shop, store"
+      },
+      {
+        "word": "店員",
+        "reading": "てんいん",
+        "meaning": "store clerk"
+      }
+    ],
+    "frequency": 378,
+    "learningOrder": 80
+  },
+  {
+    "id": "eki",
+    "character": "駅",
+    "strokeCount": 14,
+    "meanings": [
+      "Station"
+    ],
+    "onyomi": [
+      "エキ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N5",
+    "grade": 3,
+    "category": "Society & Life",
+    "radical": "馬 (horse)",
+    "mnemonic": "Historically a horse (馬) relay post along the highway—now a train station.",
+    "examples": [
+      {
+        "word": "駅前",
+        "reading": "えきまえ",
+        "meaning": "in front of the station"
+      },
+      {
+        "word": "東京駅",
+        "reading": "とうきょうえき",
+        "meaning": "Tokyo Station"
+      }
+    ],
+    "frequency": 642,
+    "learningOrder": 81
+  },
+  {
+    "id": "kuruma",
+    "character": "車",
+    "strokeCount": 7,
+    "meanings": [
+      "Car",
+      "Vehicle"
+    ],
+    "onyomi": [
+      "シャ"
+    ],
+    "kunyomi": [
+      "くるま"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Society & Life",
+    "radical": "車 (cart)",
+    "mnemonic": "Top-down view of a wheeled cart with an axle running straight through.",
+    "examples": [
+      {
+        "word": "電車",
+        "reading": "でんしゃ",
+        "meaning": "train"
+      },
+      {
+        "word": "自動車",
+        "reading": "じどうしゃ",
+        "meaning": "automobile"
+      }
+    ],
+    "frequency": 335,
+    "learningOrder": 82
+  },
+  {
+    "id": "nani",
+    "character": "何",
+    "strokeCount": 7,
+    "meanings": [
+      "What"
+    ],
+    "onyomi": [
+      "カ"
+    ],
+    "kunyomi": [
+      "なに",
+      "なん"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Foundations",
+    "radical": "亻 (person)",
+    "mnemonic": "A person (亻) carrying a pole asks, “What can (可) this load be?”",
+    "examples": [
+      {
+        "word": "何時",
+        "reading": "なんじ",
+        "meaning": "what time"
+      },
+      {
+        "word": "何か",
+        "reading": "なにか",
+        "meaning": "something"
+      }
+    ],
+    "frequency": 340,
+    "learningOrder": 83
+  },
+  {
+    "id": "yasumu",
+    "character": "休",
+    "strokeCount": 6,
+    "meanings": [
+      "Rest",
+      "Day Off"
+    ],
+    "onyomi": [
+      "キュウ"
+    ],
+    "kunyomi": [
+      "やす.む",
+      "やす.み"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Actions",
+    "radical": "亻 (person)",
+    "mnemonic": "A person (亻) leaning against a shady tree (木) to take a rest.",
+    "examples": [
+      {
+        "word": "休む",
+        "reading": "やすむ",
+        "meaning": "to rest"
+      },
+      {
+        "word": "夏休み",
+        "reading": "なつやすみ",
+        "meaning": "summer vacation"
+      }
+    ],
+    "frequency": 699,
+    "learningOrder": 84
+  },
+  {
+    "id": "au",
+    "character": "会",
+    "strokeCount": 6,
+    "meanings": [
+      "Meet",
+      "Association"
+    ],
+    "onyomi": [
+      "カイ",
+      "エ"
+    ],
+    "kunyomi": [
+      "あ.う"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "人 (person)",
+    "mnemonic": "People gathering under one roof to meet and speak.",
+    "examples": [
+      {
+        "word": "会う",
+        "reading": "あう",
+        "meaning": "to meet"
+      },
+      {
+        "word": "会社",
+        "reading": "かいしゃ",
+        "meaning": "company"
+      }
+    ],
+    "frequency": 4,
+    "learningOrder": 85
+  },
+  {
+    "id": "hairu",
+    "character": "入",
+    "strokeCount": 2,
+    "meanings": [
+      "Enter",
+      "Insert"
+    ],
+    "onyomi": [
+      "ニュウ"
+    ],
+    "kunyomi": [
+      "はい.る",
+      "い.る",
+      "い.れる"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Actions",
+    "radical": "入 (enter)",
+    "mnemonic": "A bent branch sloping inward through a doorway—entering inside.",
+    "examples": [
+      {
+        "word": "入る",
+        "reading": "はいる",
+        "meaning": "to enter"
+      },
+      {
+        "word": "入口",
+        "reading": "いりぐち",
+        "meaning": "entrance"
+      }
+    ],
+    "frequency": 56,
+    "learningOrder": 86
+  },
+  {
+    "id": "deru",
+    "character": "出",
+    "strokeCount": 5,
+    "meanings": [
+      "Exit",
+      "Leave",
+      "Come Out"
+    ],
+    "onyomi": [
+      "シュツ"
+    ],
+    "kunyomi": [
+      "で.る",
+      "だ.す"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Actions",
+    "radical": "凵 (open box)",
+    "mnemonic": "Two peaks sprouting out of a basin—stepping out into the open.",
+    "examples": [
+      {
+        "word": "出る",
+        "reading": "でる",
+        "meaning": "to go out, exit"
+      },
+      {
+        "word": "出口",
+        "reading": "でぐち",
+        "meaning": "exit"
+      }
+    ],
+    "frequency": 13,
+    "learningOrder": 87
+  },
+  {
+    "id": "tatsu",
+    "character": "立",
+    "strokeCount": 5,
+    "meanings": [
+      "Stand",
+      "Establish"
+    ],
+    "onyomi": [
+      "リツ"
+    ],
+    "kunyomi": [
+      "た.つ",
+      "た.てる"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Actions",
+    "radical": "立 (stand)",
+    "mnemonic": "A person standing firmly with both feet planted on flat ground.",
+    "examples": [
+      {
+        "word": "立つ",
+        "reading": "たつ",
+        "meaning": "to stand up"
+      },
+      {
+        "word": "国立",
+        "reading": "こくりつ",
+        "meaning": "national"
+      }
+    ],
+    "frequency": 62,
+    "learningOrder": 88
+  },
+  {
+    "id": "iku",
+    "character": "行",
+    "strokeCount": 6,
+    "meanings": [
+      "Go",
+      "Carry Out"
+    ],
+    "onyomi": [
+      "コウ",
+      "ギョウ"
+    ],
+    "kunyomi": [
+      "い.く",
+      "ゆ.く",
+      "おこな.う"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "行 (go)",
+    "mnemonic": "A crossroads seen from above where travelers go along the avenue.",
+    "examples": [
+      {
+        "word": "行く",
+        "reading": "いく",
+        "meaning": "to go"
+      },
+      {
+        "word": "旅行",
+        "reading": "りょこう",
+        "meaning": "travel, trip"
+      }
+    ],
+    "frequency": 20,
+    "learningOrder": 89
+  },
+  {
+    "id": "kuru",
+    "character": "来",
+    "strokeCount": 7,
+    "meanings": [
+      "Come",
+      "Next"
+    ],
+    "onyomi": [
+      "ライ"
+    ],
+    "kunyomi": [
+      "く.る"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "木 (tree)",
+    "mnemonic": "Golden wheat stalks arriving with the harvest—to come.",
+    "examples": [
+      {
+        "word": "来る",
+        "reading": "くる",
+        "meaning": "to come"
+      },
+      {
+        "word": "来週",
+        "reading": "らいしゅう",
+        "meaning": "next week"
+      }
+    ],
+    "frequency": 98,
+    "learningOrder": 90
+  },
+  {
+    "id": "kaeru",
+    "character": "帰",
+    "strokeCount": 10,
+    "meanings": [
+      "Return Home"
+    ],
+    "onyomi": [
+      "キ"
+    ],
+    "kunyomi": [
+      "かえ.る",
+      "かえ.す"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "止 (stop)",
+    "mnemonic": "Putting down the broom (帚) at dusk to return home.",
+    "examples": [
+      {
+        "word": "帰る",
+        "reading": "かえる",
+        "meaning": "to return home"
+      },
+      {
+        "word": "帰国",
+        "reading": "きこく",
+        "meaning": "returning to one’s country"
+      }
+    ],
+    "frequency": 519,
+    "learningOrder": 91
+  },
+  {
+    "id": "miru",
+    "character": "見",
+    "strokeCount": 7,
+    "meanings": [
+      "See",
+      "Look"
+    ],
+    "onyomi": [
+      "ケン"
+    ],
+    "kunyomi": [
+      "み.る",
+      "み.える"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Actions",
+    "radical": "見 (see)",
+    "mnemonic": "A big eye (目) walking on two legs (儿) looking around.",
+    "examples": [
+      {
+        "word": "見る",
+        "reading": "みる",
+        "meaning": "to see, watch"
+      },
+      {
+        "word": "花見",
+        "reading": "はなみ",
+        "meaning": "flower viewing"
+      }
+    ],
+    "frequency": 22,
+    "learningOrder": 92
+  },
+  {
+    "id": "kiku",
+    "character": "聞",
+    "strokeCount": 14,
+    "meanings": [
+      "Hear",
+      "Listen",
+      "Ask"
+    ],
+    "onyomi": [
+      "ブン",
+      "モン"
+    ],
+    "kunyomi": [
+      "き.く",
+      "き.こえる"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "耳 (ear)",
+    "mnemonic": "An ear (耳) pressed closely against a closed gate (門) to listen.",
+    "examples": [
+      {
+        "word": "聞く",
+        "reading": "きく",
+        "meaning": "to hear, ask"
+      },
+      {
+        "word": "新聞",
+        "reading": "しんぶん",
+        "meaning": "newspaper"
+      }
+    ],
+    "frequency": 319,
+    "learningOrder": 93
+  },
+  {
+    "id": "yomu",
+    "character": "読",
+    "strokeCount": 14,
+    "meanings": [
+      "Read"
+    ],
+    "onyomi": [
+      "ドク",
+      "トク"
+    ],
+    "kunyomi": [
+      "よ.む"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "言 (say)",
+    "mnemonic": "Selling (売) written words (言) for eager readers to read.",
+    "examples": [
+      {
+        "word": "読む",
+        "reading": "よむ",
+        "meaning": "to read"
+      },
+      {
+        "word": "読書",
+        "reading": "どくしょ",
+        "meaning": "reading books"
+      }
+    ],
+    "frequency": 618,
+    "learningOrder": 94
+  },
+  {
+    "id": "kaku",
+    "character": "書",
+    "strokeCount": 10,
+    "meanings": [
+      "Write"
+    ],
+    "onyomi": [
+      "ショ"
+    ],
+    "kunyomi": [
+      "か.く"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "曰 (say)",
+    "mnemonic": "A calligraphy brush gliding across paper (日) to write words.",
+    "examples": [
+      {
+        "word": "書く",
+        "reading": "かく",
+        "meaning": "to write"
+      },
+      {
+        "word": "図書館",
+        "reading": "としょかん",
+        "meaning": "library"
+      }
+    ],
+    "frequency": 169,
+    "learningOrder": 95
+  },
+  {
+    "id": "hanasu",
+    "character": "話",
+    "strokeCount": 13,
+    "meanings": [
+      "Speak",
+      "Talk",
+      "Story"
+    ],
+    "onyomi": [
+      "ワ"
+    ],
+    "kunyomi": [
+      "はな.す",
+      "はなし"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "言 (say)",
+    "mnemonic": "Words (言) rolling smoothly off the tongue (舌) in conversation.",
+    "examples": [
+      {
+        "word": "話す",
+        "reading": "はなす",
+        "meaning": "to speak, talk"
+      },
+      {
+        "word": "電話",
+        "reading": "でんわ",
+        "meaning": "telephone"
+      }
+    ],
+    "frequency": 139,
+    "learningOrder": 96
+  },
+  {
+    "id": "kau",
+    "character": "買",
+    "strokeCount": 12,
+    "meanings": [
+      "Buy"
+    ],
+    "onyomi": [
+      "バイ"
+    ],
+    "kunyomi": [
+      "か.う"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "貝 (shell)",
+    "mnemonic": "Collecting cowrie shell money (貝) in a net (罒) to buy goods.",
+    "examples": [
+      {
+        "word": "買う",
+        "reading": "かう",
+        "meaning": "to buy"
+      },
+      {
+        "word": "買い物",
+        "reading": "かいもの",
+        "meaning": "shopping"
+      }
+    ],
+    "frequency": 528,
+    "learningOrder": 97
+  },
+  {
+    "id": "taberu",
+    "character": "食",
+    "strokeCount": 9,
+    "meanings": [
+      "Eat",
+      "Food"
+    ],
+    "onyomi": [
+      "ショク",
+      "ジキ"
+    ],
+    "kunyomi": [
+      "た.べる",
+      "く.う"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "食 (eat)",
+    "mnemonic": "A roof covering a bowl of warm, delicious grain ready to eat.",
+    "examples": [
+      {
+        "word": "食べる",
+        "reading": "たべる",
+        "meaning": "to eat"
+      },
+      {
+        "word": "食事",
+        "reading": "しょくじ",
+        "meaning": "meal"
+      }
+    ],
+    "frequency": 328,
+    "learningOrder": 98
+  },
+  {
+    "id": "nomu",
+    "character": "飲",
+    "strokeCount": 12,
+    "meanings": [
+      "Drink"
+    ],
+    "onyomi": [
+      "イン"
+    ],
+    "kunyomi": [
+      "の.む"
+    ],
+    "jlptLevel": "N5",
+    "grade": 3,
+    "category": "Actions",
+    "radical": "食 (eat)",
+    "mnemonic": "Leaning forward yawning (欠) beside a refreshment vessel (飠) to drink.",
+    "examples": [
+      {
+        "word": "飲む",
+        "reading": "のむ",
+        "meaning": "to drink"
+      },
+      {
+        "word": "飲み物",
+        "reading": "のみもの",
+        "meaning": "beverage"
+      }
+    ],
+    "frequency": 986,
+    "learningOrder": 99
+  },
+  {
+    "id": "sakana",
+    "character": "魚",
+    "strokeCount": 11,
+    "meanings": [
+      "Fish"
+    ],
+    "onyomi": [
+      "ギョ"
+    ],
+    "kunyomi": [
+      "うお",
+      "さかな"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Nature",
+    "radical": "魚 (fish)",
+    "mnemonic": "A fish’s head, scaly grid body, and four flickering fins beneath.",
+    "examples": [
+      {
+        "word": "魚",
+        "reading": "さかな",
+        "meaning": "fish"
+      },
+      {
+        "word": "金魚",
+        "reading": "きんぎょ",
+        "meaning": "goldfish"
+      }
+    ],
+    "frequency": 1245,
+    "learningOrder": 100
+  },
+  {
+    "id": "iu",
+    "character": "言",
+    "strokeCount": 7,
+    "meanings": [
+      "Say",
+      "Word"
+    ],
+    "onyomi": [
+      "ゲン",
+      "ゴン"
+    ],
+    "kunyomi": [
+      "い.う",
+      "こと"
+    ],
+    "jlptLevel": "N5",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "言 (say)",
+    "mnemonic": "Sound waves rising upward from an open speaking mouth (口).",
+    "examples": [
+      {
+        "word": "言う",
+        "reading": "いう",
+        "meaning": "to say"
+      },
+      {
+        "word": "言葉",
+        "reading": "ことば",
+        "meaning": "word, language"
+      }
+    ],
+    "frequency": 83,
+    "learningOrder": 101
+  },
+  {
+    "id": "ji-char",
+    "character": "字",
+    "strokeCount": 6,
+    "meanings": [
+      "Character",
+      "Letter"
+    ],
+    "onyomi": [
+      "ジ"
+    ],
+    "kunyomi": [
+      "あざ"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Society & Life",
+    "radical": "子 (child)",
+    "mnemonic": "A child (子) sheltered indoors (宀) practicing written characters.",
+    "examples": [
+      {
+        "word": "漢字",
+        "reading": "かんじ",
+        "meaning": "kanji"
+      },
+      {
+        "word": "文字",
+        "reading": "もじ",
+        "meaning": "letter, character"
+      }
+    ],
+    "frequency": 486,
+    "learningOrder": 102
+  },
+  {
+    "id": "chikara",
+    "character": "力",
+    "strokeCount": 2,
+    "meanings": [
+      "Power",
+      "Strength"
+    ],
+    "onyomi": [
+      "リョク",
+      "リキ"
+    ],
+    "kunyomi": [
+      "ちから"
+    ],
+    "jlptLevel": "N5",
+    "grade": 1,
+    "category": "Foundations",
+    "radical": "力 (power)",
+    "mnemonic": "A flexed forearm muscle bulging with strength.",
+    "examples": [
+      {
+        "word": "力",
+        "reading": "ちから",
+        "meaning": "strength, power"
+      },
+      {
+        "word": "努力",
+        "reading": "どりょく",
+        "meaning": "effort"
+      }
+    ],
+    "frequency": 64,
+    "learningOrder": 103
+  },
+  {
+    "id": "kokoro",
+    "character": "心",
+    "strokeCount": 4,
+    "meanings": [
+      "Heart",
+      "Mind"
+    ],
+    "onyomi": [
+      "シン"
+    ],
+    "kunyomi": [
+      "こころ"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "People & Body",
+    "radical": "心 (heart)",
+    "mnemonic": "A curved heart chamber cradling three steady heartbeat strokes.",
+    "examples": [
+      {
+        "word": "安心",
+        "reading": "あんしん",
+        "meaning": "peace of mind"
+      },
+      {
+        "word": "中心",
+        "reading": "ちゅうしん",
+        "meaning": "center, core"
+      }
+    ],
+    "frequency": 157,
+    "learningOrder": 104
+  },
+  {
+    "id": "hana",
+    "character": "花",
+    "strokeCount": 7,
+    "meanings": [
+      "Flower"
+    ],
+    "onyomi": [
+      "カ"
+    ],
+    "kunyomi": [
+      "はな"
+    ],
+    "jlptLevel": "N4",
+    "grade": 1,
+    "category": "Nature",
+    "radical": "艹 (grass)",
+    "mnemonic": "The grass radical on top transforms (化) a seed into a blooming flower.",
+    "examples": [
+      {
+        "word": "花見",
+        "reading": "はなみ",
+        "meaning": "blossom viewing"
+      },
+      {
+        "word": "生け花",
+        "reading": "いけばな",
+        "meaning": "flower arrangement"
+      }
+    ],
+    "frequency": 578,
+    "learningOrder": 105
+  },
+  {
+    "id": "sora",
+    "character": "空",
+    "strokeCount": 8,
+    "meanings": [
+      "Sky",
+      "Empty"
+    ],
+    "onyomi": [
+      "クウ"
+    ],
+    "kunyomi": [
+      "そら",
+      "あ.く",
+      "から"
+    ],
+    "jlptLevel": "N4",
+    "grade": 1,
+    "category": "Nature",
+    "radical": "穴 (cave)",
+    "mnemonic": "Looking out from a cave roof (穴) above craftsmanship (工) into the vast empty sky.",
+    "examples": [
+      {
+        "word": "青空",
+        "reading": "あおぞら",
+        "meaning": "blue sky"
+      },
+      {
+        "word": "空気",
+        "reading": "くうき",
+        "meaning": "air, atmosphere"
+      }
+    ],
+    "frequency": 349,
+    "learningOrder": 106
+  },
+  {
+    "id": "michi",
+    "character": "道",
+    "strokeCount": 12,
+    "meanings": [
+      "Road",
+      "Way"
+    ],
+    "onyomi": [
+      "ドウ",
+      "トウ"
+    ],
+    "kunyomi": [
+      "みち"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Foundations",
+    "radical": "辶 (walk)",
+    "mnemonic": "A traveler leading with their head (首) along the winding road radical (辶).",
+    "examples": [
+      {
+        "word": "書道",
+        "reading": "しょどう",
+        "meaning": "calligraphy"
+      },
+      {
+        "word": "北海道",
+        "reading": "ほっかいどう",
+        "meaning": "Hokkaido"
+      }
+    ],
+    "frequency": 207,
+    "learningOrder": 107
+  },
+  {
+    "id": "umi",
+    "character": "海",
+    "strokeCount": 9,
+    "meanings": [
+      "Sea",
+      "Ocean"
+    ],
+    "onyomi": [
+      "カイ"
+    ],
+    "kunyomi": [
+      "うみ"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Nature",
+    "radical": "氵 (water)",
+    "mnemonic": "Every (毎) drop of water (氵) flows together into the vast sea.",
+    "examples": [
+      {
+        "word": "海外",
+        "reading": "かいがい",
+        "meaning": "overseas"
+      },
+      {
+        "word": "海辺",
+        "reading": "うみべ",
+        "meaning": "seaside"
+      }
+    ],
+    "frequency": 200,
+    "learningOrder": 108
+  },
+  {
+    "id": "asa",
+    "character": "朝",
+    "strokeCount": 12,
+    "meanings": [
+      "Morning"
+    ],
+    "onyomi": [
+      "チョウ"
+    ],
+    "kunyomi": [
+      "あさ"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "月 (moon)",
+    "mnemonic": "The sun rising through mist while the moon (月) fades at dawn.",
+    "examples": [
+      {
+        "word": "今朝",
+        "reading": "けさ",
+        "meaning": "this morning"
+      },
+      {
+        "word": "朝ご飯",
+        "reading": "あさごはん",
+        "meaning": "breakfast"
+      }
+    ],
+    "frequency": 352,
+    "learningOrder": 109
+  },
+  {
+    "id": "yoru",
+    "character": "夜",
+    "strokeCount": 8,
+    "meanings": [
+      "Night",
+      "Evening"
+    ],
+    "onyomi": [
+      "ヤ"
+    ],
+    "kunyomi": [
+      "よる",
+      "よ"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Time & Space",
+    "radical": "夕 (evening)",
+    "mnemonic": "A person resting under a starry roof as evening (夕) turns to night.",
+    "examples": [
+      {
+        "word": "今夜",
+        "reading": "こんや",
+        "meaning": "tonight"
+      },
+      {
+        "word": "夜空",
+        "reading": "よぞら",
+        "meaning": "night sky"
+      }
+    ],
+    "frequency": 485,
+    "learningOrder": 110
+  },
+  {
+    "id": "haru",
+    "character": "春",
+    "strokeCount": 9,
+    "meanings": [
+      "Spring"
+    ],
+    "onyomi": [
+      "シュン"
+    ],
+    "kunyomi": [
+      "はる"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Nature",
+    "radical": "日 (sun)",
+    "mnemonic": "Three layers of green shoots pushing upward toward the warm spring sun (日).",
+    "examples": [
+      {
+        "word": "春休み",
+        "reading": "はるやすみ",
+        "meaning": "spring break"
+      },
+      {
+        "word": "青春",
+        "reading": "せいしゅん",
+        "meaning": "youth"
+      }
+    ],
+    "frequency": 507,
+    "learningOrder": 111
+  },
+  {
+    "id": "natsu",
+    "character": "夏",
+    "strokeCount": 10,
+    "meanings": [
+      "Summer"
+    ],
+    "onyomi": [
+      "カ",
+      "ゲ"
+    ],
+    "kunyomi": [
+      "なつ"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Nature",
+    "radical": "夂 (go)",
+    "mnemonic": "Slowly strolling under the warm sun during bright summer days.",
+    "examples": [
+      {
+        "word": "夏休み",
+        "reading": "なつやすみ",
+        "meaning": "summer vacation"
+      },
+      {
+        "word": "真夏",
+        "reading": "まなつ",
+        "meaning": "midsummer"
+      }
+    ],
+    "frequency": 569,
+    "learningOrder": 112
+  },
+  {
+    "id": "aki",
+    "character": "秋",
+    "strokeCount": 9,
+    "meanings": [
+      "Autumn",
+      "Fall"
+    ],
+    "onyomi": [
+      "シュウ"
+    ],
+    "kunyomi": [
+      "あき"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Nature",
+    "radical": "禾 (grain)",
+    "mnemonic": "Golden grain (禾) turning warm fiery red (火) in autumn.",
+    "examples": [
+      {
+        "word": "秋風",
+        "reading": "あきかぜ",
+        "meaning": "autumn breeze"
+      },
+      {
+        "word": "秋分",
+        "reading": "しゅうぶん",
+        "meaning": "autumnal equinox"
+      }
+    ],
+    "frequency": 580,
+    "learningOrder": 113
+  },
+  {
+    "id": "fuyu",
+    "character": "冬",
+    "strokeCount": 5,
+    "meanings": [
+      "Winter"
+    ],
+    "onyomi": [
+      "トウ"
+    ],
+    "kunyomi": [
+      "ふゆ"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Nature",
+    "radical": "冫 (ice)",
+    "mnemonic": "The end of the harvest with two drops of freezing ice (冫) below—winter.",
+    "examples": [
+      {
+        "word": "冬休み",
+        "reading": "ふゆやすみ",
+        "meaning": "winter break"
+      },
+      {
+        "word": "真冬",
+        "reading": "まふゆ",
+        "meaning": "midwinter"
+      }
+    ],
+    "frequency": 860,
+    "learningOrder": 114
+  },
+  {
+    "id": "kaze",
+    "character": "風",
+    "strokeCount": 9,
+    "meanings": [
+      "Wind",
+      "Style"
+    ],
+    "onyomi": [
+      "フウ",
+      "フ"
+    ],
+    "kunyomi": [
+      "かぜ",
+      "かざ-"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Elements",
+    "radical": "風 (wind)",
+    "mnemonic": "A sweeping sail catching the breeze and carrying leaves along.",
+    "examples": [
+      {
+        "word": "台風",
+        "reading": "たいふう",
+        "meaning": "typhoon"
+      },
+      {
+        "word": "和風",
+        "reading": "わふう",
+        "meaning": "Japanese style"
+      }
+    ],
+    "frequency": 390,
+    "learningOrder": 115
+  },
+  {
+    "id": "oto",
+    "character": "音",
+    "strokeCount": 9,
+    "meanings": [
+      "Sound",
+      "Noise"
+    ],
+    "onyomi": [
+      "オン",
+      "イン"
+    ],
+    "kunyomi": [
+      "おと",
+      "ね"
+    ],
+    "jlptLevel": "N4",
+    "grade": 1,
+    "category": "Foundations",
+    "radical": "音 (sound)",
+    "mnemonic": "Standing (立) above the sun (日) humming a clear musical tone.",
+    "examples": [
+      {
+        "word": "音楽",
+        "reading": "おんがく",
+        "meaning": "music"
+      },
+      {
+        "word": "発音",
+        "reading": "はつおん",
+        "meaning": "pronunciation"
+      }
+    ],
+    "frequency": 469,
+    "learningOrder": 116
+  },
+  {
+    "id": "uta",
+    "character": "歌",
+    "strokeCount": 14,
+    "meanings": [
+      "Song",
+      "Sing"
+    ],
+    "onyomi": [
+      "カ"
+    ],
+    "kunyomi": [
+      "うた",
+      "うた.う"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "欠 (lack)",
+    "mnemonic": "Opening your mouth wide (欠) with repeated melodies (哥) to sing a song.",
+    "examples": [
+      {
+        "word": "歌う",
+        "reading": "うたう",
+        "meaning": "to sing"
+      },
+      {
+        "word": "歌手",
+        "reading": "かしゅ",
+        "meaning": "singer"
+      }
+    ],
+    "frequency": 518,
+    "learningOrder": 117
+  },
+  {
+    "id": "omou",
+    "character": "思",
+    "strokeCount": 9,
+    "meanings": [
+      "Think"
+    ],
+    "onyomi": [
+      "シ"
+    ],
+    "kunyomi": [
+      "おも.う"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "心 (heart)",
+    "mnemonic": "Thoughts organized like a rice field (田) resting right atop the heart (心).",
+    "examples": [
+      {
+        "word": "思う",
+        "reading": "おもう",
+        "meaning": "to think"
+      },
+      {
+        "word": "思い出",
+        "reading": "おもいで",
+        "meaning": "memory"
+      }
+    ],
+    "frequency": 132,
+    "learningOrder": 118
+  },
+  {
+    "id": "shiru",
+    "character": "知",
+    "strokeCount": 8,
+    "meanings": [
+      "Know",
+      "Wisdom"
+    ],
+    "onyomi": [
+      "チ"
+    ],
+    "kunyomi": [
+      "し.る"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "矢 (arrow)",
+    "mnemonic": "Words from the mouth (口) flying straight and true like an arrow (矢) show knowledge.",
+    "examples": [
+      {
+        "word": "知る",
+        "reading": "しる",
+        "meaning": "to know"
+      },
+      {
+        "word": "知識",
+        "reading": "ちしき",
+        "meaning": "knowledge"
+      }
+    ],
+    "frequency": 209,
+    "learningOrder": 119
+  },
+  {
+    "id": "oshieru",
+    "character": "教",
+    "strokeCount": 11,
+    "meanings": [
+      "Teach",
+      "Doctrine"
+    ],
+    "onyomi": [
+      "キョウ"
+    ],
+    "kunyomi": [
+      "おし.える",
+      "おそ.わる"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "攵 (strike)",
+    "mnemonic": "Guiding a child (子) gently with a pointer (攵) to teach.",
+    "examples": [
+      {
+        "word": "教える",
+        "reading": "おしえる",
+        "meaning": "to teach"
+      },
+      {
+        "word": "教室",
+        "reading": "きょうしつ",
+        "meaning": "classroom"
+      }
+    ],
+    "frequency": 185,
+    "learningOrder": 120
+  },
+  {
+    "id": "hataraku",
+    "character": "働",
+    "strokeCount": 13,
+    "meanings": [
+      "Work"
+    ],
+    "onyomi": [
+      "ドウ"
+    ],
+    "kunyomi": [
+      "はたら.く"
+    ],
+    "jlptLevel": "N4",
+    "grade": 4,
+    "category": "Actions",
+    "radical": "亻 (person)",
+    "mnemonic": "A person (亻) putting energy into motion (動) to work.",
+    "examples": [
+      {
+        "word": "働く",
+        "reading": "はたらく",
+        "meaning": "to work"
+      },
+      {
+        "word": "労働",
+        "reading": "ろうどう",
+        "meaning": "labor"
+      }
+    ],
+    "frequency": 380,
+    "learningOrder": 121
+  },
+  {
+    "id": "machi",
+    "character": "町",
+    "strokeCount": 7,
+    "meanings": [
+      "Town",
+      "Neighborhood"
+    ],
+    "onyomi": [
+      "チョウ"
+    ],
+    "kunyomi": [
+      "まち"
+    ],
+    "jlptLevel": "N4",
+    "grade": 1,
+    "category": "Society & Life",
+    "radical": "田 (rice field)",
+    "mnemonic": "A neighborhood built alongside neat plots of rice fields (田) and streets (丁).",
+    "examples": [
+      {
+        "word": "町",
+        "reading": "まち",
+        "meaning": "town"
+      },
+      {
+        "word": "下町",
+        "reading": "したまち",
+        "meaning": "old downtown"
+      }
+    ],
+    "frequency": 427,
+    "learningOrder": 122
+  },
+  {
+    "id": "ie",
+    "character": "家",
+    "strokeCount": 10,
+    "meanings": [
+      "House",
+      "Home",
+      "Family"
+    ],
+    "onyomi": [
+      "カ",
+      "ケ"
+    ],
+    "kunyomi": [
+      "いえ",
+      "や",
+      "うち"
+    ],
+    "jlptLevel": "N4",
+    "grade": 2,
+    "category": "Society & Life",
+    "radical": "宀 (roof)",
+    "mnemonic": "A sturdy roof (宀) sheltering livestock and family comfortably at home.",
+    "examples": [
+      {
+        "word": "家族",
+        "reading": "かぞく",
+        "meaning": "family"
+      },
+      {
+        "word": "家",
+        "reading": "いえ",
+        "meaning": "house, home"
+      }
+    ],
+    "frequency": 133,
+    "learningOrder": 123
+  },
+  {
+    "id": "sei-politics",
+    "character": "政",
+    "strokeCount": 9,
+    "meanings": [
+      "Politics",
+      "Government"
+    ],
+    "onyomi": [
+      "セイ",
+      "ショウ"
+    ],
+    "kunyomi": [
+      "まつりごと"
+    ],
+    "jlptLevel": "N3",
+    "grade": 5,
+    "category": "Society & Life",
+    "radical": "攵 (strike)",
+    "mnemonic": "Keeping society correct (正) with decisive leadership (攵) is politics.",
+    "examples": [
+      {
+        "word": "政治",
+        "reading": "せいじ",
+        "meaning": "politics"
+      },
+      {
+        "word": "政府",
+        "reading": "せいふ",
+        "meaning": "government"
+      }
+    ],
+    "frequency": 17,
+    "learningOrder": 124
+  },
+  {
+    "id": "gi-deliberate",
+    "character": "議",
+    "strokeCount": 20,
+    "meanings": [
+      "Deliberation",
+      "Discussion"
+    ],
+    "onyomi": [
+      "ギ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N3",
+    "grade": 4,
+    "category": "Society & Life",
+    "radical": "言 (say)",
+    "mnemonic": "Speaking words (言) of righteousness (義) in formal debate and deliberation.",
+    "examples": [
+      {
+        "word": "会議",
+        "reading": "かいぎ",
+        "meaning": "meeting, conference"
+      },
+      {
+        "word": "議論",
+        "reading": "ぎろん",
+        "meaning": "argument, discussion"
+      }
+    ],
+    "frequency": 24,
+    "learningOrder": 125
+  },
+  {
+    "id": "min-people",
+    "character": "民",
+    "strokeCount": 5,
+    "meanings": [
+      "People",
+      "Citizens"
+    ],
+    "onyomi": [
+      "ミン"
+    ],
+    "kunyomi": [
+      "たみ"
+    ],
+    "jlptLevel": "N3",
+    "grade": 4,
+    "category": "People & Body",
+    "radical": "氏 (clan)",
+    "mnemonic": "Citizens banded together as one nationwide clan.",
+    "examples": [
+      {
+        "word": "市民",
+        "reading": "しみん",
+        "meaning": "citizen"
+      },
+      {
+        "word": "国民",
+        "reading": "こくみん",
+        "meaning": "nationals, people"
+      }
+    ],
+    "frequency": 36,
+    "learningOrder": 126
+  },
+  {
+    "id": "ren-connect",
+    "character": "連",
+    "strokeCount": 10,
+    "meanings": [
+      "Connect",
+      "Take Along",
+      "Row"
+    ],
+    "onyomi": [
+      "レン"
+    ],
+    "kunyomi": [
+      "つら.なる",
+      "つ.れる"
+    ],
+    "jlptLevel": "N3",
+    "grade": 4,
+    "category": "Actions",
+    "radical": "辶 (walk)",
+    "mnemonic": "Carts (車) rolling one after another along the road (辶) in a linked train.",
+    "examples": [
+      {
+        "word": "連絡",
+        "reading": "れんらく",
+        "meaning": "contact"
+      },
+      {
+        "word": "連れる",
+        "reading": "つれる",
+        "meaning": "to take someone along"
+      }
+    ],
+    "frequency": 69,
+    "learningOrder": 127
+  },
+  {
+    "id": "tai-opposite",
+    "character": "対",
+    "strokeCount": 7,
+    "meanings": [
+      "Opposite",
+      "Pair",
+      "Versus"
+    ],
+    "onyomi": [
+      "タイ",
+      "ツイ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N3",
+    "grade": 3,
+    "category": "Foundations",
+    "radical": "寸 (inch)",
+    "mnemonic": "Measuring (寸) two sides facing across from each other.",
+    "examples": [
+      {
+        "word": "反対",
+        "reading": "はんたい",
+        "meaning": "opposition"
+      },
+      {
+        "word": "大切",
+        "reading": "たいせつ",
+        "meaning": "important"
+      }
+    ],
+    "frequency": 51,
+    "learningOrder": 128
+  },
+  {
+    "id": "ketsu-decide",
+    "character": "決",
+    "strokeCount": 7,
+    "meanings": [
+      "Decide",
+      "Determine"
+    ],
+    "onyomi": [
+      "ケツ"
+    ],
+    "kunyomi": [
+      "き.める",
+      "き.まる"
+    ],
+    "jlptLevel": "N3",
+    "grade": 3,
+    "category": "Actions",
+    "radical": "氵 (water)",
+    "mnemonic": "Water (氵) bursting through a breached dam makes a clear, irreversible decision.",
+    "examples": [
+      {
+        "word": "決める",
+        "reading": "きめる",
+        "meaning": "to decide"
+      },
+      {
+        "word": "決定",
+        "reading": "けってい",
+        "meaning": "decision"
+      }
+    ],
+    "frequency": 99,
+    "learningOrder": 129
+  },
+  {
+    "id": "tei-fix",
+    "character": "定",
+    "strokeCount": 8,
+    "meanings": [
+      "Determine",
+      "Fixed",
+      "Establish"
+    ],
+    "onyomi": [
+      "テイ",
+      "ジョウ"
+    ],
+    "kunyomi": [
+      "さだ.める",
+      "さだ.まる"
+    ],
+    "jlptLevel": "N3",
+    "grade": 3,
+    "category": "Foundations",
+    "radical": "宀 (roof)",
+    "mnemonic": "Settling feet (疋) steadily beneath one’s roof (宀) fixes a plan.",
+    "examples": [
+      {
+        "word": "予定",
+        "reading": "よてい",
+        "meaning": "schedule, plan"
+      },
+      {
+        "word": "安定",
+        "reading": "あんてい",
+        "meaning": "stability"
+      }
+    ],
+    "frequency": 68,
+    "learningOrder": 130
+  },
+  {
+    "id": "ki-record",
+    "character": "記",
+    "strokeCount": 10,
+    "meanings": [
+      "Record",
+      "Write Down"
+    ],
+    "onyomi": [
+      "キ"
+    ],
+    "kunyomi": [
+      "しる.す"
+    ],
+    "jlptLevel": "N3",
+    "grade": 2,
+    "category": "Actions",
+    "radical": "言 (say)",
+    "mnemonic": "Writing down one’s own (己) spoken words (言) to keep a record.",
+    "examples": [
+      {
+        "word": "日記",
+        "reading": "にっき",
+        "meaning": "diary"
+      },
+      {
+        "word": "記事",
+        "reading": "きじ",
+        "meaning": "article"
+      }
+    ],
+    "frequency": 142,
+    "learningOrder": 131
+  },
+  {
+    "id": "tsutaeru",
+    "character": "伝",
+    "strokeCount": 6,
+    "meanings": [
+      "Transmit",
+      "Convey",
+      "Tradition"
+    ],
+    "onyomi": [
+      "デン"
+    ],
+    "kunyomi": [
+      "つた.える",
+      "つた.わる"
+    ],
+    "jlptLevel": "N3",
+    "grade": 4,
+    "category": "Actions",
+    "radical": "亻 (person)",
+    "mnemonic": "A messenger (亻) passing a baton onward (云) to transmit news.",
+    "examples": [
+      {
+        "word": "伝える",
+        "reading": "つたえる",
+        "meaning": "to convey"
+      },
+      {
+        "word": "伝統",
+        "reading": "でんとう",
+        "meaning": "tradition"
+      }
+    ],
+    "frequency": 247,
+    "learningOrder": 132
+  },
+  {
+    "id": "kan-feeling",
+    "character": "感",
+    "strokeCount": 13,
+    "meanings": [
+      "Emotion",
+      "Feeling",
+      "Sense"
+    ],
+    "onyomi": [
+      "カン"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N3",
+    "grade": 3,
+    "category": "People & Body",
+    "radical": "心 (heart)",
+    "mnemonic": "Every impression resonating deeply inside the heart (心).",
+    "examples": [
+      {
+        "word": "感謝",
+        "reading": "かんしゃ",
+        "meaning": "gratitude"
+      },
+      {
+        "word": "感動",
+        "reading": "かんどう",
+        "meaning": "deep emotion"
+      }
+    ],
+    "frequency": 170,
+    "learningOrder": 133
+  },
+  {
+    "id": "jou-emotion",
+    "character": "情",
+    "strokeCount": 11,
+    "meanings": [
+      "Feelings",
+      "Circumstances"
+    ],
+    "onyomi": [
+      "ジョウ",
+      "セイ"
+    ],
+    "kunyomi": [
+      "なさ.け"
+    ],
+    "jlptLevel": "N3",
+    "grade": 5,
+    "category": "People & Body",
+    "radical": "忄 (heart)",
+    "mnemonic": "A fresh green (青) pulse of empathy stirring in the heart (忄).",
+    "examples": [
+      {
+        "word": "情報",
+        "reading": "じょうほう",
+        "meaning": "information"
+      },
+      {
+        "word": "感情",
+        "reading": "かんじょう",
+        "meaning": "emotion"
+      }
+    ],
+    "frequency": 144,
+    "learningOrder": 134
+  },
+  {
+    "id": "shiawase",
+    "character": "幸",
+    "strokeCount": 8,
+    "meanings": [
+      "Happiness",
+      "Fortune"
+    ],
+    "onyomi": [
+      "コウ"
+    ],
+    "kunyomi": [
+      "さいわ.い",
+      "しあわ.せ"
+    ],
+    "jlptLevel": "N3",
+    "grade": 3,
+    "category": "Foundations",
+    "radical": "干 (dry)",
+    "mnemonic": "Being spared from hardship brings quiet good fortune and happiness.",
+    "examples": [
+      {
+        "word": "幸せ",
+        "reading": "しあわせ",
+        "meaning": "happy, fortunate"
+      },
+      {
+        "word": "幸福",
+        "reading": "こうふく",
+        "meaning": "happiness"
+      }
+    ],
+    "frequency": 879,
+    "learningOrder": 135
+  },
+  {
+    "id": "tsutomeru",
+    "character": "努",
+    "strokeCount": 7,
+    "meanings": [
+      "Toil",
+      "Make Effort"
+    ],
+    "onyomi": [
+      "ド"
+    ],
+    "kunyomi": [
+      "つと.める"
+    ],
+    "jlptLevel": "N3",
+    "grade": 4,
+    "category": "Actions",
+    "radical": "力 (power)",
+    "mnemonic": "Applying steady strength (力) with patience builds earnest effort.",
+    "examples": [
+      {
+        "word": "努力",
+        "reading": "どりょく",
+        "meaning": "effort"
+      },
+      {
+        "word": "努める",
+        "reading": "つとめる",
+        "meaning": "to strive"
+      }
+    ],
+    "frequency": 793,
+    "learningOrder": 136
+  },
+  {
+    "id": "kanarazu",
+    "character": "必",
+    "strokeCount": 5,
+    "meanings": [
+      "Inevitably",
+      "Certain"
+    ],
+    "onyomi": [
+      "ヒツ"
+    ],
+    "kunyomi": [
+      "かなら.ず"
+    ],
+    "jlptLevel": "N3",
+    "grade": 4,
+    "category": "Foundations",
+    "radical": "心 (heart)",
+    "mnemonic": "A heart (心) pierced with total resolve—sure to happen.",
+    "examples": [
+      {
+        "word": "必要",
+        "reading": "ひつよう",
+        "meaning": "necessary"
+      },
+      {
+        "word": "必ず",
+        "reading": "かならず",
+        "meaning": "without fail"
+      }
+    ],
+    "frequency": 222,
+    "learningOrder": 137
+  },
+  {
+    "id": "you-need",
+    "character": "要",
+    "strokeCount": 9,
+    "meanings": [
+      "Need",
+      "Essential",
+      "Main Point"
+    ],
+    "onyomi": [
+      "ヨウ"
+    ],
+    "kunyomi": [
+      "い.る",
+      "かなめ"
+    ],
+    "jlptLevel": "N3",
+    "grade": 4,
+    "category": "Foundations",
+    "radical": "襾 (cover)",
+    "mnemonic": "A waist cinching top and bottom together—the essential pivot point.",
+    "examples": [
+      {
+        "word": "必要",
+        "reading": "ひつよう",
+        "meaning": "necessary"
+      },
+      {
+        "word": "重要",
+        "reading": "じゅうよう",
+        "meaning": "important"
+      }
+    ],
+    "frequency": 71,
+    "learningOrder": 138
+  },
+  {
+    "id": "shou-commerce",
+    "character": "商",
+    "strokeCount": 11,
+    "meanings": [
+      "Trade",
+      "Commerce",
+      "Merchant"
+    ],
+    "onyomi": [
+      "ショウ"
+    ],
+    "kunyomi": [
+      "あきな.う"
+    ],
+    "jlptLevel": "N3",
+    "grade": 3,
+    "category": "Society & Life",
+    "radical": "口 (mouth)",
+    "mnemonic": "Merchants negotiating prices aloud in a bustling covered market.",
+    "examples": [
+      {
+        "word": "商品",
+        "reading": "しょうひん",
+        "meaning": "merchandise"
+      },
+      {
+        "word": "商店",
+        "reading": "しょうてん",
+        "meaning": "shop"
+      }
+    ],
+    "frequency": 266,
+    "learningOrder": 139
+  },
+  {
+    "id": "kei-manage",
+    "character": "経",
+    "strokeCount": 11,
+    "meanings": [
+      "Pass Through",
+      "Manage",
+      "Sutra"
+    ],
+    "onyomi": [
+      "ケイ",
+      "キョウ"
+    ],
+    "kunyomi": [
+      "へ.る"
+    ],
+    "jlptLevel": "N3",
+    "grade": 5,
+    "category": "Society & Life",
+    "radical": "糸 (thread)",
+    "mnemonic": "Warp threads (糸) stretched steadily across a loom guide management and time.",
+    "examples": [
+      {
+        "word": "経済",
+        "reading": "けいざい",
+        "meaning": "economy"
+      },
+      {
+        "word": "経験",
+        "reading": "けいけん",
+        "meaning": "experience"
+      }
+    ],
+    "frequency": 77,
+    "learningOrder": 140
+  },
+  {
+    "id": "sai-settle",
+    "character": "済",
+    "strokeCount": 11,
+    "meanings": [
+      "Settle",
+      "Finish",
+      "Relieve"
+    ],
+    "onyomi": [
+      "サイ"
+    ],
+    "kunyomi": [
+      "す.む",
+      "す.ます"
+    ],
+    "jlptLevel": "N3",
+    "grade": 6,
+    "category": "Society & Life",
+    "radical": "氵 (water)",
+    "mnemonic": "Smooth, even (斉) waters (氵) flowing calmly once accounts are settled.",
+    "examples": [
+      {
+        "word": "経済",
+        "reading": "けいざい",
+        "meaning": "economy"
+      },
+      {
+        "word": "済む",
+        "reading": "すむ",
+        "meaning": "to finish, be settled"
+      }
+    ],
+    "frequency": 160,
+    "learningOrder": 141
+  },
+  {
+    "id": "tatakau",
+    "character": "戦",
+    "strokeCount": 13,
+    "meanings": [
+      "War",
+      "Battle",
+      "Compete"
+    ],
+    "onyomi": [
+      "セン"
+    ],
+    "kunyomi": [
+      "たたか.う",
+      "いくさ"
+    ],
+    "jlptLevel": "N3",
+    "grade": 4,
+    "category": "Actions",
+    "radical": "戈 (halberd)",
+    "mnemonic": "Clashing weapons (戈) over a contested standard in battle.",
+    "examples": [
+      {
+        "word": "戦争",
+        "reading": "せんそう",
+        "meaning": "war"
+      },
+      {
+        "word": "作戦",
+        "reading": "さくせん",
+        "meaning": "strategy"
+      }
+    ],
+    "frequency": 112,
+    "learningOrder": 142
+  },
+  {
+    "id": "taira",
+    "character": "平",
+    "strokeCount": 5,
+    "meanings": [
+      "Flat",
+      "Calm",
+      "Peace"
+    ],
+    "onyomi": [
+      "ヘイ",
+      "ビョウ"
+    ],
+    "kunyomi": [
+      "たい.ら",
+      "ひら"
+    ],
+    "jlptLevel": "N3",
+    "grade": 3,
+    "category": "Foundations",
+    "radical": "干 (dry)",
+    "mnemonic": "Balanced scales resting even and level—calm peace.",
+    "examples": [
+      {
+        "word": "平和",
+        "reading": "へいわ",
+        "meaning": "peace"
+      },
+      {
+        "word": "平均",
+        "reading": "へいきん",
+        "meaning": "average"
+      }
+    ],
+    "frequency": 121,
+    "learningOrder": 143
+  },
+  {
+    "id": "tou-party",
+    "character": "党",
+    "strokeCount": 10,
+    "meanings": [
+      "Party",
+      "Faction"
+    ],
+    "onyomi": [
+      "トウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 6,
+    "category": "Society & Life",
+    "radical": "儿 (legs)",
+    "mnemonic": "People standing under a shared banner (尚) form a political party.",
+    "examples": [
+      {
+        "word": "政党",
+        "reading": "せいとう",
+        "meaning": "political party"
+      },
+      {
+        "word": "与党",
+        "reading": "よとう",
+        "meaning": "ruling party"
+      }
+    ],
+    "frequency": 38,
+    "learningOrder": 144
+  },
+  {
+    "id": "kyou-cooperate",
+    "character": "協",
+    "strokeCount": 8,
+    "meanings": [
+      "Cooperate"
+    ],
+    "onyomi": [
+      "キョウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 4,
+    "category": "Society & Life",
+    "radical": "十 (ten)",
+    "mnemonic": "Ten (十) hands combining threefold strength (力) to cooperate.",
+    "examples": [
+      {
+        "word": "協力",
+        "reading": "きょうりょく",
+        "meaning": "cooperation"
+      },
+      {
+        "word": "協会",
+        "reading": "きょうかい",
+        "meaning": "association"
+      }
+    ],
+    "frequency": 156,
+    "learningOrder": 145
+  },
+  {
+    "id": "sou-general",
+    "character": "総",
+    "strokeCount": 14,
+    "meanings": [
+      "General",
+      "Whole",
+      "Total"
+    ],
+    "onyomi": [
+      "ソウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 5,
+    "category": "Foundations",
+    "radical": "糸 (thread)",
+    "mnemonic": "Threading (糸) every strand smoothly into the heart (心) makes the whole total.",
+    "examples": [
+      {
+        "word": "総合",
+        "reading": "そうごう",
+        "meaning": "comprehensive"
+      },
+      {
+        "word": "総理",
+        "reading": "そうり",
+        "meaning": "prime minister"
+      }
+    ],
+    "frequency": 123,
+    "learningOrder": 146
+  },
+  {
+    "id": "ku-ward",
+    "character": "区",
+    "strokeCount": 4,
+    "meanings": [
+      "Ward",
+      "District",
+      "Divide"
+    ],
+    "onyomi": [
+      "ク"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 3,
+    "category": "Time & Space",
+    "radical": "匚 (box)",
+    "mnemonic": "Marking boundaries inside an enclosure divides a city into wards.",
+    "examples": [
+      {
+        "word": "区別",
+        "reading": "くべつ",
+        "meaning": "distinction"
+      },
+      {
+        "word": "地区",
+        "reading": "ちく",
+        "meaning": "district, zone"
+      }
+    ],
+    "frequency": 148,
+    "learningOrder": 147
+  },
+  {
+    "id": "ryou-territory",
+    "character": "領",
+    "strokeCount": 14,
+    "meanings": [
+      "Territory",
+      "Jurisdiction"
+    ],
+    "onyomi": [
+      "リョウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 5,
+    "category": "Society & Life",
+    "radical": "頁 (head)",
+    "mnemonic": "Commanding (令) heads (頁) over a governed territory.",
+    "examples": [
+      {
+        "word": "大統領",
+        "reading": "だいとうりょう",
+        "meaning": "president"
+      },
+      {
+        "word": "領域",
+        "reading": "りょういき",
+        "meaning": "domain, territory"
+      }
+    ],
+    "frequency": 330,
+    "learningOrder": 148
+  },
+  {
+    "id": "setsu-establish",
+    "character": "設",
+    "strokeCount": 11,
+    "meanings": [
+      "Establish",
+      "Set Up"
+    ],
+    "onyomi": [
+      "セツ"
+    ],
+    "kunyomi": [
+      "もう.ける"
+    ],
+    "jlptLevel": "N2",
+    "grade": 5,
+    "category": "Actions",
+    "radical": "言 (say)",
+    "mnemonic": "Drafting clear plans (言) and building them into place (殳) establishes a system.",
+    "examples": [
+      {
+        "word": "設定",
+        "reading": "せってい",
+        "meaning": "settings, setup"
+      },
+      {
+        "word": "建設",
+        "reading": "けんせつ",
+        "meaning": "construction"
+      }
+    ],
+    "frequency": 146,
+    "learningOrder": 149
+  },
+  {
+    "id": "aratameru",
+    "character": "改",
+    "strokeCount": 7,
+    "meanings": [
+      "Reform",
+      "Revise",
+      "Renew"
+    ],
+    "onyomi": [
+      "カイ"
+    ],
+    "kunyomi": [
+      "あらた.める",
+      "あらた.まる"
+    ],
+    "jlptLevel": "N2",
+    "grade": 4,
+    "category": "Actions",
+    "radical": "攵 (strike)",
+    "mnemonic": "Checking oneself (己) with a gentle tap (攵) to reform and improve.",
+    "examples": [
+      {
+        "word": "改善",
+        "reading": "かいぜん",
+        "meaning": "improvement"
+      },
+      {
+        "word": "改札",
+        "reading": "かいさつ",
+        "meaning": "ticket gate"
+      }
+    ],
+    "frequency": 191,
+    "learningOrder": 150
+  },
+  {
+    "id": "fu-prefecture",
+    "character": "府",
+    "strokeCount": 8,
+    "meanings": [
+      "Urban Prefecture",
+      "Government Office"
+    ],
+    "onyomi": [
+      "フ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 4,
+    "category": "Society & Life",
+    "radical": "广 (dotted cliff)",
+    "mnemonic": "A central hall (广) where administrative duties (付) are housed.",
+    "examples": [
+      {
+        "word": "政府",
+        "reading": "せいふ",
+        "meaning": "government"
+      },
+      {
+        "word": "京都府",
+        "reading": "きょうとふ",
+        "meaning": "Kyoto Prefecture"
+      }
+    ],
+    "frequency": 129,
+    "learningOrder": 151
+  },
+  {
+    "id": "i-committee",
+    "character": "委",
+    "strokeCount": 8,
+    "meanings": [
+      "Entrust",
+      "Committee"
+    ],
+    "onyomi": [
+      "イ"
+    ],
+    "kunyomi": [
+      "ゆだ.ねる"
+    ],
+    "jlptLevel": "N2",
+    "grade": 3,
+    "category": "Society & Life",
+    "radical": "女 (woman)",
+    "mnemonic": "Entrusting the seasonal grain harvest (禾) to dependable hands.",
+    "examples": [
+      {
+        "word": "委員",
+        "reading": "いいん",
+        "meaning": "committee member"
+      },
+      {
+        "word": "委任",
+        "reading": "いにん",
+        "meaning": "delegation"
+      }
+    ],
+    "frequency": 152,
+    "learningOrder": 152
+  },
+  {
+    "id": "sa-investigate",
+    "character": "査",
+    "strokeCount": 9,
+    "meanings": [
+      "Investigate",
+      "Inspect"
+    ],
+    "onyomi": [
+      "サ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 5,
+    "category": "Actions",
+    "radical": "木 (tree)",
+    "mnemonic": "Examining every plank (木) layer by layer (且) to inspect thoroughly.",
+    "examples": [
+      {
+        "word": "調査",
+        "reading": "ちょうさ",
+        "meaning": "survey, investigation"
+      },
+      {
+        "word": "検査",
+        "reading": "けんさ",
+        "meaning": "inspection, test"
+      }
+    ],
+    "frequency": 194,
+    "learningOrder": 153
+  },
+  {
+    "id": "tsukuru",
+    "character": "造",
+    "strokeCount": 10,
+    "meanings": [
+      "Create",
+      "Manufacture"
+    ],
+    "onyomi": [
+      "ゾウ"
+    ],
+    "kunyomi": [
+      "つく.る"
+    ],
+    "jlptLevel": "N2",
+    "grade": 5,
+    "category": "Actions",
+    "radical": "辶 (walk)",
+    "mnemonic": "Bringing raw materials forward (告) along the route (辶) to manufacture goods.",
+    "examples": [
+      {
+        "word": "製造",
+        "reading": "せいぞう",
+        "meaning": "manufacturing"
+      },
+      {
+        "word": "構造",
+        "reading": "こうぞう",
+        "meaning": "structure"
+      }
+    ],
+    "frequency": 299,
+    "learningOrder": 154
+  },
+  {
+    "id": "zou-phenomenon",
+    "character": "象",
+    "strokeCount": 12,
+    "meanings": [
+      "Phenomenon",
+      "Image",
+      "Elephant"
+    ],
+    "onyomi": [
+      "ショウ",
+      "ゾウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 5,
+    "category": "Nature",
+    "radical": "豕 (pig)",
+    "mnemonic": "A towering silhouette with a long curving trunk—elephant and symbol.",
+    "examples": [
+      {
+        "word": "印象",
+        "reading": "いんしょう",
+        "meaning": "impression"
+      },
+      {
+        "word": "現象",
+        "reading": "げんしょう",
+        "meaning": "phenomenon"
+      }
+    ],
+    "frequency": 225,
+    "learningOrder": 155
+  },
+  {
+    "id": "iki-region",
+    "character": "域",
+    "strokeCount": 11,
+    "meanings": [
+      "Region",
+      "Zone",
+      "Range"
+    ],
+    "onyomi": [
+      "イキ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 6,
+    "category": "Time & Space",
+    "radical": "土 (earth)",
+    "mnemonic": "Earth (土) fenced and guarded by a boundary marker (或) defines a region.",
+    "examples": [
+      {
+        "word": "地域",
+        "reading": "ちいき",
+        "meaning": "region, area"
+      },
+      {
+        "word": "領域",
+        "reading": "りょういき",
+        "meaning": "domain"
+      }
+    ],
+    "frequency": 279,
+    "learningOrder": 156
+  },
+  {
+    "id": "gaku-amount",
+    "character": "額",
+    "strokeCount": 18,
+    "meanings": [
+      "Amount",
+      "Sum",
+      "Forehead",
+      "Frame"
+    ],
+    "onyomi": [
+      "ガク"
+    ],
+    "kunyomi": [
+      "ひたい"
+    ],
+    "jlptLevel": "N2",
+    "grade": 5,
+    "category": "Numbers",
+    "radical": "頁 (head)",
+    "mnemonic": "A guest’s (客) prominent brow (頁), or a framed total amount.",
+    "examples": [
+      {
+        "word": "金額",
+        "reading": "きんがく",
+        "meaning": "amount of money"
+      },
+      {
+        "word": "総額",
+        "reading": "そうがく",
+        "meaning": "total sum"
+      }
+    ],
+    "frequency": 303,
+    "learningOrder": 157
+  },
+  {
+    "id": "moppura",
+    "character": "専",
+    "strokeCount": 9,
+    "meanings": [
+      "Specialty",
+      "Exclusive"
+    ],
+    "onyomi": [
+      "セン"
+    ],
+    "kunyomi": [
+      "もっぱ.ら"
+    ],
+    "jlptLevel": "N2",
+    "grade": 6,
+    "category": "Foundations",
+    "radical": "寸 (inch)",
+    "mnemonic": "Spinning a single thread spool with measured (寸) focus for a specialty.",
+    "examples": [
+      {
+        "word": "専門",
+        "reading": "せんもん",
+        "meaning": "specialty, major"
+      },
+      {
+        "word": "専用",
+        "reading": "せんよう",
+        "meaning": "exclusive use"
+      }
+    ],
+    "frequency": 524,
+    "learningOrder": 158
+  },
+  {
+    "id": "roku-record",
+    "character": "録",
+    "strokeCount": 16,
+    "meanings": [
+      "Record",
+      "Register"
+    ],
+    "onyomi": [
+      "ロク"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 4,
+    "category": "Actions",
+    "radical": "金 (metal)",
+    "mnemonic": "Etching green memories onto enduring metal (金) plates to record.",
+    "examples": [
+      {
+        "word": "記録",
+        "reading": "きろく",
+        "meaning": "record"
+      },
+      {
+        "word": "登録",
+        "reading": "とうろく",
+        "meaning": "registration"
+      }
+    ],
+    "frequency": 464,
+    "learningOrder": 159
+  },
+  {
+    "id": "shou-prize",
+    "character": "賞",
+    "strokeCount": 15,
+    "meanings": [
+      "Prize",
+      "Award",
+      "Praise"
+    ],
+    "onyomi": [
+      "ショウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N2",
+    "grade": 4,
+    "category": "Society & Life",
+    "radical": "貝 (shell)",
+    "mnemonic": "Elevated (尚) treasures (貝) presented as an honorable prize.",
+    "examples": [
+      {
+        "word": "賞品",
+        "reading": "しょうひん",
+        "meaning": "prize"
+      },
+      {
+        "word": "受賞",
+        "reading": "じゅしょう",
+        "meaning": "winning a prize"
+      }
+    ],
+    "frequency": 596,
+    "learningOrder": 160
+  },
+  {
+    "id": "sai-occasion",
+    "character": "際",
+    "strokeCount": 14,
+    "meanings": [
+      "Occasion",
+      "Edge",
+      "Border"
+    ],
+    "onyomi": [
+      "サイ"
+    ],
+    "kunyomi": [
+      "きわ"
+    ],
+    "jlptLevel": "N2",
+    "grade": 5,
+    "category": "Time & Space",
+    "radical": "阝 (mound)",
+    "mnemonic": "A festival (祭) held along the border ridge (阝) marks a key occasion.",
+    "examples": [
+      {
+        "word": "国際",
+        "reading": "こくさい",
+        "meaning": "international"
+      },
+      {
+        "word": "実際",
+        "reading": "じっさい",
+        "meaning": "actual, in fact"
+      }
+    ],
+    "frequency": 175,
+    "learningOrder": 161
+  },
+  {
+    "id": "kuda-manage",
+    "character": "管",
+    "strokeCount": 14,
+    "meanings": [
+      "Pipe",
+      "Control",
+      "Manage"
+    ],
+    "onyomi": [
+      "カン"
+    ],
+    "kunyomi": [
+      "くだ"
+    ],
+    "jlptLevel": "N2",
+    "grade": 4,
+    "category": "Society & Life",
+    "radical": "竹 (bamboo)",
+    "mnemonic": "Hollow bamboo (竹) tubes channeled through an official hall (官) to manage flow.",
+    "examples": [
+      {
+        "word": "管理",
+        "reading": "かんり",
+        "meaning": "management"
+      },
+      {
+        "word": "血管",
+        "reading": "けっかん",
+        "meaning": "blood vessel"
+      }
+    ],
+    "frequency": 283,
+    "learningOrder": 162
+  },
+  {
+    "id": "hakaru-measure",
+    "character": "測",
+    "strokeCount": 12,
+    "meanings": [
+      "Measure",
+      "Fathom"
+    ],
+    "onyomi": [
+      "ソク"
+    ],
+    "kunyomi": [
+      "はか.る"
+    ],
+    "jlptLevel": "N2",
+    "grade": 5,
+    "category": "Actions",
+    "radical": "氵 (water)",
+    "mnemonic": "Sounding water (氵) depth against a strict rule (則) to measure.",
+    "examples": [
+      {
+        "word": "予測",
+        "reading": "よそく",
+        "meaning": "prediction"
+      },
+      {
+        "word": "測定",
+        "reading": "そくてい",
+        "meaning": "measurement"
+      }
+    ],
+    "frequency": 449,
+    "learningOrder": 163
+  },
+  {
+    "id": "shi-surname",
+    "character": "氏",
+    "strokeCount": 4,
+    "meanings": [
+      "Family Name",
+      "Mr./Ms.",
+      "Clan"
+    ],
+    "onyomi": [
+      "シ"
+    ],
+    "kunyomi": [
+      "うじ"
+    ],
+    "jlptLevel": "N1",
+    "grade": 4,
+    "category": "Society & Life",
+    "radical": "氏 (clan)",
+    "mnemonic": "A proud curved banner identifying a noble lineage or family name.",
+    "examples": [
+      {
+        "word": "氏名",
+        "reading": "しめい",
+        "meaning": "full name"
+      },
+      {
+        "word": "彼氏",
+        "reading": "かれし",
+        "meaning": "boyfriend"
+      }
+    ],
+    "frequency": 59,
+    "learningOrder": 164
+  },
+  {
+    "id": "tou-unite",
+    "character": "統",
+    "strokeCount": 12,
+    "meanings": [
+      "Unite",
+      "Rule",
+      "Overall"
+    ],
+    "onyomi": [
+      "トウ"
+    ],
+    "kunyomi": [
+      "す.べる"
+    ],
+    "jlptLevel": "N1",
+    "grade": 5,
+    "category": "Society & Life",
+    "radical": "糸 (thread)",
+    "mnemonic": "Gathering loose threads (糸) to fill (充) and unite an entire system.",
+    "examples": [
+      {
+        "word": "統一",
+        "reading": "とういつ",
+        "meaning": "unification"
+      },
+      {
+        "word": "伝統",
+        "reading": "でんとう",
+        "meaning": "tradition"
+      }
+    ],
+    "frequency": 118,
+    "learningOrder": 165
+  },
+  {
+    "id": "tamotsu",
+    "character": "保",
+    "strokeCount": 9,
+    "meanings": [
+      "Preserve",
+      "Protect",
+      "Keep"
+    ],
+    "onyomi": [
+      "ホ"
+    ],
+    "kunyomi": [
+      "たも.つ"
+    ],
+    "jlptLevel": "N1",
+    "grade": 5,
+    "category": "Actions",
+    "radical": "亻 (person)",
+    "mnemonic": "A guardian (亻) watching carefully over a young life to preserve and protect it.",
+    "examples": [
+      {
+        "word": "保存",
+        "reading": "ほぞん",
+        "meaning": "preservation, save"
+      },
+      {
+        "word": "保険",
+        "reading": "ほけん",
+        "meaning": "insurance"
+      }
+    ],
+    "frequency": 140,
+    "learningOrder": 166
+  },
+  {
+    "id": "shuu-masses",
+    "character": "衆",
+    "strokeCount": 12,
+    "meanings": [
+      "Masses",
+      "Public",
+      "Multitude"
+    ],
+    "onyomi": [
+      "シュウ",
+      "シュ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 6,
+    "category": "People & Body",
+    "radical": "血 (blood)",
+    "mnemonic": "Many eyes watching side by side over a dense gathering of the public.",
+    "examples": [
+      {
+        "word": "大衆",
+        "reading": "たいしゅう",
+        "meaning": "general public"
+      },
+      {
+        "word": "観客衆",
+        "reading": "かんきゃくしゅう",
+        "meaning": "audience crowd"
+      }
+    ],
+    "frequency": 239,
+    "learningOrder": 167
+  },
+  {
+    "id": "ken-constitution",
+    "character": "憲",
+    "strokeCount": 16,
+    "meanings": [
+      "Constitution",
+      "Law"
+    ],
+    "onyomi": [
+      "ケン"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 6,
+    "category": "Society & Life",
+    "radical": "心 (heart)",
+    "mnemonic": "A watchful eye above the heart (心) beneath a roof upholds constitutional law.",
+    "examples": [
+      {
+        "word": "憲法",
+        "reading": "けんぽう",
+        "meaning": "constitution"
+      },
+      {
+        "word": "合憲",
+        "reading": "ごうけん",
+        "meaning": "constitutionality"
+      }
+    ],
+    "frequency": 450,
+    "learningOrder": 168
+  },
+  {
+    "id": "kakageru",
+    "character": "掲",
+    "strokeCount": 11,
+    "meanings": [
+      "Display",
+      "Raise",
+      "Publish"
+    ],
+    "onyomi": [
+      "ケイ"
+    ],
+    "kunyomi": [
+      "かか.げる"
+    ],
+    "jlptLevel": "N1",
+    "grade": 7,
+    "category": "Actions",
+    "radical": "扌 (hand)",
+    "mnemonic": "Raising a sign high with one’s hand (扌) for everyone to read.",
+    "examples": [
+      {
+        "word": "掲示",
+        "reading": "けいじ",
+        "meaning": "notice, posting"
+      },
+      {
+        "word": "掲載",
+        "reading": "けいさい",
+        "meaning": "publication"
+      }
+    ],
+    "frequency": 689,
+    "learningOrder": 169
+  },
+  {
+    "id": "tsumu",
+    "character": "摘",
+    "strokeCount": 14,
+    "meanings": [
+      "Pick",
+      "Pinch",
+      "Summarize"
+    ],
+    "onyomi": [
+      "テキ"
+    ],
+    "kunyomi": [
+      "つ.む"
+    ],
+    "jlptLevel": "N1",
+    "grade": 7,
+    "category": "Actions",
+    "radical": "扌 (hand)",
+    "mnemonic": "Plucking out the exact point with nimble fingers (扌).",
+    "examples": [
+      {
+        "word": "指摘",
+        "reading": "してき",
+        "meaning": "pointing out"
+      },
+      {
+        "word": "摘む",
+        "reading": "つむ",
+        "meaning": "to pick, pluck"
+      }
+    ],
+    "frequency": 795,
+    "learningOrder": 170
+  },
+  {
+    "id": "kaku-core",
+    "character": "核",
+    "strokeCount": 10,
+    "meanings": [
+      "Core",
+      "Nucleus",
+      "Kernel"
+    ],
+    "onyomi": [
+      "カク"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 7,
+    "category": "Elements",
+    "radical": "木 (tree)",
+    "mnemonic": "The dense seed inside a fruit tree (木) is its core nucleus.",
+    "examples": [
+      {
+        "word": "核心",
+        "reading": "かくしん",
+        "meaning": "core, crux"
+      },
+      {
+        "word": "中核",
+        "reading": "ちゅうかく",
+        "meaning": "nucleus, core"
+      }
+    ],
+    "frequency": 426,
+    "learningOrder": 171
+  },
+  {
+    "id": "yuu-melt",
+    "character": "融",
+    "strokeCount": 16,
+    "meanings": [
+      "Dissolve",
+      "Melt",
+      "Finance"
+    ],
+    "onyomi": [
+      "ユウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 7,
+    "category": "Elements",
+    "radical": "虫 (insect)",
+    "mnemonic": "Steam rising from a cauldron as solids dissolve and blend smoothly.",
+    "examples": [
+      {
+        "word": "金融",
+        "reading": "きんゆう",
+        "meaning": "finance"
+      },
+      {
+        "word": "融合",
+        "reading": "ゆうごう",
+        "meaning": "fusion"
+      }
+    ],
+    "frequency": 559,
+    "learningOrder": 172
+  },
+  {
+    "id": "mei-alliance",
+    "character": "盟",
+    "strokeCount": 13,
+    "meanings": [
+      "Alliance",
+      "Oath"
+    ],
+    "onyomi": [
+      "メイ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 6,
+    "category": "Society & Life",
+    "radical": "皿 (dish)",
+    "mnemonic": "Swearing a bright (明) oath over a ceremonial vessel (皿) seals an alliance.",
+    "examples": [
+      {
+        "word": "同盟",
+        "reading": "どうめい",
+        "meaning": "alliance"
+      },
+      {
+        "word": "加盟",
+        "reading": "かめい",
+        "meaning": "affiliation, joining"
+      }
+    ],
+    "frequency": 453,
+    "learningOrder": 173
+  },
+  {
+    "id": "shitagau",
+    "character": "従",
+    "strokeCount": 10,
+    "meanings": [
+      "Obey",
+      "Follow",
+      "Accompany"
+    ],
+    "onyomi": [
+      "ジュウ",
+      "ショウ"
+    ],
+    "kunyomi": [
+      "したが.う"
+    ],
+    "jlptLevel": "N1",
+    "grade": 6,
+    "category": "Actions",
+    "radical": "彳 (step)",
+    "mnemonic": "Stepping (彳) calmly in line behind a guide to follow.",
+    "examples": [
+      {
+        "word": "従う",
+        "reading": "したがう",
+        "meaning": "to obey, follow"
+      },
+      {
+        "word": "従業員",
+        "reading": "じゅうぎょういん",
+        "meaning": "employee"
+      }
+    ],
+    "frequency": 514,
+    "learningOrder": 174
+  },
+  {
+    "id": "hi-criticism",
+    "character": "批",
+    "strokeCount": 7,
+    "meanings": [
+      "Criticism",
+      "Critique"
+    ],
+    "onyomi": [
+      "ヒ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 6,
+    "category": "Actions",
+    "radical": "扌 (hand)",
+    "mnemonic": "Holding two works side by side (比) in hand (扌) to compare and critique.",
+    "examples": [
+      {
+        "word": "批判",
+        "reading": "ひはん",
+        "meaning": "criticism"
+      },
+      {
+        "word": "批評",
+        "reading": "ひひょう",
+        "meaning": "review, critique"
+      }
+    ],
+    "frequency": 509,
+    "learningOrder": 175
+  },
+  {
+    "id": "hyou-evaluate",
+    "character": "評",
+    "strokeCount": 12,
+    "meanings": [
+      "Evaluate",
+      "Comment",
+      "Reputation"
+    ],
+    "onyomi": [
+      "ヒョウ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 5,
+    "category": "Actions",
+    "radical": "言 (say)",
+    "mnemonic": "Weighing words (言) evenly and calmly (平) to evaluate fairly.",
+    "examples": [
+      {
+        "word": "評価",
+        "reading": "ひょうか",
+        "meaning": "evaluation"
+      },
+      {
+        "word": "評判",
+        "reading": "ひょうばん",
+        "meaning": "reputation"
+      }
+    ],
+    "frequency": 407,
+    "learningOrder": 176
+  },
+  {
+    "id": "sabaku",
+    "character": "裁",
+    "strokeCount": 12,
+    "meanings": [
+      "Judge",
+      "Tailor",
+      "Cut"
+    ],
+    "onyomi": [
+      "サイ"
+    ],
+    "kunyomi": [
+      "た.つ",
+      "さば.く"
+    ],
+    "jlptLevel": "N1",
+    "grade": 6,
+    "category": "Society & Life",
+    "radical": "衣 (clothes)",
+    "mnemonic": "Cutting cloth (衣) cleanly with a blade (戈) symbolizes clear judgment.",
+    "examples": [
+      {
+        "word": "裁判",
+        "reading": "さいばん",
+        "meaning": "trial, judgment"
+      },
+      {
+        "word": "体裁",
+        "reading": "ていさい",
+        "meaning": "appearance, form"
+      }
+    ],
+    "frequency": 409,
+    "learningOrder": 177
+  },
+  {
+    "id": "kaku-expand",
+    "character": "拡",
+    "strokeCount": 8,
+    "meanings": [
+      "Broaden",
+      "Expand",
+      "Enlarge"
+    ],
+    "onyomi": [
+      "カク"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 6,
+    "category": "Actions",
+    "radical": "扌 (hand)",
+    "mnemonic": "Using your hand (扌) to stretch space wide (広) and expand it.",
+    "examples": [
+      {
+        "word": "拡大",
+        "reading": "かくだい",
+        "meaning": "expansion, zoom"
+      },
+      {
+        "word": "拡張",
+        "reading": "かくちょう",
+        "meaning": "extension"
+      }
+    ],
+    "frequency": 525,
+    "learningOrder": 178
+  },
+  {
+    "id": "saku-search",
+    "character": "索",
+    "strokeCount": 10,
+    "meanings": [
+      "Search",
+      "Cord",
+      "Index"
+    ],
+    "onyomi": [
+      "サク"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 7,
+    "category": "Actions",
+    "radical": "糸 (thread)",
+    "mnemonic": "Following a spun thread (糸) in the dark to search out clues.",
+    "examples": [
+      {
+        "word": "検索",
+        "reading": "けんさく",
+        "meaning": "search"
+      },
+      {
+        "word": "索引",
+        "reading": "さくいん",
+        "meaning": "index"
+      }
+    ],
+    "frequency": 726,
+    "learningOrder": 179
+  },
+  {
+    "id": "idomu",
+    "character": "挑",
+    "strokeCount": 9,
+    "meanings": [
+      "Challenge",
+      "Contend"
+    ],
+    "onyomi": [
+      "チョウ"
+    ],
+    "kunyomi": [
+      "いど.む"
+    ],
+    "jlptLevel": "N1",
+    "grade": 7,
+    "category": "Actions",
+    "radical": "扌 (hand)",
+    "mnemonic": "Beckoning boldly with one’s hand (扌) as sparks fly (兆) in a challenge.",
+    "examples": [
+      {
+        "word": "挑戦",
+        "reading": "ちょうせん",
+        "meaning": "challenge"
+      },
+      {
+        "word": "挑む",
+        "reading": "いどむ",
+        "meaning": "to challenge"
+      }
+    ],
+    "frequency": 822,
+    "learningOrder": 180
+  },
+  {
+    "id": "tsukuru-create",
+    "character": "創",
+    "strokeCount": 12,
+    "meanings": [
+      "Create",
+      "Originate",
+      "Found"
+    ],
+    "onyomi": [
+      "ソウ"
+    ],
+    "kunyomi": [
+      "つく.る"
+    ],
+    "jlptLevel": "N1",
+    "grade": 6,
+    "category": "Actions",
+    "radical": "刂 (knife)",
+    "mnemonic": "Carving an original shape cleanly from a storehouse (倉) with a blade (刂).",
+    "examples": [
+      {
+        "word": "創造",
+        "reading": "そうぞう",
+        "meaning": "creation"
+      },
+      {
+        "word": "創業",
+        "reading": "そうぎょう",
+        "meaning": "founding a business"
+      }
+    ],
+    "frequency": 535,
+    "learningOrder": 181
+  },
+  {
+    "id": "tetsu-philosophy",
+    "character": "哲",
+    "strokeCount": 10,
+    "meanings": [
+      "Philosophy",
+      "Wise",
+      "Clear"
+    ],
+    "onyomi": [
+      "テツ"
+    ],
+    "kunyomi": [],
+    "jlptLevel": "N1",
+    "grade": 7,
+    "category": "Foundations",
+    "radical": "口 (mouth)",
+    "mnemonic": "Breaking down (折) deep ideas into clear words (口) defines philosophy.",
+    "examples": [
+      {
+        "word": "哲学",
+        "reading": "てつがく",
+        "meaning": "philosophy"
+      },
+      {
+        "word": "哲学者",
+        "reading": "てつがくしゃ",
+        "meaning": "philosopher"
+      }
+    ],
+    "frequency": null,
+    "learningOrder": 182
+  },
+  {
+    "id": "hibiku",
+    "character": "響",
+    "strokeCount": 20,
+    "meanings": [
+      "Echo",
+      "Resound",
+      "Influence"
+    ],
+    "onyomi": [
+      "キョウ"
+    ],
+    "kunyomi": [
+      "ひび.く"
+    ],
+    "jlptLevel": "N1",
+    "grade": 7,
+    "category": "Foundations",
+    "radical": "音 (sound)",
+    "mnemonic": "Sound (音) echoing across the countryside (郷) to resound far and wide.",
+    "examples": [
+      {
+        "word": "影響",
+        "reading": "えいきょう",
+        "meaning": "influence, effect"
+      },
+      {
+        "word": "響く",
+        "reading": "ひびく",
+        "meaning": "to echo, resound"
+      }
+    ],
+    "frequency": null,
+    "learningOrder": 183
+  }
+]

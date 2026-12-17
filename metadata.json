@@ -1,0 +1,6 @@
+{
+  "name": "Kanji Go",
+  "description": "An interactive Japanese Joyo Kanji tracker with KanjiVG stroke order animations, spaced flashcards, and a daily quiz.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
