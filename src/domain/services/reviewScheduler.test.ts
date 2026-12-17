@@ -5,8 +5,11 @@ import {
   computeReviewDayState,
   estimateReviewMinutesLabel,
   formatReviewDateLabel,
+  getDailyExtraLimit,
   getDailyReviewedIds,
+  getExtraReviewPresetOptions,
   getNextReviewDateKey,
+  increaseDailyReviewLimit,
   isReviewDue,
   previewFlashcardRatings,
   recordDailyReviewedKanji,
@@ -318,7 +321,9 @@ describe('computeReviewDayState and midnight reset', () => {
 
     expect(state.status).toBe('daily-goal-done');
     expect(state.waitingCount).toBe(3);
-    expect(state.extraBatchEntries.length).toBe(3);
+    expect(state.allDueEntries.length).toBe(3);
+    expect(state.extraLimit).toBe(0);
+    expect(state.effectiveDailyLimit).toBe(2);
   });
 
   it('returns all-caught-up when started kanji > 0 and nothing is due today, including next review count and hidden study-new when exhausted', () => {
@@ -385,7 +390,78 @@ describe('computeReviewDayState and midnight reset', () => {
 
     expect(nextDayState.reviewedTodayCount).toBe(0);
     expect(nextDayState.remainingLimit).toBe(2);
+    expect(nextDayState.extraLimit).toBe(0);
+    expect(nextDayState.effectiveDailyLimit).toBe(2);
     expect(nextDayState.status).toBe('reviews-available');
     expect(nextDayState.dueWithinLimitCount).toBe(2);
+  });
+
+  it('increases today-only extraLimit, preserves it across answers, updates remainingLimit mid-batch, and resets at midnight', () => {
+    const dec16Evening = new Date(2026, 11, 16, 19, 0, 0);
+    const dueIso = new Date(2026, 11, 16, 0, 0, 0).toISOString();
+    const progress = {
+      k1: makeProgress('k1', { status: 'learning', nextReviewAt: dueIso }),
+      k2: makeProgress('k2', { status: 'learning', nextReviewAt: dueIso }),
+      k3: makeProgress('k3', { status: 'learning', nextReviewAt: dueIso }),
+      k4: makeProgress('k4', { status: 'learning', nextReviewAt: dueIso }),
+    };
+
+    // Base daily limit 2 already reached -> 4 waiting
+    let tracker = increaseDailyReviewLimit(
+      { dateKey: '2026-12-16', kanjiIds: ['n4-a', 'k1'] },
+      3,
+      '2026-12-16'
+    );
+    expect(getDailyExtraLimit(tracker, '2026-12-16')).toBe(3);
+
+    // Completing 1 extra card preserves extraLimit and leaves 2 remaining (2 + 3 - 3 = 2)
+    tracker = recordDailyReviewedKanji(tracker, 'k2', '2026-12-16', false);
+    expect(getDailyExtraLimit(tracker, '2026-12-16')).toBe(3);
+
+    const midBatchState = computeReviewDayState({
+      allKanji: deck,
+      progress: {
+        ...progress,
+        k1: makeProgress('k1', {
+          status: 'learning',
+          nextReviewAt: new Date(2026, 11, 18, 0, 0, 0).toISOString(),
+        }),
+        k2: makeProgress('k2', {
+          status: 'learning',
+          nextReviewAt: new Date(2026, 11, 18, 0, 0, 0).toISOString(),
+        }),
+      },
+      goalType: 'jlpt-n5',
+      dailyLimit: 2,
+      dailyReviewTracker: tracker,
+      now: dec16Evening,
+    });
+
+    expect(midBatchState.status).toBe('reviews-available');
+    expect(midBatchState.dailyLimit).toBe(2);
+    expect(midBatchState.extraLimit).toBe(3);
+    expect(midBatchState.effectiveDailyLimit).toBe(5);
+    expect(midBatchState.reviewedTodayCount).toBe(3);
+    expect(midBatchState.remainingLimit).toBe(2);
+    expect(midBatchState.dueWithinLimitEntries.map((k) => k.id)).toEqual(['k3', 'k4']);
+
+    // Preset generation respects user dailyLimit and waitingCount
+    expect(getExtraReviewPresetOptions(5, 12)).toEqual([5, 10, 12]);
+    expect(getExtraReviewPresetOptions(5, 3)).toEqual([3]);
+
+    // Next day resets extraLimit back to 0 so base dailyLimit = 2 applies again
+    const dec17Morning = new Date(2026, 11, 17, 8, 0, 0);
+    expect(getDailyExtraLimit(tracker, '2026-12-17')).toBe(0);
+    const nextDayState = computeReviewDayState({
+      allKanji: deck,
+      progress,
+      goalType: 'jlpt-n5',
+      dailyLimit: 2,
+      dailyReviewTracker: tracker,
+      now: dec17Morning,
+    });
+    expect(nextDayState.extraLimit).toBe(0);
+    expect(nextDayState.effectiveDailyLimit).toBe(2);
+    expect(nextDayState.remainingLimit).toBe(2);
   });
 });

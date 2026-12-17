@@ -18,7 +18,6 @@ import { getCumulativeKanjiForGoal } from '@/domain/services/studyGoals';
 
 export const MASTERED_STREAK_THRESHOLD = 3;
 export const DEFAULT_REVIEW_DAILY_LIMIT = 20;
-export const EXTRA_REVIEW_BATCH_SIZE = 20;
 
 export interface ReviewQueueItem {
   kanjiId: string;
@@ -35,14 +34,16 @@ export interface ReviewDayState {
   status: ReviewDayStatus;
   todayKey: string;
   dailyLimit: number;
+  extraLimit: number;
+  effectiveDailyLimit: number;
   reviewedTodayCount: number;
   remainingLimit: number;
   startedCount: number;
   totalDueCount: number;
   dueWithinLimitCount: number;
   dueWithinLimitEntries: KanjiEntry[];
+  allDueEntries: KanjiEntry[];
   waitingCount: number;
-  extraBatchEntries: KanjiEntry[];
   nextReviewDateKey: string | null;
   nextReviewDateLabel: string | null;
   nextReviewCount: number;
@@ -100,6 +101,46 @@ export function getDailyReviewedIds(
   return Array.from(new Set(tracker.kanjiIds));
 }
 
+export function getDailyExtraLimit(
+  tracker: DailyReviewTracker | null | undefined,
+  todayKey: string = toLocalDateKey()
+): number {
+  if (!tracker || tracker.dateKey !== todayKey) {
+    return 0;
+  }
+  const raw = tracker.extraLimit ?? 0;
+  return Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
+}
+
+export function increaseDailyReviewLimit(
+  tracker: DailyReviewTracker | null | undefined,
+  amount: number,
+  todayKey: string = toLocalDateKey()
+): DailyReviewTracker {
+  const currentIds = getDailyReviewedIds(tracker, todayKey);
+  const currentExtra = getDailyExtraLimit(tracker, todayKey);
+  const safeAmount = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
+  return {
+    dateKey: todayKey,
+    kanjiIds: currentIds,
+    extraLimit: currentExtra + safeAmount,
+  };
+}
+
+export function getExtraReviewPresetOptions(
+  dailyLimit: number,
+  waitingCount: number
+): number[] {
+  if (waitingCount <= 0) return [];
+  const baseLimit = Math.max(1, Math.floor(dailyLimit || DEFAULT_REVIEW_DAILY_LIMIT));
+  const candidates = [baseLimit, baseLimit * 2, 10, 20]
+    .filter((value) => value > 0 && value < waitingCount);
+  const uniqueSmaller = Array.from(new Set(candidates))
+    .sort((a, b) => a - b)
+    .slice(0, 3);
+  return [...uniqueSmaller, waitingCount];
+}
+
 export function recordDailyReviewedKanji(
   tracker: DailyReviewTracker | null | undefined,
   kanjiId: string,
@@ -107,16 +148,22 @@ export function recordDailyReviewedKanji(
   isRetry: boolean = false
 ): DailyReviewTracker {
   const currentIds = getDailyReviewedIds(tracker, todayKey);
-  if (isRetry || currentIds.includes(kanjiId)) {
-    return {
-      dateKey: todayKey,
-      kanjiIds: currentIds,
-    };
-  }
-  return {
-    dateKey: todayKey,
-    kanjiIds: [...currentIds, kanjiId],
-  };
+  const currentExtra = getDailyExtraLimit(tracker, todayKey);
+  const nextIds =
+    isRetry || currentIds.includes(kanjiId)
+      ? currentIds
+      : [...currentIds, kanjiId];
+
+  return currentExtra > 0
+    ? {
+        dateKey: todayKey,
+        kanjiIds: nextIds,
+        extraLimit: currentExtra,
+      }
+    : {
+        dateKey: todayKey,
+        kanjiIds: nextIds,
+      };
 }
 
 export function isReviewDue(
@@ -279,10 +326,12 @@ export function computeReviewDayState(params: {
   } = params;
 
   const todayKey = toLocalDateKey(now);
-  const effectiveLimit = Math.max(1, dailyLimit || DEFAULT_REVIEW_DAILY_LIMIT);
+  const baseDailyLimit = Math.max(1, dailyLimit || DEFAULT_REVIEW_DAILY_LIMIT);
+  const extraLimit = getDailyExtraLimit(dailyReviewTracker, todayKey);
+  const effectiveDailyLimit = baseDailyLimit + extraLimit;
   const reviewedTodayIds = getDailyReviewedIds(dailyReviewTracker, todayKey);
   const reviewedTodayCount = reviewedTodayIds.length;
-  const remainingLimit = Math.max(0, effectiveLimit - reviewedTodayCount);
+  const remainingLimit = Math.max(0, effectiveDailyLimit - reviewedTodayCount);
 
   const startedCount = allKanji.reduce((count, k) => {
     const st = progress[k.id]?.status ?? 'new';
@@ -297,7 +346,6 @@ export function computeReviewDayState(params: {
   );
   const totalDueCount = allDueEntries.length;
   const dueWithinLimitEntries = allDueEntries.slice(0, remainingLimit);
-  const extraBatchEntries = allDueEntries.slice(0, EXTRA_REVIEW_BATCH_SIZE);
 
   const nextNewKanji = selectNextNewKanji(allKanji, goalType, progress);
   const nextReview = getNextReviewSummary(allKanji, progress, now);
@@ -321,15 +369,17 @@ export function computeReviewDayState(params: {
   return {
     status,
     todayKey,
-    dailyLimit: effectiveLimit,
+    dailyLimit: baseDailyLimit,
+    extraLimit,
+    effectiveDailyLimit,
     reviewedTodayCount,
     remainingLimit,
     startedCount,
     totalDueCount,
     dueWithinLimitCount: dueWithinLimitEntries.length,
     dueWithinLimitEntries,
+    allDueEntries,
     waitingCount: status === 'daily-goal-done' ? totalDueCount : 0,
-    extraBatchEntries,
     nextReviewDateKey: nextReview.dateKey,
     nextReviewDateLabel: nextReview.dateLabel,
     nextReviewCount: nextReview.count,

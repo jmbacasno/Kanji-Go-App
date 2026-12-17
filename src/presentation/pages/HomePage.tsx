@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -27,6 +27,7 @@ import {
   computeReviewDayState,
 } from '@/domain/services/reviewScheduler';
 import { GOAL_LABELS } from '@/domain/services/studyGoals';
+import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import { StudyStatsSection } from '@/presentation/components/StudyStatsSection';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
@@ -60,6 +61,7 @@ function getGoalScopeCaption(goalType: GoalType): string {
 }
 
 export function HomePage() {
+  const navigate = useNavigate();
   const { now, todayKey } = useFocusNow();
   const {
     kanjiList,
@@ -67,8 +69,11 @@ export function HomePage() {
     settings,
     activityLogs,
     setDailyKanjiPick,
+    increaseTodayReviewLimit,
     updateSettings,
   } = useAppServices();
+  const [showMorePicker, setShowMorePicker] = useState(false);
+  const [isIncreasingLimit, setIsIncreasingLimit] = useState(false);
 
   const greeting = getTimeGreeting(now);
   const dailyLimit = Math.max(
@@ -251,8 +256,12 @@ export function HomePage() {
 
             <div className="space-y-3">
               <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                {reviewState.reviewedTodayCount > 0
-                  ? `${reviewState.reviewedTodayCount}/${reviewState.dailyLimit} reviewed today · ${reviewState.dueWithinLimitCount} left in today's goal.`
+                {reviewState.reviewedTodayCount > 0 || reviewState.extraLimit > 0
+                  ? `${reviewState.reviewedTodayCount}/${reviewState.effectiveDailyLimit} reviewed today${
+                      reviewState.extraLimit > 0
+                        ? ` (+${reviewState.extraLimit} extra)`
+                        : ''
+                    } · ${reviewState.dueWithinLimitCount} left.`
                   : 'Review due kanji now to lock in intervals and keep your streak moving.'}
               </p>
               <Link
@@ -288,29 +297,57 @@ export function HomePage() {
                 <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
                   {reviewState.reviewedTodayCount}
                 </span>{' '}
-                reviewed today ·{' '}
+                reviewed today
+                {reviewState.extraLimit > 0
+                  ? ` (+${reviewState.extraLimit} extra)`
+                  : ''}{' '}
+                ·{' '}
                 <span className="font-mono font-semibold tabular-nums text-[#A92F25] dark:text-[#F06B68]">
                   {reviewState.waitingCount}
                 </span>{' '}
                 waiting
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <Link
-                  to="/review?mode=more"
-                  className="min-h-[48px] px-4 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <span>Review more</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/quiz"
-                  className="min-h-[48px] px-4 rounded-[6px] border border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <ListChecks className="w-4 h-4" aria-hidden="true" />
-                  <span>Practice quiz</span>
-                </Link>
-              </div>
+              {showMorePicker ? (
+                <ExtraReviewLimitPicker
+                  key={`${reviewState.dailyLimit}-${reviewState.waitingCount}`}
+                  compact
+                  dailyLimit={reviewState.dailyLimit}
+                  waitingCount={reviewState.waitingCount}
+                  isBusy={isIncreasingLimit}
+                  onCancel={() => setShowMorePicker(false)}
+                  onConfirm={(amount) => {
+                    if (isIncreasingLimit) return;
+                    setIsIncreasingLimit(true);
+                    void increaseTodayReviewLimit(amount)
+                      .then(() => {
+                        setShowMorePicker(false);
+                        navigate('/review?mode=more');
+                      })
+                      .finally(() => {
+                        setIsIncreasingLimit(false);
+                      });
+                  }}
+                />
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowMorePicker(true)}
+                    className="min-h-[48px] px-4 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <span>Review more</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                  <Link
+                    to="/quiz"
+                    className="min-h-[48px] px-4 rounded-[6px] border border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <ListChecks className="w-4 h-4" aria-hidden="true" />
+                    <span>Practice quiz</span>
+                  </Link>
+                </div>
+              )}
             </div>
           </>
         )}

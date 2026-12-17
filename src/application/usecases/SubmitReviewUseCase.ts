@@ -10,7 +10,10 @@ import {
   getLocalDateKey,
   scheduleNextReview,
 } from '@/domain/services/kanjiEngine';
-import { recordDailyReviewedKanji } from '@/domain/services/reviewScheduler';
+import {
+  increaseDailyReviewLimit,
+  recordDailyReviewedKanji,
+} from '@/domain/services/reviewScheduler';
 
 export interface ReviewAnswerSnapshot {
   kanjiId: string;
@@ -58,7 +61,15 @@ export class SubmitReviewUseCase {
           }
         : null,
       previousActivityLog: existingLog ? { ...existingLog } : null,
-      previousSettings: { ...currentSettings },
+      previousSettings: {
+        ...currentSettings,
+        dailyReviewTracker: currentSettings.dailyReviewTracker
+          ? {
+              ...currentSettings.dailyReviewTracker,
+              kanjiIds: [...currentSettings.dailyReviewTracker.kanjiIds],
+            }
+          : null,
+      },
     };
 
     if (isRetry) {
@@ -124,5 +135,26 @@ export class SubmitReviewUseCase {
         : this.activityRepo.delete(snapshot.dateKey),
       this.settingsRepo.save(snapshot.previousSettings),
     ]);
+  }
+
+  async increaseDailyLimit(amount: number): Promise<UserSettingsRecord> {
+    const safeAmount = Number.isFinite(amount)
+      ? Math.max(1, Math.floor(amount))
+      : 1;
+    const todayKey = getLocalDateKey();
+    const currentSettings = await this.settingsRepo.get();
+    const nextDailyTracker = increaseDailyReviewLimit(
+      currentSettings.dailyReviewTracker,
+      safeAmount,
+      todayKey
+    );
+
+    const updatedSettings: UserSettingsRecord = {
+      ...currentSettings,
+      dailyReviewTracker: nextDailyTracker,
+    };
+
+    await this.settingsRepo.save(updatedSettings);
+    return updatedSettings;
   }
 }

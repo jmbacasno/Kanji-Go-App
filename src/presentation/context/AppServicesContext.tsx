@@ -101,6 +101,7 @@ export interface AppServicesContextValue {
     isRetry?: boolean
   ) => Promise<ReviewAnswerSnapshot>;
   restoreReviewAnswer: (snapshot: ReviewAnswerSnapshot) => Promise<void>;
+  increaseTodayReviewLimit: (amount: number) => Promise<void>;
   recordQuizCompletion: (answeredCount: number) => Promise<void>;
   recordKanjiPractice: () => Promise<void>;
   addManyToStudyList: (kanjiIds: string[]) => Promise<void>;
@@ -312,6 +313,15 @@ export function AppServicesProvider({
     [services]
   );
 
+  const increaseTodayReviewLimit = useCallback(
+    async (amount: number) => {
+      const updatedSettings =
+        await services.submitReview.increaseDailyLimit(amount);
+      setSettings(updatedSettings);
+    },
+    [services]
+  );
+
   const recordQuizCompletion = useCallback(
     async (answeredCount: number) => {
       const result = await services.recordQuizActivity.execute(answeredCount);
@@ -449,6 +459,7 @@ export function AppServicesProvider({
       restoreProgressSnapshot,
       submitReviewOutcome,
       restoreReviewAnswer,
+      increaseTodayReviewLimit,
       recordQuizCompletion,
       recordKanjiPractice,
       addManyToStudyList,
@@ -476,6 +487,7 @@ export function AppServicesProvider({
       restoreProgressSnapshot,
       submitReviewOutcome,
       restoreReviewAnswer,
+      increaseTodayReviewLimit,
       recordQuizCompletion,
       recordKanjiPractice,
       addManyToStudyList,

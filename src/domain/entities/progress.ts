@@ -29,6 +29,7 @@ export interface KanjiProgressRecord {
 export interface DailyReviewTracker {
   dateKey: string;
   kanjiIds: string[];
+  extraLimit?: number;
 }
 
 export interface BoardSummary {

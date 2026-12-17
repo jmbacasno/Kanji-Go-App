@@ -7,7 +7,6 @@ import {
   BookmarkCheck,
   BookmarkPlus,
   BookOpen,
-  Calendar,
   CheckCircle2,
   Clock,
   Eye,
@@ -32,10 +31,16 @@ import {
   type ReviewQueueItem,
 } from '@/domain/services/reviewScheduler';
 import { formatIntervalDays } from '@/domain/services/scheduler';
+import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useFocusNow } from '@/presentation/hooks/useFocusNow';
 
-type ReviewScreen = 'start' | 'question' | 'answer' | 'summary';
+type ReviewScreen = 'overview' | 'question' | 'answer';
+
+interface SessionRecap {
+  rememberedCount: number;
+  forgottenIds: string[];
+}
 
 interface SessionUndoEntry {
   storeSnapshot: ReviewAnswerSnapshot;
@@ -56,6 +61,7 @@ export function ReviewPage() {
     activityLogs,
     submitReviewOutcome,
     restoreReviewAnswer,
+    increaseTodayReviewLimit,
     toggleStudyList,
   } = useAppServices();
 
@@ -96,14 +102,14 @@ export function ReviewPage() {
 
   const startMoreOnMount =
     searchParams.get('mode') === 'more' &&
-    reviewState.extraBatchEntries.length > 0;
+    reviewState.dueWithinLimitEntries.length > 0;
 
   const [screen, setScreen] = useState<ReviewScreen>(() =>
-    startMoreOnMount ? 'question' : 'start'
+    startMoreOnMount ? 'question' : 'overview'
   );
   const [queue, setQueue] = useState<ReviewQueueItem[]>(() =>
     startMoreOnMount
-      ? reviewState.extraBatchEntries.map((k) => ({
+      ? reviewState.dueWithinLimitEntries.map((k) => ({
           kanjiId: k.id,
           isRetry: false,
         }))
@@ -112,6 +118,9 @@ export function ReviewPage() {
   const [cursor, setCursor] = useState<number>(0);
   const [rememberedIds, setRememberedIds] = useState<string[]>([]);
   const [forgottenIds, setForgottenIds] = useState<string[]>([]);
+  const [lastSessionRecap, setLastSessionRecap] = useState<SessionRecap | null>(
+    null
+  );
   const [undoStack, setUndoStack] = useState<SessionUndoEntry[]>([]);
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const actionLockRef = useRef<boolean>(false);
@@ -122,6 +131,7 @@ export function ReviewPage() {
     setCursor(0);
     setRememberedIds([]);
     setForgottenIds([]);
+    setLastSessionRecap(null);
     setUndoStack([]);
     setScreen('question');
   }, []);
@@ -139,15 +149,28 @@ export function ReviewPage() {
     startBatch(reviewState.dueWithinLimitEntries);
   }, [startBatch, reviewState.dueWithinLimitEntries]);
 
-  const handleReviewMore = useCallback(() => {
-    startBatch(reviewState.extraBatchEntries);
-  }, [startBatch, reviewState.extraBatchEntries]);
+  const handleIncreaseLimitAndStart = useCallback(
+    async (amount: number) => {
+      if (actionLockRef.current) return;
+      actionLockRef.current = true;
+      setIsBusy(true);
+      try {
+        await increaseTodayReviewLimit(amount);
+        const nextEntries = reviewState.allDueEntries.slice(0, amount);
+        startBatch(nextEntries);
+      } finally {
+        actionLockRef.current = false;
+        setIsBusy(false);
+      }
+    },
+    [increaseTodayReviewLimit, reviewState.allDueEntries, startBatch]
+  );
 
   const handleExit = useCallback(() => {
     if (searchParams.has('mode')) {
       setSearchParams({}, { replace: true });
     }
-    setScreen('start');
+    setScreen('overview');
     setQueue([]);
     setCursor(0);
     setUndoStack([]);
@@ -186,25 +209,38 @@ export function ReviewPage() {
           rating
         );
 
+        let nextRememberedIds = rememberedIds;
+        let nextForgottenIds = forgottenIds;
         if (!currentItem.isRetry) {
           if (rating === 'again') {
-            setForgottenIds((prev) =>
-              prev.includes(currentItem.kanjiId)
-                ? prev
-                : [...prev, currentItem.kanjiId]
-            );
+            nextForgottenIds = forgottenIds.includes(currentItem.kanjiId)
+              ? forgottenIds
+              : [...forgottenIds, currentItem.kanjiId];
           } else {
-            setRememberedIds((prev) => [...prev, currentItem.kanjiId]);
+            nextRememberedIds = [...rememberedIds, currentItem.kanjiId];
           }
         }
 
-        setUndoStack((prev) => [...prev, undoEntry]);
-        setQueue(nextQueue);
-        setCursor(nextCursor);
-
         if (nextCursor >= nextQueue.length) {
-          setScreen('summary');
+          if (searchParams.has('mode')) {
+            setSearchParams({}, { replace: true });
+          }
+          setLastSessionRecap({
+            rememberedCount: nextRememberedIds.length,
+            forgottenIds: nextForgottenIds,
+          });
+          setQueue([]);
+          setCursor(0);
+          setRememberedIds([]);
+          setForgottenIds([]);
+          setUndoStack([]);
+          setScreen('overview');
         } else {
+          setRememberedIds(nextRememberedIds);
+          setForgottenIds(nextForgottenIds);
+          setUndoStack((prev) => [...prev, undoEntry]);
+          setQueue(nextQueue);
+          setCursor(nextCursor);
           setScreen('question');
         }
       } finally {
@@ -219,6 +255,8 @@ export function ReviewPage() {
       cursor,
       rememberedIds,
       forgottenIds,
+      searchParams,
+      setSearchParams,
       submitReviewOutcome,
     ]
   );
@@ -272,12 +310,12 @@ export function ReviewPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [screen, handleShowAnswer, handleAnswer]);
 
-  const forgottenEntries = useMemo(
+  const recapForgottenEntries = useMemo(
     () =>
-      forgottenIds
+      (lastSessionRecap?.forgottenIds ?? [])
         .map((id) => kanjiById.get(id))
         .filter((entry): entry is KanjiEntry => Boolean(entry)),
-    [forgottenIds, kanjiById]
+    [lastSessionRecap, kanjiById]
   );
 
   const ratingPreviews = useMemo(() => {
@@ -287,12 +325,14 @@ export function ReviewPage() {
     return previewFlashcardRatings(record, now);
   }, [currentKanji, currentRecord, now]);
 
-  const primaryReviewedTotal = rememberedIds.length + forgottenIds.length;
+  const recapReviewedTotal = lastSessionRecap
+    ? lastSessionRecap.rememberedCount + lastSessionRecap.forgottenIds.length
+    : 0;
   const primaryExample = currentKanji?.examples[0] ?? null;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {screen === 'start' && (
+      {screen === 'overview' && (
         <section className="space-y-6">
           <header className="border-b border-[#E5E1D8] dark:border-[#2C2A25] pb-5 space-y-1.5">
             <h1 className="font-display text-3xl font-bold tracking-tight text-[#1F1D1B] dark:text-[#F3EFE6]">
@@ -302,6 +342,105 @@ export function ReviewPage() {
               Spaced-repetition recall for kanji you have started studying.
             </p>
           </header>
+
+          {lastSessionRecap && (
+            <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-5 sm:p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Award
+                    className="w-6 h-6 text-[#4C6632] dark:text-[#57B389] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
+                      Session complete
+                    </h2>
+                    <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
+                      <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
+                        {lastSessionRecap.rememberedCount}
+                      </span>{' '}
+                      of{' '}
+                      <span className="font-mono tabular-nums">
+                        {recapReviewedTotal}
+                      </span>{' '}
+                      remembered
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setLastSessionRecap(null)}
+                  aria-label="Dismiss session summary"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-[6px] text-[#5E5A52] dark:text-[#A39E93] hover:bg-[#FAF8F4] dark:hover:bg-[#24221E] transition-colors shrink-0"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              {recapForgottenEntries.length > 0 ? (
+                <div className="space-y-2 pt-3 border-t border-[#E5E1D8] dark:border-[#2C2A25]">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[#5E5A52] dark:text-[#A39E93]">
+                    Forgotten kanji
+                  </h3>
+                  <ul className="divide-y divide-[#E5E1D8] dark:divide-[#2C2A25] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-xl overflow-hidden">
+                    {recapForgottenEntries.map((entry) => {
+                      const inList = getKanjiRecord(progress, entry.id).inStudyList;
+                      return (
+                        <li
+                          key={entry.id}
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#FAF8F4]/50 dark:bg-[#141311]/40"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="font-display text-2xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6] shrink-0">
+                              {entry.character}
+                            </span>
+                            <span className="text-sm text-[#5E5A52] dark:text-[#A39E93] truncate">
+                              {entry.meanings.join(', ')}
+                            </span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void toggleStudyList(entry.id);
+                            }}
+                            className={`min-h-[40px] px-3 rounded-[6px] border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                              inList
+                                ? 'border-[#4C6632]/40 bg-[#4C6632]/10 text-[#4C6632] dark:text-[#57B389]'
+                                : 'border-[#23406B]/40 bg-white dark:bg-[#1D1B18] text-[#23406B] dark:text-[#6D94CE] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D]'
+                            }`}
+                          >
+                            {inList ? (
+                              <>
+                                <BookmarkCheck
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>In Study List</span>
+                              </>
+                            ) : (
+                              <>
+                                <BookmarkPlus
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>+ Study List</span>
+                              </>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-xs text-[#5E5A52] dark:text-[#A39E93] pt-3 border-t border-[#E5E1D8] dark:border-[#2C2A25]">
+                  None forgotten in this session.
+                </p>
+              )}
+            </div>
+          )}
 
           {reviewState.status === 'no-started' && (
             <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-10 text-center space-y-6">
@@ -356,9 +495,14 @@ export function ReviewPage() {
                     </span>
                   </div>
                   {(reviewState.reviewedTodayCount > 0 ||
+                    reviewState.extraLimit > 0 ||
                     reviewState.totalDueCount > reviewState.dueWithinLimitCount) && (
                     <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                      {reviewState.reviewedTodayCount}/{reviewState.dailyLimit} reviewed today
+                      {reviewState.reviewedTodayCount}/
+                      {reviewState.effectiveDailyLimit} reviewed today
+                      {reviewState.extraLimit > 0
+                        ? ` (+${reviewState.extraLimit} extra)`
+                        : ''}
                       {reviewState.totalDueCount > reviewState.dueWithinLimitCount
                         ? ` · ${reviewState.totalDueCount} total due`
                         : ''}
@@ -492,7 +636,11 @@ export function ReviewPage() {
                   <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
                     {reviewState.reviewedTodayCount}
                   </span>{' '}
-                  unique kanji today.{' '}
+                  unique kanji today
+                  {reviewState.extraLimit > 0
+                    ? ` (${reviewState.dailyLimit} goal + ${reviewState.extraLimit} extra)`
+                    : ''}
+                  .{' '}
                   <span className="font-mono font-semibold tabular-nums text-[#A92F25] dark:text-[#F06B68]">
                     {reviewState.waitingCount}
                   </span>{' '}
@@ -501,24 +649,27 @@ export function ReviewPage() {
                 </p>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleReviewMore}
-                  className="min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <span>
-                    Review more ({reviewState.extraBatchEntries.length})
-                  </span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+              <ExtraReviewLimitPicker
+                key={`${reviewState.dailyLimit}-${reviewState.waitingCount}`}
+                dailyLimit={reviewState.dailyLimit}
+                waitingCount={reviewState.waitingCount}
+                isBusy={isBusy}
+                onConfirm={(amount) => {
+                  void handleIncreaseLimitAndStart(amount);
+                }}
+              />
+
+              <div className="flex items-center justify-between gap-3 pt-1">
                 <Link
                   to="/quiz"
-                  className="min-h-[48px] px-5 rounded-[6px] border border-[#23406B]/40 bg-white dark:bg-[#1D1B18] text-sm font-semibold text-[#23406B] dark:text-[#6D94CE] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] inline-flex items-center justify-center gap-2 transition-colors"
+                  className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
                 >
                   <ListChecks className="w-4 h-4" aria-hidden="true" />
                   <span>Practice quiz</span>
                 </Link>
+                <span className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
+                  Quizzes don&apos;t change the schedule.
+                </span>
               </div>
             </div>
           )}
@@ -772,110 +923,15 @@ export function ReviewPage() {
         </section>
       )}
 
-      {screen === 'summary' && (
-        <section className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-8 space-y-6">
-          <div className="text-center space-y-2">
-            <Award
-              className="w-10 h-10 text-[#4C6632] dark:text-[#57B389] mx-auto"
-              aria-hidden="true"
-            />
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-              Review complete
-            </h1>
-            <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-              <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                {rememberedIds.length}
-              </span>{' '}
-              of{' '}
-              <span className="font-mono tabular-nums">
-                {primaryReviewedTotal}
-              </span>{' '}
-              remembered
-            </p>
-          </div>
-
-          <div className="space-y-3 pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25]">
-            <h2 className="font-display text-lg font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-              Forgotten kanji
-            </h2>
-
-            {forgottenEntries.length > 0 ? (
-              <ul className="divide-y divide-[#E5E1D8] dark:divide-[#2C2A25] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-xl overflow-hidden">
-                {forgottenEntries.map((entry) => {
-                  const inList = getKanjiRecord(progress, entry.id).inStudyList;
-                  return (
-                    <li
-                      key={entry.id}
-                      className="flex items-center justify-between gap-3 px-4 py-3 bg-[#FAF8F4]/50 dark:bg-[#141311]/40"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="font-display text-2xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6] shrink-0">
-                          {entry.character}
-                        </span>
-                        <span className="text-sm text-[#5E5A52] dark:text-[#A39E93] truncate">
-                          {entry.meanings.join(', ')}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void toggleStudyList(entry.id);
-                        }}
-                        className={`min-h-[44px] px-3.5 rounded-[6px] border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-                          inList
-                            ? 'border-[#4C6632]/40 bg-[#4C6632]/10 text-[#4C6632] dark:text-[#57B389]'
-                            : 'border-[#23406B]/40 bg-white dark:bg-[#1D1B18] text-[#23406B] dark:text-[#6D94CE] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D]'
-                        }`}
-                      >
-                        {inList ? (
-                          <>
-                            <BookmarkCheck
-                              className="w-3.5 h-3.5"
-                              aria-hidden="true"
-                            />
-                            <span>In Study List</span>
-                          </>
-                        ) : (
-                          <>
-                            <BookmarkPlus
-                              className="w-3.5 h-3.5"
-                              aria-hidden="true"
-                            />
-                            <span>+ Study List</span>
-                          </>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                None forgotten in this session.
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25] text-sm">
-            <span className="text-[#5E5A52] dark:text-[#A39E93] inline-flex items-center gap-1.5">
-              <Calendar className="w-4 h-4" aria-hidden="true" />
-              <span>Next review date</span>
-            </span>
-            <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-              {reviewState.nextReviewDateLabel
-                ? `${reviewState.nextReviewDateLabel} (${reviewState.nextReviewCount})`
-                : 'No upcoming reviews'}
-            </span>
-          </div>
-
+      {(screen === 'overview' && lastSessionRecap) && (
+        <div className="pt-1 text-center">
           <Link
             to="/"
-            className="w-full min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+            className="inline-flex items-center justify-center min-h-[44px] px-4 text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
           >
-            <span>Back to Home</span>
+            Back to Home
           </Link>
-        </section>
+        </div>
       )}
     </div>
   );

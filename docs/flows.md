@@ -36,7 +36,7 @@ flowchart TD
   Greeting --> ReviewCard["2. Due for Review Card (mirrors /review state)"]
 
   ReviewCard -- "reviews-available" --> GoReview["Start review → /review"]
-  ReviewCard -- "daily-goal-done" --> GoMore["Review more → /review?mode=more\nor Practice quiz → /quiz"]
+  ReviewCard -- "daily-goal-done" --> GoMore["Increase today's limit → /review?mode=more\nor Practice quiz → /quiz"]
   ReviewCard -- "all-caught-up / no-started" --> GoStudyOrQuiz["Study a new kanji → /kanji/:id\nor Practice quiz → /quiz"]
 
   Recheck --> GoalStreak["3. Accumulative Goal Progress (mastered / total) & Streak"]
@@ -64,11 +64,11 @@ flowchart TD
 
   Compute -- "No started kanji (status !== 'new')" --> S0["Start: 'Nothing to review yet'\n→ Study a new kanji (if available)"]
   Compute -- "Reviewed < limit & due > 0" --> S1["Start: Reviews available (remaining limit)\n→ Start review"]
-  Compute -- "Reviewed >= limit & due > 0" --> S2["Start: 'Daily goal done' + waiting count\n→ Review more (up to 20) / Practice quiz"]
-  Compute -- "Due == 0 (started > 0)" --> S3["Start: 'お疲れさま — All caught up for today'\nReviewed today · Streak · Next date & count\n→ Study a new kanji / Practice quiz"]
+  Compute -- "Reviewed >= limit & due > 0" --> S2["Overview: 'Daily goal done' + waiting count\n→ Increase today's limit (presets / custom) / Practice quiz"]
+  Compute -- "Due == 0 (started > 0)" --> S3["Overview: 'お疲れさま — All caught up for today'\nReviewed today · Streak · Next date & count\n→ Study a new kanji / Practice quiz"]
 
   S1 -- "Start review" --> Q["Question Screen\n(Exit / Progress / Kanji / Space → Show answer)"]
-  S2 -- "Review more" --> Q
+  S2 -- "Add +N & review" --> Q
 
   Q -- "Show answer / Space" --> A["Answer Screen\n(Meaning, On/Kun, Example word, FSRS interval previews, Undo)"]
 
@@ -80,12 +80,13 @@ flowchart TD
   A -- "Undo last answer" --> Restore["Restore previous record (with FSRS card), logs, daily tracker, queue & cursor"] --> A
 
   Next -- "Yes" --> Q
-  Next -- "No" --> Summary["Summary Screen\nRemembered count · Forgotten (+ Study List) · Next review date · Back to Home"]
+  Next -- "No" --> Compute
+  Compute -. "after completed session" .-> Recap["Overview shows Session Complete recap\n(Remembered count · Forgotten + Study List)\nabove live All Caught Up / Daily Goal Done state"]
 ```
 
 ### Review Rules Summary
 - **Never early**: Kanji are only due when their stored `nextReviewAt` local date is `<= todayKey`.
-- **Queue priority**: Overdue started kanji first, capped by today's remaining daily limit (or batches of `20` via **Review more**).
+- **Queue priority**: Overdue started kanji first, capped by today's remaining limit (`dailyLimit + extraLimit - reviewedToday`, where `extraLimit` resets at midnight).
 - **Single retry**: Forgotten cards return once at the end of the session; answering the retry does not change SRS intervals or increment the daily unique review count.
 - **Study a new kanji**: Picks the first `'new'` kanji in the user's Study List, falling back to the current accumulative goal in learning order; hidden when none remain. Once marked **Learning**, it is immediately due **today** (Anki style).
 
