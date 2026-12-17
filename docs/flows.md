@@ -70,14 +70,14 @@ flowchart TD
   S1 -- "Start review" --> Q["Question Screen\n(Exit / Progress / Kanji / Space → Show answer)"]
   S2 -- "Review more" --> Q
 
-  Q -- "Show answer / Space" --> A["Answer Screen\n(Meaning, On/Kun, Example word, Undo last answer)"]
+  Q -- "Show answer / Space" --> A["Answer Screen\n(Meaning, On/Kun, Example word, FSRS interval previews, Undo)"]
 
-  A -- "1: Forgot" --> Forgot["Schedule: 1d, streak 0, status = learning\nPersist immediately + record unique daily review\nRe-queue once at end as Retry (isRetry = true)"]
-  A -- "2: Got it" --> GotIt["If !isRetry: advance interval [1,3,7,14,30]d,\nstreak + 1 (mastered at streak >= 3)\nPersist immediately + record unique daily review"]
+  A -- "1: Again" --> Again["FSRS Again (90% retention): streak 0, status = learning\nPersist immediately + record unique daily review\nRe-queue once at end as Retry (isRetry = true)"]
+  A -- "2: Hard / 3: Good / 4: Easy" --> Pass["If !isRetry: update FSRS card (stability/difficulty/due),\nstreak + 1 (mastered at streak >= 3 or Easy >= 7d)\nPersist immediately + record unique daily review"]
 
-  Forgot --> Next{"More items in queue?"}
-  GotIt --> Next
-  A -- "Undo last answer" --> Restore["Restore previous record, logs, daily tracker, queue & cursor"] --> A
+  Again --> Next{"More items in queue?"}
+  Pass --> Next
+  A -- "Undo last answer" --> Restore["Restore previous record (with FSRS card), logs, daily tracker, queue & cursor"] --> A
 
   Next -- "Yes" --> Q
   Next -- "No" --> Summary["Summary Screen\nRemembered count · Forgotten (+ Study List) · Next review date · Back to Home"]
@@ -87,7 +87,7 @@ flowchart TD
 - **Never early**: Kanji are only due when their stored `nextReviewAt` local date is `<= todayKey`.
 - **Queue priority**: Overdue started kanji first, capped by today's remaining daily limit (or batches of `20` via **Review more**).
 - **Single retry**: Forgotten cards return once at the end of the session; answering the retry does not change SRS intervals or increment the daily unique review count.
-- **Study a new kanji**: Picks the first `'new'` kanji in the user's Study List, falling back to the current accumulative goal in learning order; hidden when none remain. Once marked **Learning**, its first review is due **tomorrow**.
+- **Study a new kanji**: Picks the first `'new'` kanji in the user's Study List, falling back to the current accumulative goal in learning order; hidden when none remain. Once marked **Learning**, it is immediately due **today** (Anki style).
 
 ---
 
@@ -124,7 +124,7 @@ Each kanji detail page provides a **Study Info** mode and a focused **Practice**
 flowchart LR
   Detail["Kanji Detail (/kanji/:id)"] --> Tabs{"View Tab"}
 
-  Tabs -- "Study Info" --> Info["Animated KanjiVG Stroke Player\nOn/Kun readings, Mnemonic, Vocab examples\nToggle Study List\nManual Status: New / Learning (due tomorrow) / Mastered"]
+  Tabs -- "Study Info" --> Info["Animated KanjiVG Stroke Player\nOn/Kun readings, Mnemonic, Vocab examples\nToggle Study List\nManual Status: New / Learning (due today) / Mastered"]
 
   Tabs -- "Practice" --> Stage1["Step 1: Guided Stroke Drag\nDrag red arrow handle along each stroke in order\n(or Skip to Quiz)"]
   Stage1 --> Stage2["Step 2: 5-Question Quiz\n1. Kanji → Meaning\n2. Kanji → Reading\n3. Word in Context (Meaning)\n4. Word in Context (Reading)\n5. Draw Kanji (Stroke Recall)"]
@@ -148,7 +148,7 @@ flowchart TD
   Grid -- "'Select' button or mobile long-press" --> SelectMode["Multi-Select Mode\nSelect all · Clear · Tap tiles · Cancel"]
 
   SelectMode -- "New" --> BulkNew["Clear review dates + return to 'new'"] --> UndoBar["Show Undo option"]
-  SelectMode -- "Learning" --> BulkLearn["Spread first reviews over 0–21 days"] --> UndoBar
+  SelectMode -- "Learning" --> BulkLearn["All due today (paced by daily limit in Review)"] --> UndoBar
   SelectMode -- "Mastered" --> BulkMast["Spread reviews over 7–35 days"] --> UndoBar
 ```
 

@@ -5,14 +5,14 @@
 | :--- | :--- | :--- |
 | `/onboarding` | `OnboardingPage` | First-visit-only 3-step setup (Welcome + JSON import, JLPT/Grades goal picker, 5-col known kanji grid) |
 | `/` | `HomePage` | Ordered dashboard: greeting + >14d backup alert, due reviews, goal progress & streak, pinned daily kanji, Study List card, 5-week stats |
-| `/library` | `LibraryPage` | `漢字一覧` sticky header, `?filter=study-list` handoff, kana/romaji cross-level search, mobile sheet, batch grid, long-press multi-select + undo |
+| `/library` | `KanjiListPage` | `漢字一覧` sticky header, `?filter=study-list` handoff, kana/romaji cross-level search, mobile sheet, batch grid, long-press multi-select + undo |
 | `/kanji/:id` | `KanjiDetailPage` | Study Info + Practice (Guided Stroke Drag -> 5-question Quiz including Stroke Recall) |
-| `/review` | `ReviewPage` | Flashcard-only 4-screen SRS (`Start` / `Question` / `Answer` / `Summary`), 1/3/7/14/30d intervals, single retry, undo, `Space`/`1`/`2` |
+| `/review` | `ReviewPage` | Flashcard-only 4-screen FSRS (`Start` / `Question` / `Answer` / `Summary`), 90% recall target, `Again`/`Hard`/`Good`/`Easy` (`1`–`4`), single retry, undo, `Space` |
 | `/quiz` | `QuizPage` | Mixed / Meaning / Reading / Word / Draw Kanji (`stroke-recall`) drills, sound toggle, missed queue |
 | `/scanner` | `ScannerPage` | Regex CJK extractor, % known metric, bulk add unknown kanji, live KanjiVG preview |
 | `/settings` | `SettingsPage` | Daily target, theme, quiz sound toggle, JSON backup export/import, reset |
 
-## 2. Quiz Sound Effects (`src/services/soundEffects.ts`)
+## 2. Quiz Sound Effects (`src/presentation/hooks/soundEffects.ts`)
 - Pure Web Audio API synthesizer using a lazily initialized `AudioContext` (no external audio downloads required; safe offline).
 - `playCorrectSound(enabled)`: Ascending two-note chime (`C5 -> G5`) on correct MCQ answers or completed stroke pads.
 - `playIncorrectSound(enabled)`: Soft muted low woodblock tone (`220Hz -> 150Hz`) on incorrect MCQ answers or missed strokes.
@@ -20,7 +20,7 @@
 - `playQuizCompleteSound(enabled)`: Warm four-note major arpeggio (`C5 -> E5 -> G5 -> C6`) upon finishing a quiz or per-kanji practice round.
 - Controlled globally by `settings.soundEnabled` (default `true`, persisted in Dexie `settings` and toggleable from `QuizPage`, `KanjiPracticePanel`, and `SettingsPage`).
 
-## 3. SVG Stroke Geometry & High-Tolerance Matching (`src/services/strokeMatcher.ts`)
+## 3. SVG Stroke Geometry & High-Tolerance Matching (`src/domain/services/strokeMatcher.ts`, `src/presentation/components/svgPathSampler.ts`)
 - `sampleSvgPath(d, sampleCount)`: Uses SVG path `getTotalLength()` and `getPointAtLength()` in `0..109` KanjiVG coordinates to extract evenly-spaced curve points.
 - `getAngleAtSampleIndex(points, index)`: Computes tangent angle in degrees (`atan2`) to orient the directional arrow inside the guided drag handle and 3rd-miss recall hint.
 - `doesDrawnStrokeMatch(userPoints, targetSampled)`: Resamples the user's stroke to 16 points and evaluates start/end proximity (`max(28, targetLen * 0.5)`), mean curve distance (`max(24, targetLen * 0.36)`), minimum length, and forward stroke direction (with short-dot forgiveness when `targetLen < 16`).
@@ -30,32 +30,32 @@
 - `GuidedStrokeDragPad`: Renders the vermilion `StrokeArrowBadge` drag handle at the start of the active stroke; dragging along the path paints the vermilion progress trail and advances through every stroke in order.
 - `StrokeRecallQuizPad`: Starts blank without full-stroke ghost guides, displays only the vermilion `StrokeArrowBadge` (no starting line) at stroke 1's origin (`matchedCount === 0`) until the first stroke is matched, and snaps matched strokes into authentic KanjiVG `<path>` sumi ink. On the 3rd miss for the active stroke, reveals a dashed indigo hint path and indigo `StrokeArrowBadge` (`usedHint = true`).
 
-## 5. Quiz & Per-Kanji Practice Generator (`src/services/quizEngine.ts`)
+## 5. Quiz & Per-Kanji Practice Generator (`src/domain/services/quizEngine.ts`, `src/application/usecases/RecordQuizActivityUseCase.ts`)
 - `generateQuizQuestions(pool, allKanji, mode, questionCount)`: Generates shuffled questions across `kanji-to-meaning`, `meaning-to-kanji`, `word-meaning`, `word-reading`, and `stroke-recall` (or balanced `mixed` rounds).
 - `generateSingleKanjiPracticeQuestions(entry, allKanji)`: Produces a focused 5-question practice quiz (`kanji-to-meaning`, `kanji-to-reading`, `word-meaning`, `word-reading`, and `stroke-recall`) rendered via `QuizQuestionCard` inside `KanjiPracticePanel`.
-- `recordQuizCompletion(answeredCount)` and `recordKanjiPractice()` in `useKanjiStore` increment today's `activityLogs.reviewedCount` and update streak without modifying SRS `kanjiProgress` intervals.
+- `recordQuizCompletion(answeredCount)` and `recordKanjiPractice()` in `AppServicesContext` delegate to `RecordQuizActivityUseCase`, incrementing today's `activityLogs.reviewedCount` and updating streak without modifying SRS `kanjiProgress` intervals.
 
-## 6. TanStack Query Stroke Caching (`src/hooks/useStrokes.ts`)
-- `useStrokes(kanji)`: Wraps `loadStrokes(kanji)` in `useQuery` (`queryKey: ['strokes', kanji ?? '']`, `staleTime: Infinity`, `gcTime: 30m`) serving `KanjiStrokePlayer`, `GuidedStrokeDragPad`, and `StrokeRecallQuizPad`.
+## 6. TanStack Query Stroke Caching (`src/presentation/hooks/useStrokes.ts`)
+- `useStrokes(kanji)`: Wraps `getStrokes(kanji)` in `useQuery` (`queryKey: ['strokes', kanji ?? '']`, `staleTime: Infinity`, `gcTime: 30m`) serving `KanjiStrokePlayer`, `GuidedStrokeDragPad`, and `StrokeRecallQuizPad`.
 
-## 7. Dynamic KanjiVG Stroke Loader (`src/services/kanjiStrokeService.ts`)
+## 7. Dynamic KanjiVG Stroke Loader (`src/infrastructure/static/KanjiVgStrokeRepository.ts`)
 - `getKanjiCode(kanji)` & `parseKanjiVgSvg(svgText, code)`: Parses fetched SVG via `DOMParser` into stroke `<path>` and `<text>` coordinate data.
-- `loadStrokes(kanji)`: Resolves via Dexie `strokeCache` (`KanjiGoTrackerDB` v2) -> jsDelivr KanjiVG CDN -> bundled `KANJIVG_DATA` fallback.
+- `KanjiVgStrokeRepository.getStrokes(kanji)`: Resolves via Dexie `strokeCache` (`KanjiDexieDb`) -> jsDelivr KanjiVG CDN -> static fallback `/data/kanjivgStrokes.json`.
 
-## 8. Onboarding Persistence & Goal Filtering (`src/data/studyGoals.ts`, `src/store/useKanjiStore.ts`)
-- `OnboardingRoute` in `src/App.tsx` redirects to `/` whenever `settings.onboardingCompleted` is `true`, ensuring `/onboarding` renders on first visit only.
-- `useKanjiStore` wraps state in Zustand `persist` (`localStorage` key `kanji-go-onboarding`, persisting `settings`) while synchronizing full progress, logs, and settings into Dexie IndexedDB; `hydrate()` preserves `localStorage` settings when IndexedDB is empty.
-- `STUDY_GOAL_DEFINITIONS` and `getKanjiForGoal(goalId, allKanji)` compute live goal counts from `JOYO_KANJI_LIST`, automatically hiding empty goals/tabs and grouping large goals (`> 30` kanji) by JLPT level or school grade in Step 3.
-- `completeOnboarding(goalId, 20, knownKanjiIds)` persists the selected goal, sets `dailyTarget = 20`, sets `onboardingCompleted = true`, and marks selected kanji `'mastered'` with `nextReviewAt` evenly distributed across 7–35 days.
+## 8. Onboarding Persistence & Goal Filtering (`src/domain/services/studyGoals.ts`, `src/application/usecases/CompleteOnboardingUseCase.ts`)
+- `OnboardingRoute` in `src/presentation/App.tsx` redirects to `/` whenever `settings.onboardingCompleted` is `true`, ensuring `/onboarding` renders on first visit only.
+- `LocalStorageSettingsRepository` stores user settings in `localStorage` (`kanji-go-settings`, migrating any legacy `kanji-go-onboarding` payload), while `IndexedDbProgressRepository` and `IndexedDbActivityRepository` persist progress and daily logs in IndexedDB via `KanjiDexieDb`.
+- `STUDY_GOAL_DEFINITIONS` and `getKanjiForGoal(goalId, allKanji)` compute live goal counts from `kanjiList` (`/data/joyoKanji.json`), automatically hiding empty goals/tabs and grouping large goals (`> 30` kanji) by JLPT level or school grade in Step 3.
+- `CompleteOnboardingUseCase.execute(goalId, 20, knownKanjiIds)` persists the selected goal, sets `dailyTarget = 20`, sets `onboardingCompleted = true`, and marks selected kanji `'mastered'` with `nextReviewAt` evenly distributed across 7–35 days.
 
-## 9. Library Filtering, Sorting & Batch Grid (`src/services/libraryFilterSort.ts`, `src/pages/LibraryPage.tsx`)
+## 9. Library Filtering, Sorting & Batch Grid (`src/domain/services/libraryFilterSort.ts`, `src/presentation/pages/KanjiListPage.tsx`)
 - `katakanaToHiragana`, `hiraganaToRomaji`, and `matchesKanjiSearch` enable matching by kanji character, English meaning, hiragana, katakana, and Hepburn romaji regardless of active level filter.
 - `getAvailableLevelOptions` computes supported JLPT and school grade options from `joyoKanji.json`, tagging the active user goal with `(your goal)` and defaulting the Library filter to it.
 - `sortKanjiEntries` supports `learning-order`, `frequency`, `stroke-count`, and `recently-updated`, deterministically placing unranked or unreviewed kanji last.
-- `LibraryPage` renders tiles in batches of `60` via `IntersectionObserver` and preserves `query`, `level`, `status`, `sortBy`, `renderedCount`, and `scrollY` in `useKanjiStore.libraryView` across `/kanji/:id` visits.
-- `bulkSetStatus` spreads newly marked `mastered` (7–35 days) and `learning` (0–21 days) review dates, clears `nextReviewAt` on `new`, and returns a `ProgressSnapshotEntry[]` consumed by `restoreProgressSnapshot` for `Undo`.
+- `KanjiListPage` renders tiles in batches of `60` via `IntersectionObserver` and preserves `query`, `level`, `status`, `sortBy`, `renderedCount`, and `scrollY` in `AppServicesContext.libraryView` across `/kanji/:id` visits.
+- `bulkSetStatus` delegates to `MarkKanjiProgressUseCase.bulkMarkStatus`, makes all newly marked `learning` kanji due today (`addLocalDaysIso(now, 0)`) with unreviewed FSRS state so the daily review limit handles pacing, spreads `mastered` review dates across 7–35 days, clears `nextReviewAt` on `new`, and returns a `ProgressSnapshotEntry[]` consumed by `restoreProgressSnapshot` for `Undo`.
 
-## 10. Home Dashboard, Streaks & Finish Estimates (`src/services/homeStats.ts`, `src/data/studyGoals.ts`, `src/pages/HomePage.tsx`, `src/components/StudyStatsSection.tsx`)
+## 10. Home Dashboard, Streaks & Finish Estimates (`src/domain/services/homeStats.ts`, `src/domain/services/studyGoals.ts`, `src/presentation/pages/HomePage.tsx`, `src/presentation/components/StudyStatsSection.tsx`)
 - `getCumulativeKanjiForGoal`: Resolves cumulative Home goal decks (`jlpt-n4` -> N5–N4, `jlpt-n3` -> N5–N3, `grade-2` -> Grades 1–2, `secondary` -> Grades 1–Secondary, etc.) while keeping `getKanjiForGoal` level-specific for Onboarding.
 - `computeStreakStats`: Counts a day as active when `reviewedCount > 0 || learnedCount > 0` (also triggered when marking a `'new'` kanji as studied via `setStatus`), computing consecutive active days through today or yesterday.
 - `selectTodaysKanji`: Pins `settings.dailyKanjiPick` for the full calendar day via `setDailyKanjiPick`; otherwise selects from `inStudyList` first, then unstudied (`'new'`) kanji in the cumulative active goal sorted by `learningOrder`.
@@ -64,10 +64,11 @@
 - `shouldShowBackupReminder`: Evaluates whether `settings.lastBackupExportAt` (or earliest active study date when never exported) exceeds 14 days old.
 - `StudyStatsSection`: Renders the 35-day (5-week) activity heatmap, JLPT level breakdown, and finish estimate, collapsing behind `Show more stats` on mobile (`< md`).
 
-## 11. Flashcard Review Queue, Daily Limit & End-of-Day States (`src/services/reviewScheduler.ts`, `src/hooks/useFocusNow.ts`, `src/pages/ReviewPage.tsx`)
+## 11. Flashcard Review Queue, FSRS Scheduler & End-of-Day States (`src/domain/services/scheduler.ts`, `src/domain/services/reviewScheduler.ts`, `src/application/usecases/SubmitReviewUseCase.ts`, `src/presentation/hooks/useFocusNow.ts`, `src/presentation/pages/ReviewPage.tsx`)
+- `scheduler.ts`: Pure `ts-fsrs` wrapper configured with `request_retention: 0.9` (90% target recall) and day-level intervals (`enable_short_term: false`), exposing `newCard`, `review`, `previewReview`, `serializeFsrsCard`, `deserializeFsrsCard`, `ensureFsrsCard` (calibrating legacy records), and `formatIntervalDays`.
 - `getDailyReviewedIds` & `recordDailyReviewedKanji`: Persist unique kanji IDs reviewed per local `YYYY-MM-DD` in `settings.dailyReviewTracker`, ignoring retries and resetting automatically when the date changes.
 - `computeReviewDayState`: Pure selector shared by `ReviewPage` and `HomePage` returning `no-started`, `reviews-available`, `daily-goal-done` (with up to 20-card `extraBatchEntries`), or `all-caught-up` (including reviewed count today, streak, next review date & count, and `selectNextNewKanji` taking Study List `'new'` kanji first, then current goal).
 - `useFocusNow`: Listens for window `focus` and `visibilitychange` events on `HomePage`, `ReviewPage`, and `StudyStatsSection` to refresh local date state immediately after midnight rollovers.
 - `toLocalDateKey` & `isReviewDue`: Compares started kanji (`status !== 'new'`) against local `YYYY-MM-DD` calendar boundaries so reviews are never offered before their due date.
-- `scheduleFlashcardReview`: Applies `[1, 3, 7, 14, 30]` day intervals (`Got it` advances interval + streak and marks `mastered` at streak `3`; `Forgot` sets `1` day, streak `0`, `learning`; retry passes leave the schedule untouched). Manually marking a new kanji `Learning` schedules its first review for tomorrow (`addLocalDaysIso(now, 1)`).
-- `advanceReviewQueue` & `restoreReviewAnswer`: Re-queues a forgotten kanji once at the end as `{ isRetry: true }`, saves immediately after each answer, and restores prior schedule, logs, daily review tracker, queue, and cursor on `Undo last answer`.
+- `scheduleFlashcardReview` & `previewFlashcardRatings`: Computes live `Again` / `Hard` / `Good` / `Easy` interval previews and updates `fsrs` card memory state + local `nextReviewAt` (`Again` resets streak to `0` and status to `'learning'`; `Hard` / `Good` / `Easy` increment streak and mark `'mastered'` at streak `>= 3` or `Easy` with interval `>= 7d`; retry passes leave the schedule untouched). Manually marking a new kanji `Learning` schedules it due today (`addLocalDaysIso(now, 0)`) with an unreviewed FSRS state.
+- `advanceReviewQueue` & `restoreReviewAnswer`: Re-queues an `Again` kanji once at the end as `{ isRetry: true }`, saves immediately after each answer, and restores prior schedule (including full FSRS card state), logs, daily review tracker, queue, and cursor on `Undo last answer`.

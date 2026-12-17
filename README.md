@@ -6,7 +6,7 @@ An interactive, local-first Japanese Jōyō kanji progress tracker featuring Kan
 
 - **First-Visit Onboarding (`/onboarding`)**: Choose a JLPT (`N5`–`N1`, `All Jōyō`) or School Grade (`Grades 1–6`, `Secondary school`, `All Jōyō`) goal, mark kanji you already know (with initial reviews spread over several weeks), or restore from a JSON backup.
 - **Home Dashboard (`/`)**: Time-of-day greeting, live daily review card synced with the Review page, accumulative goal progress and daily streak, pinned all-day **Today's kanji**, Study List shortcuts, 5-week activity heatmap, and 7-day-gated finish date estimate.
-- **Flashcard SRS Review (`/review`)**: Spaced-repetition flashcards (`1, 3, 7, 14, 30` days; mastered at streak `3`) with a whole-day unique kanji limit (default `20`), single end-of-session retries, instant persistence, `Undo last answer`, keyboard shortcuts (`Space`, `1`, `2`), and midnight/focus rollover states (**Nothing to review yet**, **Reviews available**, **Daily goal done**, **お疲れさま — All caught up for today**).
+- **Flashcard SRS Review (`/review`)**: Spaced-repetition flashcards powered by `ts-fsrs` (`request_retention: 0.9`) with Anki-style **Again / Hard / Good / Easy** ratings and live interval previews, whole-day unique kanji limit (default `20`), single end-of-session retries, instant persistence, `Undo last answer`, keyboard shortcuts (`Space`, `1`–`4`), and midnight/focus rollover states (**Nothing to review yet**, **Reviews available**, **Daily goal done**, **お疲れさま — All caught up for today**).
 - **Kanji Library (`/library`)**: Cross-level search by kanji, English meaning, hiragana, katakana, or Hepburn romaji; filtering by level, status, or Study List; sorting by learning order, frequency, stroke count, or recently updated; batched rendering with scroll preservation; and multi-select bulk updates with **Undo**.
 - **Kanji Detail & Stroke Practice (`/kanji/:id`)**: Animated KanjiVG stroke-order playback (cached in memory via TanStack Query and persisted in IndexedDB), readings, mnemonics, and vocabulary examples, plus a stepped **Practice** mode with **Guided Stroke Drag** and a 5-question quiz ending in **Draw Kanji (Stroke Recall)**.
 - **Practice Quiz (`/quiz`)**: Non-destructive drills (**Mixed Daily Quiz**, **Kanji → Meaning**, **Meaning → Kanji**, **Word in Context**, and **Draw Kanji**) across your chosen deck pool with synthesized Web Audio feedback and one-tap Study List queueing for missed kanji.
@@ -16,7 +16,7 @@ An interactive, local-first Japanese Jōyō kanji progress tracker featuring Kan
 ## Tech Stack
 
 - **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router v7, Motion, Lucide Icons
-- **State & Caching**: Zustand (`persist` via `localStorage`), Dexie (`IndexedDB`), TanStack Query
+- **Scheduling & Persistence**: `ts-fsrs` (FSRS spaced-repetition), Clean Architecture (`domain`, `application`, `infrastructure`, `presentation`), `localStorage` (`SettingsRepository`), Dexie IndexedDB (`ProgressRepository`, `ActivityRepository`, `StrokeRepository`), TanStack Query
 - **Testing & Quality**: Vitest 5, ESLint 9, TypeScript (`tsc --noEmit`)
 
 ## Getting Started

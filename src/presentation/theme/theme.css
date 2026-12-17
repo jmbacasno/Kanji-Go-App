@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Zen Kaku Gothic New", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-serif-jp: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Japanese-inspired Kanji Go palette tokens */
+  --color-washi: #F7F3EA;
+  --color-sumi: #1F1D1B;
+  --color-vermilion: #A92F25;
+  --color-indigo-jp: #23406B;
+  --color-matcha: #4C6632;
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanji-stroke-animate {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,10 +1,16 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from '@/App';
-import '@/index.css';
+import { createAppServices } from '@/composition';
+import { App } from '@/presentation/App';
+import { AppServicesProvider } from '@/presentation/context/AppServicesContext';
+import '@/presentation/theme/theme.css';
+
+const services = createAppServices();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppServicesProvider services={services}>
+      <App />
+    </AppServicesProvider>
   </StrictMode>
 );
