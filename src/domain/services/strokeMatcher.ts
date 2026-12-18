@@ -1,148 +1,149 @@
-export interface StrokePoint {
-  x: number;
-  y: number;
-}
+import {
+  angleDiffDeg,
+  chordAngleDeg,
+  distanceBetween,
+  meanDistance,
+  polylineLength,
+  resamplePolyline,
+  type StrokePoint,
+} from '@/domain/services/geometry';
 
+/** A KanjiVG stroke prepared once, reused for every attempt. */
 export interface SampledStroke {
   points: StrokePoint[];
   totalLength: number;
+  resampled: StrokePoint[];
 }
 
-export function distanceBetween(a: StrokePoint, b: StrokePoint): number {
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
-  return Math.hypot(dx, dy);
+export type MatchFailure =
+  | 'too-few-points'
+  | 'too-short'
+  | 'wrong-direction'
+  | 'wrong-start'
+  | 'wrong-end'
+  | 'wrong-angle'
+  | 'wrong-shape'
+  | 'wrong-order';
+
+export interface MatchResult {
+  matched: boolean;
+  reason?: MatchFailure;
 }
 
-export function polylineLength(points: readonly StrokePoint[]): number {
-  let len = 0;
-  for (let i = 1; i < points.length; i += 1) {
-    len += distanceBetween(points[i - 1], points[i]);
-  }
-  return len;
+export interface MatchOptions {
+  sampleCount: number;
+  glyphSize: number;
+  minLengthRatio: number;
+  endpointRatio: number;
+  curveRatio: number;
+  maxAngleDiffDeg: number;
+  dotLength: number;
+  chordMinLength: number;
 }
 
-export function resamplePolyline(
+export const DEFAULT_MATCH_OPTIONS: MatchOptions = {
+  sampleCount: 16,
+  glyphSize: 109,
+  minLengthRatio: 0.42,
+  endpointRatio: 0.36,
+  curveRatio: 0.28,
+  maxAngleDiffDeg: 65,
+  dotLength: 16,
+  chordMinLength: 28,
+};
+
+/** Prepare a KanjiVG stroke once, so attempts don't recompute it. */
+export function prepareTarget(
   points: readonly StrokePoint[],
-  targetCount: number = 16
-): StrokePoint[] {
-  if (points.length === 0) return [];
-  if (points.length === 1) {
-    return Array.from({ length: targetCount }, () => points[0]);
-  }
-
-  const total = polylineLength(points);
-  if (total <= 0.001) {
-    return Array.from({ length: targetCount }, () => points[0]);
-  }
-
-  const cumulative: number[] = [0];
-  for (let i = 1; i < points.length; i += 1) {
-    cumulative.push(cumulative[i - 1] + distanceBetween(points[i - 1], points[i]));
-  }
-
-  const result: StrokePoint[] = [];
-  let segIdx = 0;
-
-  for (let i = 0; i < targetCount; i += 1) {
-    const targetDist = (i / (targetCount - 1)) * total;
-    while (segIdx < cumulative.length - 2 && cumulative[segIdx + 1] < targetDist) {
-      segIdx += 1;
-    }
-    const segStart = cumulative[segIdx];
-    const segEnd = cumulative[segIdx + 1];
-    const segLen = Math.max(0.0001, segEnd - segStart);
-    const t = Math.max(0, Math.min(1, (targetDist - segStart) / segLen));
-
-    const p0 = points[segIdx];
-    const p1 = points[segIdx + 1] ?? p0;
-    result.push({
-      x: p0.x + (p1.x - p0.x) * t,
-      y: p0.y + (p1.y - p0.y) * t,
-    });
-  }
-
-  return result;
+  totalLength: number = polylineLength(points),
+  sampleCount: number = DEFAULT_MATCH_OPTIONS.sampleCount
+): SampledStroke {
+  return {
+    points: [...points],
+    totalLength,
+    resampled: resamplePolyline(points, sampleCount),
+  };
 }
 
-export function getAngleAtSampleIndex(
-  points: readonly StrokePoint[],
-  index: number
-): number {
-  if (points.length < 2) return 0;
-  const i0 = Math.max(0, Math.min(points.length - 2, index));
-  const i1 = Math.min(points.length - 1, i0 + 2);
-  const p0 = points[i0];
-  const p1 = points[i1];
-  return (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI;
-}
-
-export function pointsToSvgPath(points: readonly StrokePoint[]): string {
-  if (points.length === 0) return '';
-  if (points.length === 1) {
-    const p = points[0];
-    return `M ${p.x.toFixed(2)} ${p.y.toFixed(2)} l 0.01 0.01`;
-  }
-  return points
-    .map(
-      (p, idx) =>
-        `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`
-    )
-    .join(' ');
+function fail(reason: MatchFailure): MatchResult {
+  return { matched: false, reason };
 }
 
 /**
- * High-tolerance stroke matcher comparing a user-drawn polyline against
- * a target KanjiVG stroke's sampled geometry.
+ * Compare one drawn stroke to one target stroke.
+ * Both must be in KanjiVG glyph space (0..109).
  */
-export function doesDrawnStrokeMatch(
+export function matchStroke(
   userPoints: readonly StrokePoint[],
-  targetSampled: SampledStroke
-): boolean {
-  if (userPoints.length < 2 || targetSampled.points.length < 2) {
-    return false;
+  target: SampledStroke,
+  options: Partial<MatchOptions> = {}
+): MatchResult {
+  const o = { ...DEFAULT_MATCH_OPTIONS, ...options };
+
+  if (userPoints.length < 2 || target.points.length < 2) {
+    return fail('too-few-points');
   }
 
-  const N = 16;
-  const userResampled = resamplePolyline(userPoints, N);
-  const targetResampled = resamplePolyline(targetSampled.points, N);
+  const userLen = polylineLength(userPoints);
+  const targetLen = target.totalLength;
+  const isDot = targetLen < o.dotLength;
 
-  const userLen = polylineLength(userResampled);
-  const targetLen = targetSampled.totalLength;
+  const minLen = isDot ? 3 : Math.max(8, targetLen * o.minLengthRatio);
+  if (userLen < minLen) return fail('too-short');
 
-  const minRequiredLen = targetLen < 14 ? 4 : Math.max(8, targetLen * 0.28);
-  if (userLen < minRequiredLen) {
-    return false;
+  const user = resamplePolyline(userPoints, o.sampleCount);
+  const ref = target.resampled;
+  const n = o.sampleCount;
+
+  const forwardMean = meanDistance(user, ref);
+  const reverseMean = meanDistance(user, [...ref].reverse());
+
+  const maxTol = o.glyphSize * 0.25;
+  const endpointTol = Math.min(maxTol, Math.max(18, targetLen * o.endpointRatio));
+  const curveTol = Math.min(maxTol, Math.max(16, targetLen * o.curveRatio));
+
+  if (!isDot && reverseMean + 3 < forwardMean) {
+    return fail('wrong-direction');
   }
 
-  const startDist = distanceBetween(userResampled[0], targetResampled[0]);
-  const endDist = distanceBetween(
-    userResampled[N - 1],
-    targetResampled[N - 1]
-  );
+  if (distanceBetween(user[0], ref[0]) > endpointTol) return fail('wrong-start');
+  if (distanceBetween(user[n - 1], ref[n - 1]) > endpointTol) return fail('wrong-end');
 
-  let forwardSum = 0;
-  let reverseSum = 0;
-  for (let i = 0; i < N; i += 1) {
-    forwardSum += distanceBetween(userResampled[i], targetResampled[i]);
-    reverseSum += distanceBetween(userResampled[i], targetResampled[N - 1 - i]);
-  }
-  const forwardMean = forwardSum / N;
-  const reverseMean = reverseSum / N;
-
-  const endpointTolerance = Math.max(28, targetLen * 0.5);
-  const curveTolerance = Math.max(24, targetLen * 0.36);
-
-  if (startDist > endpointTolerance || endDist > endpointTolerance) {
-    return false;
-  }
-  if (forwardMean > curveTolerance) {
-    return false;
+  if (!isDot && targetLen >= o.chordMinLength) {
+    const diff = angleDiffDeg(chordAngleDeg(user), chordAngleDeg(ref));
+    if (diff > o.maxAngleDiffDeg) return fail('wrong-angle');
   }
 
-  if (targetLen >= 16 && forwardMean > reverseMean + 3) {
-    return false;
+  if (forwardMean > curveTol) return fail('wrong-shape');
+
+  return { matched: true };
+}
+
+/**
+ * Match against the expected stroke, checking remaining strokes so out-of-order
+ * strokes produce a clear 'wrong-order' failure instead of accepting or misreporting.
+ */
+export function matchExpectedStroke(
+  userPoints: readonly StrokePoint[],
+  expected: SampledStroke,
+  otherRemaining: readonly SampledStroke[],
+  options: Partial<MatchOptions> = {}
+): MatchResult {
+  const result = matchStroke(userPoints, expected, options);
+  if (otherRemaining.length === 0) return result;
+
+  const o = { ...DEFAULT_MATCH_OPTIONS, ...options };
+  const user = resamplePolyline(userPoints, o.sampleCount);
+  const expectedMean = meanDistance(user, expected.resampled);
+
+  for (const other of otherRemaining) {
+    const otherResult = matchStroke(userPoints, other, options);
+    if (!otherResult.matched) continue;
+    const otherMean = meanDistance(user, other.resampled);
+    if (otherMean < expectedMean * 0.7) {
+      return fail('wrong-order');
+    }
   }
 
-  return true;
+  return result;
 }

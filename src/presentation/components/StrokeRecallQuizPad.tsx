@@ -13,11 +13,15 @@ import {
 } from 'lucide-react';
 import type { KanjiStrokeData } from '@/domain/entities/stroke';
 import {
-  doesDrawnStrokeMatch,
   getAngleAtSampleIndex,
   pointsToSvgPath,
-  type SampledStroke,
+  polylineLength,
   type StrokePoint,
+} from '@/domain/services/geometry';
+import {
+  matchExpectedStroke,
+  type MatchFailure,
+  type SampledStroke,
 } from '@/domain/services/strokeMatcher';
 import { StrokeArrowBadge } from '@/presentation/components/StrokeArrowBadge';
 import { sampleSvgPath } from '@/presentation/components/svgPathSampler';
@@ -44,6 +48,25 @@ interface InnerRecallPadProps {
   character: string;
   strokeData: KanjiStrokeData;
   onComplete?: (result: StrokeRecallResult) => void;
+}
+
+function getMismatchMessage(strokeNumber: number, reason?: MatchFailure): string {
+  switch (reason) {
+    case 'wrong-order':
+      return `That looks like a later stroke — draw stroke ${strokeNumber} first`;
+    case 'wrong-direction':
+      return `Right shape, wrong direction for stroke ${strokeNumber}`;
+    case 'too-short':
+      return `Stroke ${strokeNumber} was too short`;
+    case 'wrong-start':
+      return `Start closer to where stroke ${strokeNumber} begins`;
+    case 'wrong-end':
+      return `End closer to where stroke ${strokeNumber} finishes`;
+    case 'wrong-angle':
+      return `Check the angle of stroke ${strokeNumber}`;
+    default:
+      return `Not quite stroke ${strokeNumber}`;
+  }
 }
 
 function InnerRecallPad({
@@ -116,12 +139,18 @@ function InnerRecallPad({
     const drawn = activeDraw;
     setActiveDraw(null);
 
-    if (drawn.length < 2) return;
+    if (drawn.length < 2 || polylineLength(drawn) < 2) return;
 
     const target = sampledStrokes[matchedCount];
     if (!target) return;
 
-    if (doesDrawnStrokeMatch(drawn, target)) {
+    const result = matchExpectedStroke(
+      drawn,
+      target,
+      sampledStrokes.slice(matchedCount + 1)
+    );
+
+    if (result.matched) {
       const nextMatched = matchedCount + 1;
       setMatchedCount(nextMatched);
       setStrokeMistakes(0);
@@ -165,7 +194,7 @@ function InnerRecallPad({
     } else {
       setFeedback({
         tone: 'error',
-        text: `Not quite stroke ${matchedCount + 1} (${nextStrokeMisses}/3 before hint).`,
+        text: `${getMismatchMessage(matchedCount + 1, result.reason)} (${nextStrokeMisses}/3 before hint).`,
       });
     }
   };

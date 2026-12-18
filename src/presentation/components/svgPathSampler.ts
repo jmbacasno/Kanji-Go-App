@@ -1,4 +1,8 @@
-import type { SampledStroke, StrokePoint } from '@/domain/services/strokeMatcher';
+import type { StrokePoint } from '@/domain/services/geometry';
+import {
+  prepareTarget,
+  type SampledStroke,
+} from '@/domain/services/strokeMatcher';
 
 export function sampleSvgPath(
   d: string,
@@ -22,5 +26,5 @@ export function sampleSvgPath(
     points.push({ x: pt.x, y: pt.y });
   }
 
-  return { points, totalLength };
+  return prepareTarget(points, totalLength);
 }

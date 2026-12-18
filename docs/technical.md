@@ -20,10 +20,10 @@
 - `playQuizCompleteSound(enabled)`: Warm four-note major arpeggio (`C5 -> E5 -> G5 -> C6`) upon finishing a quiz or per-kanji practice round.
 - Controlled globally by `settings.soundEnabled` (default `true`, persisted in Dexie `settings` and toggleable from `QuizPage`, `KanjiPracticePanel`, and `SettingsPage`).
 
-## 3. SVG Stroke Geometry & High-Tolerance Matching (`src/domain/services/strokeMatcher.ts`, `src/presentation/components/svgPathSampler.ts`)
-- `sampleSvgPath(d, sampleCount)`: Uses SVG path `getTotalLength()` and `getPointAtLength()` in `0..109` KanjiVG coordinates to extract evenly-spaced curve points.
-- `getAngleAtSampleIndex(points, index)`: Computes tangent angle in degrees (`atan2`) to orient the directional arrow inside the guided drag handle and 3rd-miss recall hint.
-- `doesDrawnStrokeMatch(userPoints, targetSampled)`: Resamples the user's stroke to 16 points and evaluates start/end proximity (`max(28, targetLen * 0.5)`), mean curve distance (`max(24, targetLen * 0.36)`), minimum length, and forward stroke direction (with short-dot forgiveness when `targetLen < 16`).
+## 3. SVG Stroke Geometry & High-Tolerance Matching (`src/domain/services/geometry.ts`, `src/domain/services/strokeMatcher.ts`, `src/presentation/components/svgPathSampler.ts`)
+- `geometry.ts`: Pure 2D polyline & angle math (`distanceBetween`, `polylineLength`, `resamplePolyline`, `meanDistance`, `getAngleAtSampleIndex`, `chordAngleDeg`, `angleDiffDeg`, `pointsToSvgPath`).
+- `sampleSvgPath(d, sampleCount)`: Uses SVG path `getTotalLength()` and `getPointAtLength()` in `0..109` KanjiVG coordinates and passes points to `prepareTarget(...)` to cache a 16-point resampled polyline on each `SampledStroke`.
+- `matchStroke` & `matchExpectedStroke`: Evaluates raw length (`minLengthRatio: 0.42`, dot forgiveness `< 16`), direction (`reverseMean`), clamped endpoint/curve tolerances (`max 25%` of `109`), chord angle on longer strokes (`>= 28`), and remaining strokes so out-of-order strokes return `'wrong-order'` and `StrokeRecallQuizPad` surfaces actionable feedback.
 
 ## 4. Guided Drag & Stroke Recall Pads (`GuidedStrokeDragPad.tsx`, `StrokeRecallQuizPad.tsx`, `StrokeArrowBadge.tsx`)
 - `StrokeArrowBadge`: Renders a clean solid circle with a rotated white directional arrow and subtle SVG `feDropShadow` filter, shared across both interactive stroke pads.

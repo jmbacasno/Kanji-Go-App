@@ -5,9 +5,9 @@ import {
   distanceBetween,
   getAngleAtSampleIndex,
   pointsToSvgPath,
-  type SampledStroke,
   type StrokePoint,
-} from '@/domain/services/strokeMatcher';
+} from '@/domain/services/geometry';
+import type { SampledStroke } from '@/domain/services/strokeMatcher';
 import { StrokeArrowBadge } from '@/presentation/components/StrokeArrowBadge';
 import { sampleSvgPath } from '@/presentation/components/svgPathSampler';
 import {
