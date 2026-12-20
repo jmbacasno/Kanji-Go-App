@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowRight,
@@ -13,61 +14,26 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import type { GoalType } from '@/domain/entities/kanji';
-import {
-  computeGoalProgress,
-  computeStreakStats,
-  getTimeGreeting,
-  selectTodaysKanji,
-  shouldShowBackupReminder,
-} from '@/domain/services/homeStats';
-import { computeBoardSummary, getKanjiRecord } from '@/domain/services/kanjiEngine';
-import {
-  DEFAULT_REVIEW_DAILY_LIMIT,
-  computeReviewDayState,
-} from '@/domain/services/reviewScheduler';
-import { GOAL_LABELS } from '@/domain/services/studyGoals';
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import { StudyStatsSection } from '@/presentation/components/StudyStatsSection';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useFocusNow } from '@/presentation/hooks/useFocusNow';
-
-function getGoalScopeCaption(goalType: GoalType): string {
-  switch (goalType) {
-    case 'jlpt-n4':
-      return 'Cumulative: N5–N4';
-    case 'jlpt-n3':
-      return 'Cumulative: N5–N3';
-    case 'jlpt-n2':
-      return 'Cumulative: N5–N2';
-    case 'jlpt-n1':
-      return 'Cumulative: N5–N1';
-    case 'grade-2':
-      return 'Cumulative: Grades 1–2';
-    case 'grade-3':
-      return 'Cumulative: Grades 1–3';
-    case 'grade-4':
-      return 'Cumulative: Grades 1–4';
-    case 'grade-5':
-      return 'Cumulative: Grades 1–5';
-    case 'grade-6':
-      return 'Cumulative: Grades 1–6';
-    case 'secondary':
-      return 'Cumulative: Grades 1–Secondary';
-    default:
-      return 'Mastered in goal';
-  }
-}
+import { GOAL_LABELS, getGoalScopeCaption } from '@/presentation/utils/goalUi';
+import {
+  formatReviewDateLabel,
+  getTimeGreeting,
+} from '@/presentation/utils/studyFormatters';
 
 export function HomePage() {
   const navigate = useNavigate();
   const { now, todayKey } = useFocusNow();
   const {
-    kanjiList,
-    progress,
+    hydrated,
     settings,
-    activityLogs,
+    dataVersion,
+    getHomeOverview,
+    getReviewDayState,
     setDailyKanjiPick,
     increaseTodayReviewLimit,
     updateSettings,
@@ -76,59 +42,22 @@ export function HomePage() {
   const [isIncreasingLimit, setIsIncreasingLimit] = useState(false);
 
   const greeting = getTimeGreeting(now);
-  const dailyLimit = Math.max(
-    1,
-    settings.dailyTarget || DEFAULT_REVIEW_DAILY_LIMIT
-  );
 
-  const summary = useMemo(
-    () => computeBoardSummary(kanjiList, progress, now),
-    [kanjiList, progress, now]
-  );
+  const overviewQuery = useQuery({
+    queryKey: ['home-overview', dataVersion, todayKey],
+    queryFn: () => getHomeOverview(now),
+    enabled: hydrated,
+    placeholderData: keepPreviousData,
+  });
 
-  const reviewState = useMemo(
-    () =>
-      computeReviewDayState({
-        allKanji: kanjiList,
-        progress,
-        goalType: settings.goalType,
-        dailyLimit,
-        dailyReviewTracker: settings.dailyReviewTracker,
-        activityLogs,
-        now,
-      }),
-    [
-      kanjiList,
-      progress,
-      settings.goalType,
-      dailyLimit,
-      settings.dailyReviewTracker,
-      activityLogs,
-      now,
-    ]
-  );
+  const reviewQuery = useQuery({
+    queryKey: ['review-day-state', dataVersion, todayKey],
+    queryFn: () => getReviewDayState(now),
+    enabled: hydrated,
+    placeholderData: keepPreviousData,
+  });
 
-  const goalStats = useMemo(
-    () => computeGoalProgress(settings.goalType, kanjiList, progress),
-    [settings.goalType, kanjiList, progress]
-  );
-
-  const streakStats = useMemo(
-    () => computeStreakStats(activityLogs, todayKey),
-    [activityLogs, todayKey]
-  );
-
-  const todaysKanji = useMemo(
-    () =>
-      selectTodaysKanji({
-        allKanji: kanjiList,
-        goalType: settings.goalType,
-        progress,
-        dateKey: todayKey,
-        existingPick: settings.dailyKanjiPick,
-      }),
-    [kanjiList, settings.goalType, progress, todayKey, settings.dailyKanjiPick]
-  );
+  const todaysKanji = overviewQuery.data?.todaysKanji ?? null;
 
   useEffect(() => {
     if (todaysKanji && settings.dailyKanjiPick?.dateKey !== todayKey) {
@@ -136,19 +65,17 @@ export function HomePage() {
     }
   }, [todaysKanji, settings.dailyKanjiPick?.dateKey, todayKey, setDailyKanjiPick]);
 
-  const showBackupReminder = useMemo(
-    () =>
-      shouldShowBackupReminder({
-        lastBackupExportAt: settings.lastBackupExportAt,
-        activityLogs,
-        now,
-      }),
-    [settings.lastBackupExportAt, activityLogs, now]
-  );
+  if (!overviewQuery.data || !reviewQuery.data) {
+    return (
+      <div className="border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl bg-white dark:bg-[#1D1B18] p-10 text-center text-sm text-[#5E5A52] dark:text-[#A39E93]">
+        Loading dashboard...
+      </div>
+    );
+  }
 
-  const todaysRecord = todaysKanji
-    ? getKanjiRecord(progress, todaysKanji.id)
-    : null;
+  const reviewState = reviewQuery.data;
+  const { summary, goalStats, streakStats, todaysKanjiStatus, showBackupReminder } =
+    overviewQuery.data;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
@@ -377,7 +304,8 @@ export function HomePage() {
                 </span>{' '}
                 <span aria-hidden="true">·</span> Next review:{' '}
                 <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  {reviewState.nextReviewDateLabel ?? 'None scheduled'}
+                  {formatReviewDateLabel(reviewState.nextReviewDateKey, now) ??
+                    'None scheduled'}
                 </span>
                 {reviewState.nextReviewCount > 0 && (
                   <span className="font-mono tabular-nums">
@@ -521,7 +449,7 @@ export function HomePage() {
             <Sparkles className="w-3.5 h-3.5 text-[#A92F25]" aria-hidden="true" />
             <span>Today&apos;s kanji</span>
           </div>
-          {todaysRecord && <StatusIndicator status={todaysRecord.status} />}
+          {todaysKanjiStatus && <StatusIndicator status={todaysKanjiStatus} />}
         </div>
 
         {todaysKanji ? (

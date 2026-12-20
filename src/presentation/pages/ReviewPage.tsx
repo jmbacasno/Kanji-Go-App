@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
@@ -15,25 +16,18 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import type { ReviewAnswerSnapshot } from '@/application/usecases/SubmitReviewUseCase';
+import type { ReviewAnswerSnapshot } from '@/application/usecases/ReviewUseCases';
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { ReviewRating } from '@/domain/entities/progress';
-import {
-  createDefaultKanjiRecord,
-  getKanjiRecord,
-} from '@/domain/services/kanjiEngine';
-import {
-  DEFAULT_REVIEW_DAILY_LIMIT,
-  advanceReviewQueue,
-  computeReviewDayState,
-  estimateReviewMinutesLabel,
-  previewFlashcardRatings,
-  type ReviewQueueItem,
-} from '@/domain/services/reviewScheduler';
-import { formatIntervalDays } from '@/domain/services/scheduler';
+import type { ReviewQueueItem } from '@/domain/services/reviewScheduler';
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useFocusNow } from '@/presentation/hooks/useFocusNow';
+import {
+  estimateReviewMinutesLabel,
+  formatIntervalDays,
+  formatReviewDateLabel,
+} from '@/presentation/utils/studyFormatters';
 
 type ReviewScreen = 'overview' | 'question' | 'answer';
 
@@ -52,45 +46,30 @@ interface SessionUndoEntry {
 
 export function ReviewPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { now } = useFocusNow();
+  const { now, todayKey } = useFocusNow();
 
   const {
+    hydrated,
     kanjiList,
-    progress,
-    settings,
-    activityLogs,
+    dataVersion,
+    getProgressRecord,
+    getReviewDayState,
+    previewReviewRatings,
+    advanceReviewQueue,
     submitReviewOutcome,
     restoreReviewAnswer,
     increaseTodayReviewLimit,
     toggleStudyList,
   } = useAppServices();
 
-  const dailyLimit = Math.max(
-    1,
-    settings.dailyTarget || DEFAULT_REVIEW_DAILY_LIMIT
-  );
+  const reviewQuery = useQuery({
+    queryKey: ['review-day-state', dataVersion, todayKey],
+    queryFn: () => getReviewDayState(now),
+    enabled: hydrated,
+    placeholderData: keepPreviousData,
+  });
 
-  const reviewState = useMemo(
-    () =>
-      computeReviewDayState({
-        allKanji: kanjiList,
-        progress,
-        goalType: settings.goalType,
-        dailyLimit,
-        dailyReviewTracker: settings.dailyReviewTracker,
-        activityLogs,
-        now,
-      }),
-    [
-      kanjiList,
-      progress,
-      settings.goalType,
-      dailyLimit,
-      settings.dailyReviewTracker,
-      activityLogs,
-      now,
-    ]
-  );
+  const reviewState = reviewQuery.data ?? null;
 
   const kanjiById = useMemo(() => {
     const map = new Map<string, KanjiEntry>();
@@ -100,21 +79,8 @@ export function ReviewPage() {
     return map;
   }, [kanjiList]);
 
-  const startMoreOnMount =
-    searchParams.get('mode') === 'more' &&
-    reviewState.dueWithinLimitEntries.length > 0;
-
-  const [screen, setScreen] = useState<ReviewScreen>(() =>
-    startMoreOnMount ? 'question' : 'overview'
-  );
-  const [queue, setQueue] = useState<ReviewQueueItem[]>(() =>
-    startMoreOnMount
-      ? reviewState.dueWithinLimitEntries.map((k) => ({
-          kanjiId: k.id,
-          isRetry: false,
-        }))
-      : []
-  );
+  const [screen, setScreen] = useState<ReviewScreen>('overview');
+  const [queue, setQueue] = useState<ReviewQueueItem[]>([]);
   const [cursor, setCursor] = useState<number>(0);
   const [rememberedIds, setRememberedIds] = useState<string[]>([]);
   const [forgottenIds, setForgottenIds] = useState<string[]>([]);
@@ -124,6 +90,25 @@ export function ReviewPage() {
   const [undoStack, setUndoStack] = useState<SessionUndoEntry[]>([]);
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const actionLockRef = useRef<boolean>(false);
+
+  const isAutoMorePending =
+    searchParams.get('mode') === 'more' &&
+    screen === 'overview' &&
+    !lastSessionRecap &&
+    queue.length === 0 &&
+    Boolean(reviewState && reviewState.dueWithinLimitEntries.length > 0);
+
+  const effectiveScreen: ReviewScreen = isAutoMorePending ? 'question' : screen;
+  const effectiveQueue = useMemo<ReviewQueueItem[]>(
+    () =>
+      isAutoMorePending && reviewState
+        ? reviewState.dueWithinLimitEntries.map((k) => ({
+            kanjiId: k.id,
+            isRetry: false,
+          }))
+        : queue,
+    [isAutoMorePending, reviewState, queue]
+  );
 
   const startBatch = useCallback((entries: KanjiEntry[]) => {
     if (entries.length === 0) return;
@@ -136,22 +121,23 @@ export function ReviewPage() {
     setScreen('question');
   }, []);
 
-  const currentItem = queue[cursor] ?? null;
+  const currentItem = effectiveQueue[cursor] ?? null;
   const currentKanji = useMemo(
     () => (currentItem ? kanjiById.get(currentItem.kanjiId) ?? null : null),
     [currentItem, kanjiById]
   );
   const currentRecord = currentKanji
-    ? getKanjiRecord(progress, currentKanji.id)
+    ? getProgressRecord(currentKanji.id)
     : null;
 
   const handleStartReview = useCallback(() => {
+    if (!reviewState) return;
     startBatch(reviewState.dueWithinLimitEntries);
-  }, [startBatch, reviewState.dueWithinLimitEntries]);
+  }, [startBatch, reviewState]);
 
   const handleIncreaseLimitAndStart = useCallback(
     async (amount: number) => {
-      if (actionLockRef.current) return;
+      if (!reviewState || actionLockRef.current) return;
       actionLockRef.current = true;
       setIsBusy(true);
       try {
@@ -163,7 +149,7 @@ export function ReviewPage() {
         setIsBusy(false);
       }
     },
-    [increaseTodayReviewLimit, reviewState.allDueEntries, startBatch]
+    [increaseTodayReviewLimit, reviewState, startBatch]
   );
 
   const handleExit = useCallback(() => {
@@ -178,9 +164,12 @@ export function ReviewPage() {
 
   const hasCurrentCard = currentKanji !== null;
   const handleShowAnswer = useCallback(() => {
-    if (screen !== 'question' || !hasCurrentCard) return;
+    if (effectiveScreen !== 'question' || !hasCurrentCard) return;
+    if (isAutoMorePending) {
+      setQueue(effectiveQueue);
+    }
     setScreen('answer');
-  }, [screen, hasCurrentCard]);
+  }, [effectiveScreen, hasCurrentCard, isAutoMorePending, effectiveQueue]);
 
   const handleAnswer = useCallback(
     async (rating: ReviewRating) => {
@@ -257,6 +246,7 @@ export function ReviewPage() {
       forgottenIds,
       searchParams,
       setSearchParams,
+      advanceReviewQueue,
       submitReviewOutcome,
     ]
   );
@@ -288,19 +278,19 @@ export function ReviewPage() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-      if (screen === 'question' && e.code === 'Space') {
+      if (effectiveScreen === 'question' && e.code === 'Space') {
         e.preventDefault();
         handleShowAnswer();
-      } else if (screen === 'answer' && e.key === '1') {
+      } else if (effectiveScreen === 'answer' && e.key === '1') {
         e.preventDefault();
         void handleAnswer('again');
-      } else if (screen === 'answer' && e.key === '2') {
+      } else if (effectiveScreen === 'answer' && e.key === '2') {
         e.preventDefault();
         void handleAnswer('hard');
-      } else if (screen === 'answer' && e.key === '3') {
+      } else if (effectiveScreen === 'answer' && e.key === '3') {
         e.preventDefault();
         void handleAnswer('good');
-      } else if (screen === 'answer' && e.key === '4') {
+      } else if (effectiveScreen === 'answer' && e.key === '4') {
         e.preventDefault();
         void handleAnswer('easy');
       }
@@ -308,7 +298,7 @@ export function ReviewPage() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, handleShowAnswer, handleAnswer]);
+  }, [effectiveScreen, handleShowAnswer, handleAnswer]);
 
   const recapForgottenEntries = useMemo(
     () =>
@@ -320,19 +310,26 @@ export function ReviewPage() {
 
   const ratingPreviews = useMemo(() => {
     if (!currentKanji) return null;
-    const record =
-      currentRecord ?? createDefaultKanjiRecord(currentKanji.id);
-    return previewFlashcardRatings(record, now);
-  }, [currentKanji, currentRecord, now]);
+    const record = currentRecord ?? getProgressRecord(currentKanji.id);
+    return previewReviewRatings(record, now);
+  }, [currentKanji, currentRecord, getProgressRecord, previewReviewRatings, now]);
 
   const recapReviewedTotal = lastSessionRecap
     ? lastSessionRecap.rememberedCount + lastSessionRecap.forgottenIds.length
     : 0;
   const primaryExample = currentKanji?.examples[0] ?? null;
 
+  if (!reviewState) {
+    return (
+      <div className="max-w-2xl mx-auto border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl bg-white dark:bg-[#1D1B18] p-10 text-center text-sm text-[#5E5A52] dark:text-[#A39E93]">
+        Loading review queue...
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {screen === 'overview' && (
+      {effectiveScreen === 'overview' && (
         <section className="space-y-6">
           <header className="border-b border-[#E5E1D8] dark:border-[#2C2A25] pb-5 space-y-1.5">
             <h1 className="font-display text-3xl font-bold tracking-tight text-[#1F1D1B] dark:text-[#F3EFE6]">
@@ -385,7 +382,7 @@ export function ReviewPage() {
                   </h3>
                   <ul className="divide-y divide-[#E5E1D8] dark:divide-[#2C2A25] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-xl overflow-hidden">
                     {recapForgottenEntries.map((entry) => {
-                      const inList = getKanjiRecord(progress, entry.id).inStudyList;
+                      const inList = getProgressRecord(entry.id).inStudyList;
                       return (
                         <li
                           key={entry.id}
@@ -590,7 +587,8 @@ export function ReviewPage() {
                     Next review
                   </div>
                   <div className="font-mono text-sm font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                    {reviewState.nextReviewDateLabel ?? 'None scheduled'}
+                    {formatReviewDateLabel(reviewState.nextReviewDateKey, now) ??
+                      'None scheduled'}
                   </div>
                   {reviewState.nextReviewCount > 0 && (
                     <div className="font-mono text-xs tabular-nums text-[#5E5A52] dark:text-[#A39E93]">
@@ -676,44 +674,46 @@ export function ReviewPage() {
         </section>
       )}
 
-      {(screen === 'question' || screen === 'answer') && currentKanji && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={handleExit}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[6px] border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-sm font-medium text-[#1F1D1B] dark:text-[#F3EFE6] hover:bg-[#FAF8F4] dark:hover:bg-[#24221E] transition-colors"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-              <span>Exit</span>
-            </button>
+      {(effectiveScreen === 'question' || effectiveScreen === 'answer') &&
+        currentKanji && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleExit}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[6px] border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-sm font-medium text-[#1F1D1B] dark:text-[#F3EFE6] hover:bg-[#FAF8F4] dark:hover:bg-[#24221E] transition-colors"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+                <span>Exit</span>
+              </button>
 
-            <div className="flex items-center gap-2 text-xs text-[#5E5A52] dark:text-[#A39E93]">
-              {currentItem?.isRetry && (
-                <>
-                  <span className="font-medium text-[#A92F25] dark:text-[#F06B68]">
-                    Retry
-                  </span>
-                  <span aria-hidden="true">·</span>
-                </>
-              )}
-              <span className="font-mono font-medium tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                {Math.min(cursor + 1, queue.length)} / {queue.length}
-              </span>
+              <div className="flex items-center gap-2 text-xs text-[#5E5A52] dark:text-[#A39E93]">
+                {currentItem?.isRetry && (
+                  <>
+                    <span className="font-medium text-[#A92F25] dark:text-[#F06B68]">
+                      Retry
+                    </span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
+                <span className="font-mono font-medium tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
+                  {Math.min(cursor + 1, effectiveQueue.length)} /{' '}
+                  {effectiveQueue.length}
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className="h-1.5 w-full bg-[#E5E1D8] dark:bg-[#2C2A25] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#A92F25] transition-all duration-200"
-              style={{
-                width: `${(Math.min(cursor + 1, queue.length) / Math.max(1, queue.length)) * 100}%`,
-              }}
-            />
-          </div>
+            <div className="h-1.5 w-full bg-[#E5E1D8] dark:bg-[#2C2A25] rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#A92F25] transition-all duration-200"
+                style={{
+                  width: `${(Math.min(cursor + 1, effectiveQueue.length) / Math.max(1, effectiveQueue.length)) * 100}%`,
+                }}
+              />
+            </div>
 
-          <AnimatePresence mode="wait">
-            {screen === 'question' ? (
+            <AnimatePresence mode="wait">
+              {effectiveScreen === 'question' ? (
               <motion.div
                 key={`question-${cursor}-${currentKanji.id}`}
                 initial={{ opacity: 0, y: 6 }}
@@ -846,7 +846,9 @@ export function ReviewPage() {
                       <span className="font-mono text-[11px] opacity-80">
                         {currentItem?.isRetry
                           ? 'Retry'
-                          : ratingPreviews?.again.label ?? '1d'}
+                          : ratingPreviews
+                            ? formatIntervalDays(ratingPreviews.again)
+                            : '1d'}
                       </span>
                     </button>
 
@@ -862,7 +864,9 @@ export function ReviewPage() {
                       <span className="font-mono text-[11px] opacity-80">
                         {currentItem?.isRetry
                           ? 'No change'
-                          : ratingPreviews?.hard.label ?? '2d'}
+                          : ratingPreviews
+                            ? formatIntervalDays(ratingPreviews.hard)
+                            : '2d'}
                       </span>
                     </button>
 
@@ -878,7 +882,9 @@ export function ReviewPage() {
                       <span className="font-mono text-[11px] opacity-90">
                         {currentItem?.isRetry
                           ? 'No change'
-                          : ratingPreviews?.good.label ?? '3d'}
+                          : ratingPreviews
+                            ? formatIntervalDays(ratingPreviews.good)
+                            : '3d'}
                       </span>
                     </button>
 
@@ -894,7 +900,9 @@ export function ReviewPage() {
                       <span className="font-mono text-[11px] opacity-90">
                         {currentItem?.isRetry
                           ? 'No change'
-                          : ratingPreviews?.easy.label ?? '8d'}
+                          : ratingPreviews
+                            ? formatIntervalDays(ratingPreviews.easy)
+                            : '8d'}
                       </span>
                     </button>
                   </div>
@@ -923,7 +931,7 @@ export function ReviewPage() {
         </section>
       )}
 
-      {(screen === 'overview' && lastSessionRecap) && (
+      {(effectiveScreen === 'overview' && lastSessionRecap) && (
         <div className="pt-1 text-center">
           <Link
             to="/"

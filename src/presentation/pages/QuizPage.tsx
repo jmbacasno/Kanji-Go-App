@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Award,
@@ -12,22 +12,12 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { KanjiEntry } from '@/domain/entities/kanji';
-import type {
-  QuizMode,
-  QuizPoolFilter,
-  QuizQuestion,
-} from '@/domain/entities/quiz';
-import { getKanjiRecord } from '@/domain/services/kanjiEngine';
-import { generateQuizQuestions } from '@/domain/services/quizEngine';
+import type { QuizMode, QuizPoolFilter } from '@/domain/entities/quiz';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
-import type { StrokeRecallResult } from '@/presentation/components/StrokeRecallQuizPad';
-import {
-  playCorrectSound,
-  playIncorrectSound,
-  playQuizCompleteSound,
-} from '@/presentation/hooks/soundEffects';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import { useQuizSession } from '@/presentation/hooks/useQuizSession';
+import { QUIZ_TYPE_LABELS } from '@/presentation/utils/quizUi';
 
 const MODE_OPTIONS: {
   mode: QuizMode;
@@ -37,7 +27,8 @@ const MODE_OPTIONS: {
   {
     mode: 'mixed',
     title: 'Mixed Daily Quiz',
-    description: 'Balances meaning, kanji, context word, and stroke recall questions.',
+    description:
+      'Balances meaning, kanji, context word, and stroke recall questions.',
   },
   {
     mode: 'kanji-to-meaning',
@@ -62,7 +53,8 @@ const MODE_OPTIONS: {
   {
     mode: 'stroke-recall',
     title: 'Draw Kanji (Stroke Recall)',
-    description: 'Draw each stroke from memory — snaps on match & hints after 3 misses.',
+    description:
+      'Draw each stroke from memory — snaps on match & hints after 3 misses.',
   },
 ];
 
@@ -73,9 +65,10 @@ type QuizPhase = 'setup' | 'active' | 'summary';
 export function QuizPage() {
   const {
     kanjiList,
-    progress,
     settings,
+    getProgressRecord,
     updateSettings,
+    generateDeckQuiz,
     recordQuizCompletion,
     addManyToStudyList,
   } = useAppServices();
@@ -88,22 +81,23 @@ export function QuizPage() {
   const [mode, setMode] = useState<QuizMode>('mixed');
   const [poolFilter, setPoolFilter] = useState<QuizPoolFilter>(initialPool);
   const [questionCount, setQuestionCount] = useState<number>(10);
-
   const [phase, setPhase] = useState<QuizPhase>('setup');
-  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
-  const [cursor, setCursor] = useState<number>(0);
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  const [strokeOutcome, setStrokeOutcome] =
-    useState<StrokeRecallResult | null>(null);
-  const [correctCount, setCorrectCount] = useState<number>(0);
-  const [missedIds, setMissedIds] = useState<string[]>([]);
   const [queuedNotice, setQueuedNotice] = useState<number | null>(null);
+
+  const session = useQuizSession({
+    soundEnabled,
+    keyboardActive: phase === 'active',
+    onComplete: async ({ questionCount: completedCount }) => {
+      await recordQuizCompletion(completedCount);
+      setPhase('summary');
+    },
+  });
 
   const poolCounts = useMemo(() => {
     let needsStudy = 0;
     let studyList = 0;
     for (const k of kanjiList) {
-      const rec = getKanjiRecord(progress, k.id);
+      const rec = getProgressRecord(k.id);
       if (rec.status !== 'mastered') needsStudy += 1;
       if (rec.inStudyList) studyList += 1;
     }
@@ -112,140 +106,40 @@ export function QuizPage() {
       needsStudy,
       studyList,
     };
-  }, [kanjiList, progress]);
+  }, [kanjiList, getProgressRecord]);
 
-  const activePool = useMemo(() => {
-    if (poolFilter === 'needs-study') {
-      return kanjiList.filter(
-        (k) => getKanjiRecord(progress, k.id).status !== 'mastered'
-      );
-    }
-    if (poolFilter === 'study-list') {
-      return kanjiList.filter(
-        (k) => getKanjiRecord(progress, k.id).inStudyList
-      );
-    }
-    return kanjiList;
-  }, [kanjiList, poolFilter, progress]);
+  const activePoolCount =
+    poolFilter === 'needs-study'
+      ? poolCounts.needsStudy
+      : poolFilter === 'study-list'
+        ? poolCounts.studyList
+        : poolCounts.all;
 
-  const startQuiz = useCallback(() => {
-    const generated = generateQuizQuestions(
-      activePool,
-      kanjiList,
-      mode,
-      questionCount
+  const { startRound } = session;
+
+  const startQuiz = useCallback(async () => {
+    const started = await startRound(() =>
+      generateDeckQuiz({ poolFilter, mode, questionCount })
     );
-    if (generated.length === 0) return;
+    if (!started) return;
 
-    setQuestions(generated);
-    setCursor(0);
-    setSelectedOptionId(null);
-    setStrokeOutcome(null);
-    setCorrectCount(0);
-    setMissedIds([]);
     setQueuedNotice(null);
     setPhase('active');
-  }, [activePool, kanjiList, mode, questionCount]);
-
-  const currentQuestion = questions[cursor] ?? null;
-  const isAnswered = selectedOptionId !== null;
-
-  const handleSelectOption = useCallback(
-    (optionId: string) => {
-      if (!currentQuestion || selectedOptionId !== null) return;
-      setSelectedOptionId(optionId);
-      if (optionId === currentQuestion.correctOptionId) {
-        playCorrectSound(soundEnabled);
-        setCorrectCount((c) => c + 1);
-      } else {
-        playIncorrectSound(soundEnabled);
-        setMissedIds((prev) =>
-          prev.includes(currentQuestion.kanjiId)
-            ? prev
-            : [...prev, currentQuestion.kanjiId]
-        );
-      }
-    },
-    [currentQuestion, selectedOptionId, soundEnabled]
-  );
-
-  const handleStrokeComplete = useCallback(
-    (result: StrokeRecallResult) => {
-      if (!currentQuestion || selectedOptionId !== null) return;
-      setStrokeOutcome(result);
-      if (!result.usedHint) {
-        setSelectedOptionId('stroke-clean');
-        setCorrectCount((c) => c + 1);
-      } else {
-        setSelectedOptionId('stroke-hint');
-        setMissedIds((prev) =>
-          prev.includes(currentQuestion.kanjiId)
-            ? prev
-            : [...prev, currentQuestion.kanjiId]
-        );
-      }
-    },
-    [currentQuestion, selectedOptionId]
-  );
-
-  const handleNext = useCallback(async () => {
-    if (!currentQuestion || selectedOptionId === null) return;
-
-    if (cursor + 1 >= questions.length) {
-      playQuizCompleteSound(soundEnabled);
-      await recordQuizCompletion(questions.length);
-      setPhase('summary');
-      return;
-    }
-
-    setCursor((c) => c + 1);
-    setSelectedOptionId(null);
-    setStrokeOutcome(null);
-  }, [
-    currentQuestion,
-    selectedOptionId,
-    cursor,
-    questions.length,
-    recordQuizCompletion,
-    soundEnabled,
-  ]);
-
-  useEffect(() => {
-    if (phase !== 'active' || !currentQuestion) return;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (selectedOptionId === null && currentQuestion.type !== 'stroke-recall') {
-        const idx = Number.parseInt(e.key, 10) - 1;
-        if (idx >= 0 && idx < currentQuestion.options.length) {
-          e.preventDefault();
-          handleSelectOption(currentQuestion.options[idx].id);
-        }
-      } else if (
-        selectedOptionId !== null &&
-        (e.key === 'Enter' || e.code === 'Space')
-      ) {
-        e.preventDefault();
-        void handleNext();
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, currentQuestion, selectedOptionId, handleSelectOption, handleNext]);
+  }, [generateDeckQuiz, mode, poolFilter, questionCount, startRound]);
 
   const missedEntries = useMemo(() => {
     const map = new Map<string, KanjiEntry>(kanjiList.map((k) => [k.id, k]));
-    return missedIds
+    return session.missedIds
       .map((id) => map.get(id))
       .filter((entry): entry is KanjiEntry => Boolean(entry));
-  }, [kanjiList, missedIds]);
+  }, [kanjiList, session.missedIds]);
 
   const missedNotInStudyListIds = useMemo(
     () =>
       missedEntries
-        .filter((k) => !getKanjiRecord(progress, k.id).inStudyList)
+        .filter((k) => !getProgressRecord(k.id).inStudyList)
         .map((k) => k.id),
-    [missedEntries, progress]
+    [missedEntries, getProgressRecord]
   );
 
   const handleQueueMissed = async () => {
@@ -375,7 +269,7 @@ export function QuizPage() {
                   </button>
                 ))}
               </div>
-              {activePool.length === 0 && (
+              {activePoolCount === 0 && (
                 <p className="text-xs text-[#C83E3B] dark:text-[#F06B68]">
                   No kanji in this pool yet — switch to All or queue kanji first.
                 </p>
@@ -407,8 +301,10 @@ export function QuizPage() {
           <div className="flex justify-end">
             <button
               type="button"
-              disabled={activePool.length === 0}
-              onClick={startQuiz}
+              disabled={activePoolCount === 0 || session.isStarting}
+              onClick={() => {
+                void startQuiz();
+              }}
               className="inline-flex items-center justify-center gap-2 h-11 px-7 rounded-lg bg-[#C83E3B] text-sm font-medium text-white hover:bg-[#AE322F] disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
             >
               <Play className="w-4 h-4" aria-hidden="true" />
@@ -418,39 +314,41 @@ export function QuizPage() {
         </div>
       )}
 
-      {phase === 'active' && currentQuestion && (
+      {phase === 'active' && session.currentQuestion && (
         <div className="space-y-4">
           <div className="flex items-center justify-between text-xs text-[#5E5A52] dark:text-[#A39E93]">
             <span className="font-mono tabular-nums">
-              Question {cursor + 1} of {questions.length} ·{' '}
+              Question {session.cursor + 1} of {session.questions.length} ·{' '}
               <span className="font-sans font-medium text-[#1C1B19] dark:text-[#F3EFE6]">
-                {currentQuestion.typeLabel}
+                {QUIZ_TYPE_LABELS[session.currentQuestion.type]}
               </span>
             </span>
             <span className="font-mono tabular-nums">
-              Score: {correctCount} / {cursor + (isAnswered ? 1 : 0)}
+              Score: {session.correctCount} / {session.answeredSoFar}
             </span>
           </div>
 
           <div className="h-1.5 w-full bg-[#E5E1D8] dark:bg-[#2C2A25] rounded-full overflow-hidden">
             <div
               className="h-full bg-[#C83E3B] transition-all duration-200"
-              style={{ width: `${((cursor + 1) / questions.length) * 100}%` }}
+              style={{
+                width: `${((session.cursor + 1) / session.questions.length) * 100}%`,
+              }}
             />
           </div>
 
           <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-8">
             <QuizQuestionCard
-              question={currentQuestion}
-              questionKey={currentQuestion.id}
-              selectedOptionId={selectedOptionId}
-              strokeOutcome={strokeOutcome}
-              isLastQuestion={cursor + 1 >= questions.length}
+              question={session.currentQuestion}
+              questionKey={`${session.roundKey}-${session.currentQuestion.id}`}
+              selectedOptionId={session.selectedOptionId}
+              strokeOutcome={session.strokeOutcome}
+              isLastQuestion={session.isLastQuestion}
               finishLabel="View Results"
-              onSelectOption={handleSelectOption}
-              onStrokeComplete={handleStrokeComplete}
+              onSelectOption={session.handleSelectOption}
+              onStrokeComplete={session.handleStrokeComplete}
               onNext={() => {
-                void handleNext();
+                void session.handleNext();
               }}
             />
           </div>
@@ -467,15 +365,12 @@ export function QuizPage() {
             <div className="space-y-1">
               <h2 className="font-display text-2xl font-bold">Quiz Complete</h2>
               <div className="font-mono text-4xl font-semibold tabular-nums">
-                {questions.length > 0
-                  ? Math.round((correctCount / questions.length) * 100)
-                  : 0}
-                %
+                {session.scorePercentage}%
               </div>
               <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
                 You answered{' '}
                 <span className="font-mono font-semibold tabular-nums">
-                  {correctCount} / {questions.length}
+                  {session.correctCount} / {session.questions.length}
                 </span>{' '}
                 questions cleanly.
               </p>
@@ -484,8 +379,11 @@ export function QuizPage() {
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={startQuiz}
-                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-[#C83E3B] text-sm font-medium text-white hover:bg-[#AE322F] transition-colors whitespace-nowrap shrink-0"
+                disabled={session.isStarting}
+                onClick={() => {
+                  void startQuiz();
+                }}
+                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-[#C83E3B] text-sm font-medium text-white hover:bg-[#AE322F] disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>Retake Quiz</span>
@@ -544,7 +442,7 @@ export function QuizPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {missedEntries.map((kanji) => {
-                  const rec = getKanjiRecord(progress, kanji.id);
+                  const rec = getProgressRecord(kanji.id);
                   return (
                     <Link
                       key={kanji.id}

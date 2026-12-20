@@ -11,6 +11,7 @@ import { QuizPage } from '@/presentation/pages/QuizPage';
 import { ReviewPage } from '@/presentation/pages/ReviewPage';
 import { ScannerPage } from '@/presentation/pages/ScannerPage';
 import { SettingsPage } from '@/presentation/pages/SettingsPage';
+import { CreditsPage } from '@/presentation/pages/CreditsPage';
 
 const queryClient = new QueryClient();
 
@@ -112,6 +113,14 @@ export function App() {
             element={
               <AppShell>
                 <SettingsPage />
+              </AppShell>
+            }
+          />
+          <Route
+            path="/credits"
+            element={
+              <AppShell>
+                <CreditsPage />
               </AppShell>
             }
           />

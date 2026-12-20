@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -9,27 +9,23 @@ import {
 } from 'lucide-react';
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { MasteryStatus } from '@/domain/entities/progress';
-import type { QuizQuestion } from '@/domain/entities/quiz';
-import { generateSingleKanjiPracticeQuestions } from '@/domain/services/quizEngine';
 import { GuidedStrokeDragPad } from '@/presentation/components/GuidedStrokeDragPad';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
-import type { StrokeRecallResult } from '@/presentation/components/StrokeRecallQuizPad';
-import {
-  playCorrectSound,
-  playIncorrectSound,
-  playQuizCompleteSound,
-} from '@/presentation/hooks/soundEffects';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import { useQuizSession } from '@/presentation/hooks/useQuizSession';
+import { QUIZ_TYPE_LABELS } from '@/presentation/utils/quizUi';
 
 interface KanjiPracticePanelProps {
   kanji: KanjiEntry;
   currentStatus: MasteryStatus;
   onSetStatus: (status: MasteryStatus) => Promise<void>;
-  onRecordPractice: () => Promise<void>;
+  onRecordPractice: (answeredCount: number) => Promise<void>;
   onNextKanji: () => void;
 }
 
 type PracticeStage = 'guided' | 'quiz' | 'summary';
+
+const PRACTICE_QUIZ_COUNT = 5;
 
 export function KanjiPracticePanel({
   kanji,
@@ -38,110 +34,43 @@ export function KanjiPracticePanel({
   onRecordPractice,
   onNextKanji,
 }: KanjiPracticePanelProps) {
-  const { kanjiList, settings, updateSettings } = useAppServices();
+  const { settings, updateSettings, generateKanjiPracticeQuiz } =
+    useAppServices();
   const soundEnabled = settings.soundEnabled ?? true;
 
-  const [roundKey, setRoundKey] = useState(0);
+  const [guidedRoundKey, setGuidedRoundKey] = useState(0);
   const [stage, setStage] = useState<PracticeStage>('guided');
   const [guidedDone, setGuidedDone] = useState(false);
 
-  const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
-    generateSingleKanjiPracticeQuestions(kanji, kanjiList)
-  );
-  const [qIndex, setQIndex] = useState(0);
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  const [strokeOutcome, setStrokeOutcome] = useState<StrokeRecallResult | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
-
-  const currentQuestion = questions[qIndex] ?? null;
-  const isAnswered = selectedOptionId !== null;
-  const totalSteps = 1 + questions.length;
-  const currentStepNumber =
-    stage === 'guided' ? 1 : stage === 'quiz' ? 2 + qIndex : totalSteps;
-
-  const handleSelectOption = useCallback(
-    (optionId: string) => {
-      if (!currentQuestion || selectedOptionId !== null) return;
-      setSelectedOptionId(optionId);
-      if (optionId === currentQuestion.correctOptionId) {
-        playCorrectSound(soundEnabled);
-        setCorrectCount((c) => c + 1);
-      } else {
-        playIncorrectSound(soundEnabled);
-      }
-    },
-    [currentQuestion, selectedOptionId, soundEnabled]
-  );
-
-  const handleStrokeComplete = useCallback(
-    (result: StrokeRecallResult) => {
-      if (!currentQuestion || selectedOptionId !== null) return;
-      setStrokeOutcome(result);
-      if (!result.usedHint) {
-        setSelectedOptionId('stroke-clean');
-        setCorrectCount((c) => c + 1);
-      } else {
-        setSelectedOptionId('stroke-hint');
-      }
-    },
-    [currentQuestion, selectedOptionId]
-  );
-
-  const handleNextQuestion = useCallback(async () => {
-    if (!currentQuestion || selectedOptionId === null) return;
-
-    if (qIndex + 1 >= questions.length) {
-      playQuizCompleteSound(soundEnabled);
-      await onRecordPractice();
-      setStage('summary');
-      return;
-    }
-
-    setQIndex((idx) => idx + 1);
-    setSelectedOptionId(null);
-    setStrokeOutcome(null);
-  }, [
-    currentQuestion,
-    selectedOptionId,
-    qIndex,
-    questions.length,
-    onRecordPractice,
+  const session = useQuizSession({
     soundEnabled,
-  ]);
+    keyboardActive: stage === 'quiz',
+    onComplete: async ({ questionCount }) => {
+      await onRecordPractice(questionCount);
+      setStage('summary');
+    },
+  });
 
-  useEffect(() => {
-    if (stage !== 'quiz' || !currentQuestion) return;
+  const { startRound, resetSession } = session;
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (selectedOptionId === null && currentQuestion.type !== 'stroke-recall') {
-        const idx = Number.parseInt(e.key, 10) - 1;
-        if (idx >= 0 && idx < currentQuestion.options.length) {
-          e.preventDefault();
-          handleSelectOption(currentQuestion.options[idx].id);
-        }
-      } else if (
-        selectedOptionId !== null &&
-        (e.key === 'Enter' || e.code === 'Space')
-      ) {
-        e.preventDefault();
-        void handleNextQuestion();
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stage, currentQuestion, selectedOptionId, handleSelectOption, handleNextQuestion]);
+  const startQuizRound = useCallback(async () => {
+    const started = await startRound(() => generateKanjiPracticeQuiz(kanji.id));
+    if (started) {
+      setStage('quiz');
+    }
+  }, [generateKanjiPracticeQuiz, kanji.id, startRound]);
 
   const handlePracticeAgain = () => {
-    setRoundKey((k) => k + 1);
-    setStage('guided');
+    setGuidedRoundKey((k) => k + 1);
     setGuidedDone(false);
-    setQuestions(generateSingleKanjiPracticeQuestions(kanji, kanjiList));
-    setQIndex(0);
-    setSelectedOptionId(null);
-    setStrokeOutcome(null);
-    setCorrectCount(0);
+    resetSession();
+    setStage('guided');
   };
+
+  const quizLength = session.questions.length || PRACTICE_QUIZ_COUNT;
+  const totalSteps = 1 + quizLength;
+  const currentStepNumber =
+    stage === 'guided' ? 1 : stage === 'quiz' ? 2 + session.cursor : totalSteps;
 
   return (
     <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-8 space-y-6">
@@ -152,21 +81,21 @@ export function KanjiPracticePanel({
               ? `Practice Complete (${totalSteps}/${totalSteps})`
               : stage === 'guided'
                 ? `Step 1 of ${totalSteps}`
-                : `Quiz ${qIndex + 1} of ${questions.length}`}{' '}
+                : `Quiz ${session.cursor + 1} of ${quizLength}`}{' '}
             ·{' '}
             <span className="font-sans font-medium text-[#1C1B19] dark:text-[#F3EFE6]">
               {stage === 'guided'
                 ? 'Guided Stroke Drag'
-                : stage === 'quiz' && currentQuestion
-                  ? currentQuestion.typeLabel
+                : stage === 'quiz' && session.currentQuestion
+                  ? QUIZ_TYPE_LABELS[session.currentQuestion.type]
                   : 'Summary'}
             </span>
           </span>
 
           <div className="flex items-center gap-3">
             <span className="font-mono tabular-nums">
-              Quiz Score: {correctCount} /{' '}
-              {stage === 'quiz' ? qIndex + (isAnswered ? 1 : 0) : questions.length}
+              Quiz Score: {session.correctCount} /{' '}
+              {stage === 'quiz' ? session.answeredSoFar : quizLength}
             </span>
             <button
               type="button"
@@ -174,11 +103,18 @@ export function KanjiPracticePanel({
                 void updateSettings({ soundEnabled: !soundEnabled });
               }}
               aria-pressed={soundEnabled}
-              aria-label={soundEnabled ? 'Mute quiz sound effects' : 'Unmute quiz sound effects'}
+              aria-label={
+                soundEnabled
+                  ? 'Mute quiz sound effects'
+                  : 'Unmute quiz sound effects'
+              }
               className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-xs font-medium hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] transition-colors"
             >
               {soundEnabled ? (
-                <Volume2 className="w-3.5 h-3.5 text-[#2E7D5B] dark:text-[#57B389]" aria-hidden="true" />
+                <Volume2
+                  className="w-3.5 h-3.5 text-[#2E7D5B] dark:text-[#57B389]"
+                  aria-hidden="true"
+                />
               ) : (
                 <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
               )}
@@ -203,7 +139,7 @@ export function KanjiPracticePanel({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 flex flex-col items-center">
             <GuidedStrokeDragPad
-              key={`${kanji.id}-guided-${roundKey}`}
+              key={`${kanji.id}-guided-${guidedRoundKey}`}
               character={kanji.character}
               onComplete={() => setGuidedDone(true)}
             />
@@ -212,8 +148,11 @@ export function KanjiPracticePanel({
           <div className="lg:col-span-7 space-y-5">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-                <Compass className="w-3.5 h-3.5 text-[#C83E3B]" aria-hidden="true" />
-                <span>Warm-up · Guided Trace ({kanji.jlptLevel})</span>
+                <Compass
+                  className="w-3.5 h-3.5 text-[#C83E3B]"
+                  aria-hidden="true"
+                />
+                <span>Warm-up · Guided Trace ({kanji.jlptLevel ?? 'Jōyō'})</span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold">
                 Drag Along {kanji.character} ({kanji.strokeCount} strokes)
@@ -226,8 +165,11 @@ export function KanjiPracticePanel({
             <div className="pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25] flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => setStage('quiz')}
-                className={`inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                disabled={session.isStarting}
+                onClick={() => {
+                  void startQuizRound();
+                }}
+                className={`inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 whitespace-nowrap shrink-0 ${
                   guidedDone
                     ? 'bg-[#C83E3B] text-white hover:bg-[#AE322F]'
                     : 'border border-[#D8D2C5] dark:border-[#2C2A25] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D]'
@@ -235,7 +177,7 @@ export function KanjiPracticePanel({
               >
                 <span>
                   {guidedDone
-                    ? `Start Quiz (${questions.length} Questions)`
+                    ? `Start Quiz (${PRACTICE_QUIZ_COUNT} Questions)`
                     : 'Skip to Quiz'}
                 </span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -245,18 +187,18 @@ export function KanjiPracticePanel({
         </div>
       )}
 
-      {stage === 'quiz' && currentQuestion && (
+      {stage === 'quiz' && session.currentQuestion && (
         <QuizQuestionCard
-          question={currentQuestion}
-          questionKey={`${roundKey}-${currentQuestion.id}`}
-          selectedOptionId={selectedOptionId}
-          strokeOutcome={strokeOutcome}
-          isLastQuestion={qIndex + 1 >= questions.length}
+          question={session.currentQuestion}
+          questionKey={`${session.roundKey}-${session.currentQuestion.id}`}
+          selectedOptionId={session.selectedOptionId}
+          strokeOutcome={session.strokeOutcome}
+          isLastQuestion={session.isLastQuestion}
           finishLabel="Finish Practice"
-          onSelectOption={handleSelectOption}
-          onStrokeComplete={handleStrokeComplete}
+          onSelectOption={session.handleSelectOption}
+          onStrokeComplete={session.handleStrokeComplete}
           onNext={() => {
-            void handleNextQuestion();
+            void session.handleNext();
           }}
         />
       )}
@@ -272,26 +214,23 @@ export function KanjiPracticePanel({
               {kanji.character} Practice Complete
             </h2>
             <div className="font-mono text-4xl font-semibold tabular-nums">
-              {questions.length > 0
-                ? Math.round((correctCount / questions.length) * 100)
-                : 0}
-              %
+              {session.scorePercentage}%
             </div>
             <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
               Quiz:{' '}
               <span className="font-mono font-semibold tabular-nums">
-                {correctCount} / {questions.length}
+                {session.correctCount} / {session.questions.length}
               </span>{' '}
               · Guided Trace:{' '}
               <span className="font-medium text-[#1C1B19] dark:text-[#F3EFE6]">
                 {guidedDone ? 'Done' : 'Skipped'}
               </span>
-              {strokeOutcome && (
+              {session.strokeOutcome && (
                 <>
                   {' '}
                   · Stroke Recall:{' '}
                   <span className="font-medium text-[#1C1B19] dark:text-[#F3EFE6]">
-                    {strokeOutcome.usedHint ? 'With hint' : 'Clean'}
+                    {session.strokeOutcome.usedHint ? 'With hint' : 'Clean'}
                   </span>
                 </>
               )}
@@ -338,10 +277,22 @@ export function KanjiPracticePanel({
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={handlePracticeAgain}
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-sm font-medium hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] transition-colors"
+              disabled={session.isStarting}
+              onClick={() => {
+                void startQuizRound();
+              }}
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#1C1B19] dark:bg-[#F3EFE6] text-white dark:text-[#1C1B19] text-sm font-medium hover:opacity-90 disabled:opacity-40 transition-opacity whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              <span>Retake Quiz</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePracticeAgain}
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-sm font-medium hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] transition-colors whitespace-nowrap shrink-0"
+            >
+              <Compass className="w-4 h-4" aria-hidden="true" />
               <span>Practice Again</span>
             </button>
 

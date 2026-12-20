@@ -15,24 +15,25 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type {
+  LibraryLevelFilter,
+  LibrarySortOption,
+  LibraryStatusFilter,
+} from '@/domain/entities/kanji';
 import type {
   MasteryStatus,
   ProgressSnapshotEntry,
 } from '@/domain/entities/progress';
-import { getKanjiRecord } from '@/domain/services/kanjiEngine';
-import {
-  filterAndSortKanji,
-  getAvailableLevelOptions,
-  getDefaultLevelFilter,
-  type LibraryLevelFilter,
-  type LibrarySortOption,
-  type LibraryStatusFilter,
-} from '@/domain/services/libraryFilterSort';
 import {
   LibraryFilterSheet,
   type FilterSheetTab,
 } from '@/presentation/components/LibraryFilterSheet';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import {
+  formatLevelFilterOptionLabel,
+  getLevelFilterBaseLabel,
+} from '@/presentation/utils/goalUi';
 
 const BATCH_SIZE = 60;
 const LONG_PRESS_MS = 450;
@@ -65,11 +66,12 @@ interface UndoToastState {
 
 export function KanjiListPage() {
   const {
-    kanjiList,
-    progress,
-    settings,
+    hydrated,
     libraryView,
     setLibraryView,
+    dataVersion,
+    getProgressRecord,
+    getKanjiWithFilters,
     bulkSetStatus,
     restoreProgressSnapshot,
   } = useAppServices();
@@ -85,16 +87,7 @@ export function KanjiListPage() {
   const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
   const initialScrollYRef = useRef<number>(libraryView.scrollY);
-
-  const levelOptions = useMemo(
-    () => getAvailableLevelOptions(kanjiList, settings.goalType),
-    [kanjiList, settings.goalType]
-  );
-
-  const defaultLevel = useMemo(
-    () => getDefaultLevelFilter(settings.goalType, levelOptions),
-    [settings.goalType, levelOptions]
-  );
+  const scrollRestoredRef = useRef<boolean>(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const filterParam = searchParams.get('filter');
@@ -113,38 +106,62 @@ export function KanjiListPage() {
     }
   }, [filterParam, setLibraryView, setSearchParams]);
 
+  const requestedLevel =
+    filterParam === 'study-list'
+      ? 'all'
+      : libraryView.levelInitialized
+        ? libraryView.level
+        : undefined;
+
+  const kanjiQuery = useQuery({
+    queryKey: [
+      'kanji-library',
+      dataVersion,
+      libraryView.query,
+      requestedLevel ?? 'goal-default',
+      libraryView.status,
+      libraryView.sortBy,
+      libraryView.studyListOnly,
+    ],
+    queryFn: () =>
+      getKanjiWithFilters({
+        query: libraryView.query,
+        level: requestedLevel,
+        status: libraryView.status,
+        sortBy: libraryView.sortBy,
+        studyListOnly: libraryView.studyListOnly,
+      }),
+    enabled: hydrated && filterParam !== 'study-list',
+    placeholderData: keepPreviousData,
+  });
+
   useEffect(() => {
-    if (!libraryView.levelInitialized && filterParam !== 'study-list') {
+    if (
+      kanjiQuery.data &&
+      !libraryView.levelInitialized &&
+      filterParam !== 'study-list'
+    ) {
       setLibraryView({
-        level: defaultLevel,
+        level: kanjiQuery.data.defaultLevel,
         levelInitialized: true,
       });
     }
-  }, [libraryView.levelInitialized, defaultLevel, filterParam, setLibraryView]);
+  }, [kanjiQuery.data, libraryView.levelInitialized, filterParam, setLibraryView]);
 
+  const levelOptions = useMemo(
+    () => kanjiQuery.data?.levelOptions ?? [],
+    [kanjiQuery.data]
+  );
+  const defaultLevel = kanjiQuery.data?.defaultLevel ?? 'all';
   const activeLevel = libraryView.levelInitialized
     ? libraryView.level
     : defaultLevel;
 
   const filteredKanji = useMemo(
-    () =>
-      filterAndSortKanji(kanjiList, progress, {
-        query: libraryView.query,
-        level: activeLevel,
-        status: libraryView.status,
-        sortBy: libraryView.sortBy,
-        studyListOnly: libraryView.studyListOnly,
-      }),
-    [
-      kanjiList,
-      progress,
-      libraryView.query,
-      activeLevel,
-      libraryView.status,
-      libraryView.sortBy,
-      libraryView.studyListOnly,
-    ]
+    () => kanjiQuery.data?.items ?? [],
+    [kanjiQuery.data]
   );
+  const totalCount = kanjiQuery.data?.totalCount ?? 0;
 
   const visibleKanji = useMemo(
     () => filteredKanji.slice(0, libraryView.renderedCount),
@@ -152,12 +169,15 @@ export function KanjiListPage() {
   );
 
   const hasMore = visibleKanji.length < filteredKanji.length;
+  const isInitialLoading = !kanjiQuery.data;
 
   useLayoutEffect(() => {
+    if (scrollRestoredRef.current || !kanjiQuery.data) return;
+    scrollRestoredRef.current = true;
     if (initialScrollYRef.current > 0) {
       window.scrollTo({ top: initialScrollYRef.current, behavior: 'auto' });
     }
-  }, []);
+  }, [kanjiQuery.data]);
 
   useEffect(() => {
     let rafId = 0;
@@ -314,7 +334,9 @@ export function KanjiListPage() {
   if (activeLevel !== 'all' && !libraryView.query.trim()) {
     activeMobileChips.push({
       key: 'level',
-      label: activeLevelOption?.baseLabel ?? activeLevel,
+      label: activeLevelOption
+        ? getLevelFilterBaseLabel(activeLevelOption.value)
+        : activeLevel,
       onRemove: () => updateFilterState({ level: 'all' }),
     });
   }
@@ -342,10 +364,9 @@ export function KanjiListPage() {
               漢字一覧
             </h1>
             <span className="font-mono text-xs tabular-nums text-[#5E5A52] dark:text-[#A39E93] whitespace-nowrap">
-              {filteredKanji.length}
-              {filteredKanji.length !== kanjiList.length
-                ? ` / ${kanjiList.length}`
-                : ''}
+              {isInitialLoading
+                ? '...'
+                : `${filteredKanji.length}${filteredKanji.length !== totalCount ? ` / ${totalCount}` : ''}`}
             </span>
           </div>
 
@@ -454,7 +475,7 @@ export function KanjiListPage() {
           >
             {levelOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {formatLevelFilterOptionLabel(opt)}
               </option>
             ))}
           </select>
@@ -572,7 +593,13 @@ export function KanjiListPage() {
         </div>
       </div>
 
-      {filteredKanji.length === 0 ? (
+      {isInitialLoading ? (
+        <div className="border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl bg-white dark:bg-[#1D1B18] p-10 text-center">
+          <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
+            Loading kanji library...
+          </p>
+        </div>
+      ) : filteredKanji.length === 0 ? (
         <div className="border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl bg-white dark:bg-[#1D1B18] p-10 text-center space-y-4">
           <p className="text-sm font-medium">
             No kanji match your search or filters.
@@ -589,7 +616,7 @@ export function KanjiListPage() {
         <>
           <div className="grid grid-cols-5 md:grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2 sm:gap-3">
             {visibleKanji.map((kanji) => {
-              const rec = getKanjiRecord(progress, kanji.id);
+              const rec = getProgressRecord(kanji.id);
               const statusLabel = STATUS_LABELS[rec.status];
               const isSelected = selectedIds.has(kanji.id);
 

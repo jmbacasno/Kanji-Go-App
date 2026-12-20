@@ -2,7 +2,7 @@ import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type { GoalType, KanjiEntry, StudyGoalId } from '@/domain/entities/kanji';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
 import {
-  STUDY_GOAL_DEFINITIONS,
+  STUDY_GOAL_IDS,
   getCumulativeKanjiForGoal,
 } from '@/domain/services/studyGoals';
 
@@ -32,21 +32,20 @@ export type FinishEstimateResult =
       activeDays: number;
       remaining: 0;
       daysLeft: 0;
-      finishDateLabel: string;
     }
   | {
       status: 'insufficient-data';
       activeDays: number;
       remaining: number;
       daysLeft: null;
-      message: string;
+      minActiveDays: number;
     }
   | {
       status: 'estimated';
       activeDays: number;
       remaining: number;
       daysLeft: number;
-      finishDateLabel: string;
+      targetDateKey: string;
     };
 
 export const MIN_DAYS_FOR_ESTIMATE = 7;
@@ -119,13 +118,6 @@ export function computeStreakStats(
     studiedToday,
     activeDaysCount,
   };
-}
-
-export function getTimeGreeting(date: Date = new Date()): string {
-  const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
 }
 
 function compareLearningOrder(a: KanjiEntry, b: KanjiEntry): number {
@@ -211,14 +203,14 @@ export function getNextGoalSuggestion(
     candidate = NEXT_GOAL_MAP[candidate];
   }
 
-  for (const def of STUDY_GOAL_DEFINITIONS) {
-    if (def.id === currentGoalType) continue;
-    const deck = getCumulativeKanjiForGoal(def.id, allKanji);
+  for (const id of STUDY_GOAL_IDS) {
+    if (id === currentGoalType) continue;
+    const deck = getCumulativeKanjiForGoal(id, allKanji);
     if (
       deck.length > 0 &&
       deck.some((k) => (progress[k.id]?.status ?? 'new') !== 'mastered')
     ) {
-      return def.id;
+      return id;
     }
   }
 
@@ -274,7 +266,6 @@ export function computeFinishEstimate(params: {
       activeDays,
       remaining: 0,
       daysLeft: 0,
-      finishDateLabel: 'Completed',
     };
   }
 
@@ -284,7 +275,7 @@ export function computeFinishEstimate(params: {
       activeDays,
       remaining: remainingKanji,
       daysLeft: null,
-      message: 'Keep studying to see an estimate',
+      minActiveDays: MIN_DAYS_FOR_ESTIMATE,
     };
   }
 
@@ -302,18 +293,12 @@ export function computeFinishEstimate(params: {
     now.getDate() + daysLeft
   );
 
-  const finishDateLabel = targetDate.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-
   return {
     status: 'estimated',
     activeDays,
     remaining: remainingKanji,
     daysLeft,
-    finishDateLabel,
+    targetDateKey: formatDateKeyLocal(targetDate),
   };
 }
 

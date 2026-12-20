@@ -5,7 +5,8 @@ import type {
   LibraryLevelOption,
   LibrarySortOption,
   LibraryStatusFilter,
-} from '@/domain/services/libraryFilterSort';
+} from '@/domain/entities/kanji';
+import { formatLevelFilterOptionLabel } from '@/presentation/utils/goalUi';
 
 export type FilterSheetTab = 'filter' | 'sort';
 
@@ -197,7 +198,9 @@ export function LibraryFilterSheet({
                             : 'border-[#DDD6C6] dark:border-[#2C2A25] bg-white dark:bg-[#22201D] text-[#1C1B19] dark:text-[#F3EFE6]'
                         }`}
                       >
-                        <span className="truncate">{opt.label}</span>
+                        <span className="truncate">
+                          {formatLevelFilterOptionLabel(opt)}
+                        </span>
                         <span className="flex items-center gap-2 shrink-0">
                           <span className="font-mono tabular-nums text-[11px] opacity-75">
                             {opt.count}

@@ -6,7 +6,7 @@ import {
   polylineLength,
   resamplePolyline,
   type StrokePoint,
-} from '@/domain/services/geometry';
+} from '@/presentation/utils/geometry';
 
 /** A KanjiVG stroke prepared once, reused for every attempt. */
 export interface SampledStroke {

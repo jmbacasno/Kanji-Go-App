@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   BookmarkPlus,
   CheckCircle2,
@@ -7,7 +8,6 @@ import {
   ScanText,
   X,
 } from 'lucide-react';
-import { extractUniqueKanjiChars, getKanjiRecord } from '@/domain/services/kanjiEngine';
 import { KanjiStrokePlayer } from '@/presentation/components/KanjiStrokePlayer';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
@@ -24,45 +24,30 @@ const SAMPLE_PASSAGES = [
 ];
 
 export function ScannerPage() {
-  const { kanjiList, kanjiByCharacter, progress, addManyToStudyList } =
+  const { hydrated, dataVersion, analyzeScannedText, addManyToStudyList } =
     useAppServices();
 
   const [inputText, setInputText] = useState<string>(SAMPLE_PASSAGES[0].text);
   const [addedNotice, setAddedNotice] = useState<number | null>(null);
   const [previewChar, setPreviewChar] = useState<string | null>(null);
 
-  const analysis = useMemo(() => {
-    const uniqueChars = extractUniqueKanjiChars(inputText);
-    const inLibrary = uniqueChars
-      .map((ch) => kanjiByCharacter[ch])
-      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
-    const outsideLibrary = uniqueChars.filter((ch) => !kanjiByCharacter[ch]);
+  const scanQuery = useQuery({
+    queryKey: ['scanner-analysis', dataVersion, inputText],
+    queryFn: () => analyzeScannedText(inputText),
+    enabled: hydrated,
+    placeholderData: keepPreviousData,
+  });
 
-    const masteredEntries = inLibrary.filter(
-      (entry) => getKanjiRecord(progress, entry.id).status === 'mastered'
-    );
-    const unknownEntries = inLibrary.filter(
-      (entry) => getKanjiRecord(progress, entry.id).status !== 'mastered'
-    );
-    const notInStudyListIds = unknownEntries
-      .filter((entry) => !getKanjiRecord(progress, entry.id).inStudyList)
-      .map((entry) => entry.id);
-
-    const knownPct =
-      uniqueChars.length > 0
-        ? Math.round((masteredEntries.length / uniqueChars.length) * 100)
-        : 0;
-
-    return {
-      uniqueChars,
-      inLibrary,
-      outsideLibrary,
-      masteredEntries,
-      unknownEntries,
-      notInStudyListIds,
-      knownPct,
-    };
-  }, [inputText, kanjiByCharacter, progress]);
+  const analysis = scanQuery.data ?? {
+    uniqueChars: [],
+    inLibraryCount: 0,
+    outsideLibrary: [],
+    masteredEntries: [],
+    unknownItems: [],
+    notInStudyListIds: [],
+    knownPct: 0,
+    deckSize: 0,
+  };
 
   const handleAddUnknown = async () => {
     if (analysis.notInStudyListIds.length === 0) return;
@@ -160,7 +145,7 @@ export function ScannerPage() {
             In Your Deck
           </div>
           <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#2B4C7E] dark:text-[#6D94CE]">
-            {analysis.inLibrary.length}
+            {analysis.inLibraryCount}
           </div>
         </div>
         <div className="p-4 sm:p-5">
@@ -168,7 +153,7 @@ export function ScannerPage() {
             Needs Study
           </div>
           <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#C83E3B] dark:text-[#F06B68]">
-            {analysis.unknownEntries.length}
+            {analysis.unknownItems.length}
           </div>
         </div>
       </section>
@@ -189,7 +174,7 @@ export function ScannerPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-xl font-bold">
-                  Unmastered Kanji in Text ({analysis.unknownEntries.length})
+                  Unmastered Kanji in Text ({analysis.unknownItems.length})
                 </h2>
                 <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
                   Add unfamiliar kanji from this passage directly to your study list.
@@ -220,39 +205,36 @@ export function ScannerPage() {
               </div>
             )}
 
-            {analysis.unknownEntries.length === 0 ? (
+            {analysis.unknownItems.length === 0 ? (
               <p className="text-xs text-[#2E7D5B] dark:text-[#57B389]">
                 You have already mastered every library kanji found in this passage.
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {analysis.unknownEntries.map((kanji) => {
-                  const rec = getKanjiRecord(progress, kanji.id);
-                  return (
-                    <Link
-                      key={kanji.id}
-                      to={`/kanji/${kanji.id}`}
-                      className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] hover:border-[#2B4C7E] transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="font-display text-3xl font-bold shrink-0">
-                          {kanji.character}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium truncate">
-                            {kanji.meanings.join(' / ')}
-                          </div>
-                          <div className="text-xs text-[#5E5A52] dark:text-[#A39E93] truncate">
-                            {[kanji.kunyomi[0], kanji.onyomi[0]]
-                              .filter(Boolean)
-                              .join(' · ') || '—'}
-                          </div>
+                {analysis.unknownItems.map(({ kanji, status }) => (
+                  <Link
+                    key={kanji.id}
+                    to={`/kanji/${kanji.id}`}
+                    className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] hover:border-[#2B4C7E] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="font-display text-3xl font-bold shrink-0">
+                        {kanji.character}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">
+                          {kanji.meanings.join(' / ')}
+                        </div>
+                        <div className="text-xs text-[#5E5A52] dark:text-[#A39E93] truncate">
+                          {[kanji.kunyomi[0], kanji.onyomi[0]]
+                            .filter(Boolean)
+                            .join(' · ') || '—'}
                         </div>
                       </div>
-                      <StatusIndicator status={rec.status} />
-                    </Link>
-                  );
-                })}
+                    </div>
+                    <StatusIndicator status={status} />
+                  </Link>
+                ))}
               </div>
             )}
           </section>
@@ -297,7 +279,7 @@ export function ScannerPage() {
               </div>
               {analysis.outsideLibrary.length === 0 ? (
                 <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                  Every kanji in this passage belongs to your {kanjiList.length}-kanji Joyo deck.
+                  Every kanji in this passage belongs to your {analysis.deckSize}-kanji Joyo deck.
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-2">

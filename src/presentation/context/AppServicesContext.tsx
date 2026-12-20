@@ -7,25 +7,50 @@ import {
   type ReactNode,
 } from 'react';
 import type { BackupUseCases } from '@/application/usecases/BackupUseCases';
-import type { CompleteOnboardingUseCase } from '@/application/usecases/CompleteOnboardingUseCase';
+import type {
+  CompleteOnboardingUseCase,
+  OnboardingGoalCatalog,
+} from '@/application/usecases/CompleteOnboardingUseCase';
+import type { KanjiUseCases } from '@/application/usecases/KanjiUseCases';
 import type { MarkKanjiProgressUseCase } from '@/application/usecases/MarkKanjiProgressUseCase';
-import type { RecordQuizActivityUseCase } from '@/application/usecases/RecordQuizActivityUseCase';
+import type { QuizUseCases } from '@/application/usecases/QuizUseCases';
+import type {
+  ScannerAnalysisResult,
+  ScannerUseCases,
+} from '@/application/usecases/ScannerUseCases';
+import type {
+  HomeOverviewResult,
+  StudyDashboardUseCases,
+  StudyStatsResult,
+} from '@/application/usecases/StudyDashboardUseCases';
 import type {
   ReviewAnswerSnapshot,
-  SubmitReviewUseCase,
-} from '@/application/usecases/SubmitReviewUseCase';
+  ReviewUseCases,
+} from '@/application/usecases/ReviewUseCases';
 import type { ActivityLogRecord } from '@/domain/entities/activity';
-import type { GoalType, KanjiEntry } from '@/domain/entities/kanji';
+import type {
+  FilteredKanjiResult,
+  GoalType,
+  KanjiEntry,
+  KanjiFilterQuery,
+  LibraryLevelFilter,
+  LibrarySortOption,
+  LibraryStatusFilter,
+} from '@/domain/entities/kanji';
 import type {
   KanjiProgressRecord,
   MasteryStatus,
   ProgressSnapshotEntry,
   ReviewRating,
 } from '@/domain/entities/progress';
-import {
-  DEFAULT_USER_SETTINGS,
-  type ThemePreference,
-  type UserSettingsRecord,
+import type {
+  QuizMode,
+  QuizPoolFilter,
+  QuizQuestion,
+} from '@/domain/entities/quiz';
+import type {
+  ThemePreference,
+  UserSettingsRecord,
 } from '@/domain/entities/settings';
 import type { KanjiStrokeData } from '@/domain/entities/stroke';
 import type { ActivityRepository } from '@/domain/repositories/ActivityRepository';
@@ -34,21 +59,26 @@ import type { ProgressRepository } from '@/domain/repositories/ProgressRepositor
 import type { SettingsRepository } from '@/domain/repositories/SettingsRepository';
 import type { StrokeRepository } from '@/domain/repositories/StrokeRepository';
 import type {
-  LibraryLevelFilter,
-  LibrarySortOption,
-  LibraryStatusFilter,
-} from '@/domain/services/libraryFilterSort';
+  ReviewDayState,
+  ReviewQueueItem,
+} from '@/domain/services/reviewScheduler';
 
 export interface KanjiGoServices {
+  initialize: () => Promise<void>;
+  defaultSettings: UserSettingsRecord;
+  createDefaultProgressRecord: (kanjiId: string) => KanjiProgressRecord;
   kanjiRepository: KanjiRepository;
   progressRepository: ProgressRepository;
   activityRepository: ActivityRepository;
   settingsRepository: SettingsRepository;
   strokeRepository: StrokeRepository;
   markKanjiProgress: MarkKanjiProgressUseCase;
-  submitReview: SubmitReviewUseCase;
+  reviewUseCases: ReviewUseCases;
   completeOnboarding: CompleteOnboardingUseCase;
-  recordQuizActivity: RecordQuizActivityUseCase;
+  kanjiUseCases: KanjiUseCases;
+  studyDashboardUseCases: StudyDashboardUseCases;
+  scannerUseCases: ScannerUseCases;
+  quizUseCases: QuizUseCases;
   backupUseCases: BackupUseCases;
 }
 
@@ -77,12 +107,21 @@ const DEFAULT_LIBRARY_VIEW: LibraryViewState = {
 export interface AppServicesContextValue {
   hydrated: boolean;
   kanjiList: KanjiEntry[];
-  kanjiByCharacter: Record<string, KanjiEntry>;
   settings: UserSettingsRecord;
   progress: Record<string, KanjiProgressRecord>;
   activityLogs: Record<string, ActivityLogRecord>;
   libraryView: LibraryViewState;
   setLibraryView: (partial: Partial<LibraryViewState>) => void;
+  dataVersion: number;
+  getProgressRecord: (kanjiId: string) => KanjiProgressRecord;
+  getKanjiWithFilters: (filters: KanjiFilterQuery) => Promise<FilteredKanjiResult>;
+  getHomeOverview: (now?: Date) => Promise<HomeOverviewResult>;
+  getStudyStats: (
+    now: Date,
+    remainingInGoal: number
+  ) => Promise<StudyStatsResult>;
+  getOnboardingGoalCatalog: () => Promise<OnboardingGoalCatalog>;
+  analyzeScannedText: (inputText: string) => Promise<ScannerAnalysisResult>;
   getStrokes: (kanji: string) => Promise<KanjiStrokeData | null>;
   completeOnboarding: (
     goalType: GoalType,
@@ -95,6 +134,16 @@ export interface AppServicesContextValue {
     status: MasteryStatus
   ) => Promise<ProgressSnapshotEntry[]>;
   restoreProgressSnapshot: (snapshot: ProgressSnapshotEntry[]) => Promise<void>;
+  getReviewDayState: (now?: Date) => Promise<ReviewDayState>;
+  previewReviewRatings: (
+    record: KanjiProgressRecord,
+    now?: Date
+  ) => Record<ReviewRating, number>;
+  advanceReviewQueue: (
+    queue: readonly ReviewQueueItem[],
+    cursor: number,
+    rating: ReviewRating
+  ) => { nextQueue: ReviewQueueItem[]; nextCursor: number };
   submitReviewOutcome: (
     kanjiId: string,
     rating: ReviewRating,
@@ -102,8 +151,13 @@ export interface AppServicesContextValue {
   ) => Promise<ReviewAnswerSnapshot>;
   restoreReviewAnswer: (snapshot: ReviewAnswerSnapshot) => Promise<void>;
   increaseTodayReviewLimit: (amount: number) => Promise<void>;
+  generateDeckQuiz: (params: {
+    poolFilter: QuizPoolFilter;
+    mode: QuizMode;
+    questionCount: number;
+  }) => Promise<QuizQuestion[]>;
+  generateKanjiPracticeQuiz: (kanjiId: string) => Promise<QuizQuestion[]>;
   recordQuizCompletion: (answeredCount: number) => Promise<void>;
-  recordKanjiPractice: () => Promise<void>;
   addManyToStudyList: (kanjiIds: string[]) => Promise<void>;
   toggleStudyList: (kanjiId: string) => Promise<void>;
   updateSettings: (
@@ -134,7 +188,7 @@ export function AppServicesProvider({
   const [hydrated, setHydrated] = useState(false);
   const [kanjiList, setKanjiList] = useState<KanjiEntry[]>([]);
   const [settings, setSettings] = useState<UserSettingsRecord>(
-    DEFAULT_USER_SETTINGS
+    services.defaultSettings
   );
   const [progress, setProgress] = useState<Record<string, KanjiProgressRecord>>(
     {}
@@ -144,11 +198,13 @@ export function AppServicesProvider({
   >({});
   const [libraryView, setLibraryViewState] =
     useState<LibraryViewState>(DEFAULT_LIBRARY_VIEW);
+  const [dataVersion, setDataVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
     void (async () => {
       try {
+        await services.initialize();
         const [loadedKanji, loadedProgress, loadedLogs, loadedSettings] =
           await Promise.all([
             services.kanjiRepository.getAll(),
@@ -170,14 +226,42 @@ export function AppServicesProvider({
     };
   }, [services]);
 
-  const kanjiByCharacter = useMemo(
-    () => Object.fromEntries(kanjiList.map((entry) => [entry.character, entry])),
-    [kanjiList]
-  );
-
   const setLibraryView = useCallback((partial: Partial<LibraryViewState>) => {
     setLibraryViewState((curr) => ({ ...curr, ...partial }));
   }, []);
+
+  const getProgressRecord = useCallback(
+    (kanjiId: string): KanjiProgressRecord =>
+      progress[kanjiId] ?? services.createDefaultProgressRecord(kanjiId),
+    [progress, services]
+  );
+
+  const getKanjiWithFilters = useCallback(
+    (filters: KanjiFilterQuery) => services.kanjiUseCases.getWithFilters(filters),
+    [services]
+  );
+
+  const getHomeOverview = useCallback(
+    (now: Date = new Date()) =>
+      services.studyDashboardUseCases.getHomeOverview(now),
+    [services]
+  );
+
+  const getStudyStats = useCallback(
+    (now: Date, remainingInGoal: number) =>
+      services.studyDashboardUseCases.getStudyStats(now, remainingInGoal),
+    [services]
+  );
+
+  const getOnboardingGoalCatalog = useCallback(
+    () => services.completeOnboarding.getGoalCatalog(),
+    [services]
+  );
+
+  const analyzeScannedText = useCallback(
+    (inputText: string) => services.scannerUseCases.analyzeText(inputText),
+    [services]
+  );
 
   const getStrokes = useCallback(
     (kanji: string) => services.strokeRepository.getStrokes(kanji),
@@ -201,6 +285,7 @@ export function AppServicesProvider({
         return next;
       });
       setLibraryViewState((curr) => ({ ...curr, levelInitialized: false }));
+      setDataVersion((v) => v + 1);
     },
     [services]
   );
@@ -219,6 +304,7 @@ export function AppServicesProvider({
       if (result.updatedSettings) {
         setSettings(result.updatedSettings);
       }
+      setDataVersion((v) => v + 1);
     },
     [services]
   );
@@ -235,6 +321,7 @@ export function AppServicesProvider({
           }
           return next;
         });
+        setDataVersion((v) => v + 1);
       }
       return snapshot;
     },
@@ -255,7 +342,28 @@ export function AppServicesProvider({
         }
         return next;
       });
+      setDataVersion((v) => v + 1);
     },
+    [services]
+  );
+
+  const getReviewDayState = useCallback(
+    (now: Date = new Date()) => services.reviewUseCases.getReviewDayState(now),
+    [services]
+  );
+
+  const previewReviewRatings = useCallback(
+    (record: KanjiProgressRecord, now: Date = new Date()) =>
+      services.reviewUseCases.previewRatings(record, now),
+    [services]
+  );
+
+  const advanceReviewQueue = useCallback(
+    (
+      queue: readonly ReviewQueueItem[],
+      cursor: number,
+      rating: ReviewRating
+    ) => services.reviewUseCases.advanceQueue(queue, cursor, rating),
     [services]
   );
 
@@ -265,7 +373,7 @@ export function AppServicesProvider({
       rating: ReviewRating,
       isRetry: boolean = false
     ) => {
-      const result = await services.submitReview.execute(
+      const result = await services.reviewUseCases.submitAnswer(
         kanjiId,
         rating,
         isRetry
@@ -281,6 +389,7 @@ export function AppServicesProvider({
       if (result.updatedSettings) {
         setSettings(result.updatedSettings);
       }
+      setDataVersion((v) => v + 1);
       return result.snapshot;
     },
     [services]
@@ -288,7 +397,7 @@ export function AppServicesProvider({
 
   const restoreReviewAnswer = useCallback(
     async (snapshot: ReviewAnswerSnapshot) => {
-      await services.submitReview.restoreAnswer(snapshot);
+      await services.reviewUseCases.restoreAnswer(snapshot);
       if (snapshot.wasRetry) return;
       setSettings(snapshot.previousSettings);
       setProgress((curr) => {
@@ -309,6 +418,7 @@ export function AppServicesProvider({
         }
         return next;
       });
+      setDataVersion((v) => v + 1);
     },
     [services]
   );
@@ -316,15 +426,32 @@ export function AppServicesProvider({
   const increaseTodayReviewLimit = useCallback(
     async (amount: number) => {
       const updatedSettings =
-        await services.submitReview.increaseDailyLimit(amount);
+        await services.reviewUseCases.increaseDailyLimit(amount);
       setSettings(updatedSettings);
+      setDataVersion((v) => v + 1);
     },
+    [services]
+  );
+
+  const generateDeckQuiz = useCallback(
+    (params: {
+      poolFilter: QuizPoolFilter;
+      mode: QuizMode;
+      questionCount: number;
+    }) => services.quizUseCases.generateDeckQuiz(params),
+    [services]
+  );
+
+  const generateKanjiPracticeQuiz = useCallback(
+    (kanjiId: string) =>
+      services.quizUseCases.generateKanjiPracticeQuiz(kanjiId),
     [services]
   );
 
   const recordQuizCompletion = useCallback(
     async (answeredCount: number) => {
-      const result = await services.recordQuizActivity.execute(answeredCount);
+      const result =
+        await services.quizUseCases.recordCompletion(answeredCount);
       if (result.updatedActivityLog) {
         const log = result.updatedActivityLog;
         setActivityLogs((curr) => ({ ...curr, [log.dateKey]: log }));
@@ -332,13 +459,10 @@ export function AppServicesProvider({
       if (result.updatedSettings) {
         setSettings(result.updatedSettings);
       }
+      setDataVersion((v) => v + 1);
     },
     [services]
   );
-
-  const recordKanjiPractice = useCallback(async () => {
-    await recordQuizCompletion(1);
-  }, [recordQuizCompletion]);
 
   const addManyToStudyList = useCallback(
     async (kanjiIds: string[]) => {
@@ -352,6 +476,7 @@ export function AppServicesProvider({
           }
           return next;
         });
+        setDataVersion((v) => v + 1);
       }
     },
     [services]
@@ -361,6 +486,7 @@ export function AppServicesProvider({
     async (kanjiId: string) => {
       const updated = await services.markKanjiProgress.toggleStudyList(kanjiId);
       setProgress((curr) => ({ ...curr, [kanjiId]: updated }));
+      setDataVersion((v) => v + 1);
     },
     [services]
   );
@@ -382,6 +508,9 @@ export function AppServicesProvider({
       if (partial.goalType !== undefined) {
         setLibraryViewState((curr) => ({ ...curr, levelInitialized: false }));
       }
+      if (partial.goalType !== undefined || partial.dailyTarget !== undefined) {
+        setDataVersion((v) => v + 1);
+      }
     },
     [services]
   );
@@ -401,6 +530,7 @@ export function AppServicesProvider({
       };
       await services.settingsRepository.save(nextSettings);
       setSettings(nextSettings);
+      setDataVersion((v) => v + 1);
     },
     [services]
   );
@@ -408,6 +538,7 @@ export function AppServicesProvider({
   const markBackupExported = useCallback(async () => {
     const updated = await services.backupUseCases.markExported();
     setSettings(updated);
+    setDataVersion((v) => v + 1);
   }, [services]);
 
   const exportBackupJson = useCallback(
@@ -429,6 +560,7 @@ export function AppServicesProvider({
       setSettings(result.settings);
       setProgress(result.progress);
       setActivityLogs(result.activityLogs);
+      setDataVersion((v) => v + 1);
       return { ok: true };
     },
     [services]
@@ -440,28 +572,39 @@ export function AppServicesProvider({
     setProgress({});
     setActivityLogs({});
     setLibraryViewState(DEFAULT_LIBRARY_VIEW);
+    setDataVersion((v) => v + 1);
   }, [services]);
 
   const value = useMemo<AppServicesContextValue>(
     () => ({
       hydrated,
       kanjiList,
-      kanjiByCharacter,
       settings,
       progress,
       activityLogs,
       libraryView,
       setLibraryView,
+      dataVersion,
+      getProgressRecord,
+      getKanjiWithFilters,
+      getHomeOverview,
+      getStudyStats,
+      getOnboardingGoalCatalog,
+      analyzeScannedText,
       getStrokes,
       completeOnboarding,
       setStatus,
       bulkSetStatus,
       restoreProgressSnapshot,
+      getReviewDayState,
+      previewReviewRatings,
+      advanceReviewQueue,
       submitReviewOutcome,
       restoreReviewAnswer,
       increaseTodayReviewLimit,
+      generateDeckQuiz,
+      generateKanjiPracticeQuiz,
       recordQuizCompletion,
-      recordKanjiPractice,
       addManyToStudyList,
       toggleStudyList,
       updateSettings,
@@ -474,22 +617,32 @@ export function AppServicesProvider({
     [
       hydrated,
       kanjiList,
-      kanjiByCharacter,
       settings,
       progress,
       activityLogs,
       libraryView,
       setLibraryView,
+      dataVersion,
+      getProgressRecord,
+      getKanjiWithFilters,
+      getHomeOverview,
+      getStudyStats,
+      getOnboardingGoalCatalog,
+      analyzeScannedText,
       getStrokes,
       completeOnboarding,
       setStatus,
       bulkSetStatus,
       restoreProgressSnapshot,
+      getReviewDayState,
+      previewReviewRatings,
+      advanceReviewQueue,
       submitReviewOutcome,
       restoreReviewAnswer,
       increaseTodayReviewLimit,
+      generateDeckQuiz,
+      generateKanjiPracticeQuiz,
       recordQuizCompletion,
-      recordKanjiPractice,
       addManyToStudyList,
       toggleStudyList,
       updateSettings,

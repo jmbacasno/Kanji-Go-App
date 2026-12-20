@@ -16,8 +16,8 @@ An interactive, local-first Japanese Jōyō kanji progress tracker featuring Kan
 ## Tech Stack
 
 - **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router v7, Motion, Lucide Icons
-- **Scheduling & Persistence**: `ts-fsrs` (FSRS spaced-repetition), Clean Architecture (`domain`, `application`, `infrastructure`, `presentation`), `localStorage` (`SettingsRepository`), Dexie IndexedDB (`ProgressRepository`, `ActivityRepository`, `StrokeRepository`), TanStack Query
-- **Testing & Quality**: Vitest 5, ESLint 9, TypeScript (`tsc --noEmit`)
+- **Scheduling & Persistence**: `ts-fsrs` (FSRS spaced-repetition), Relaxed Clean Architecture (`domain`, `application`, `infrastructure`, `presentation`), `localStorage` (`SettingsRepository`), Dexie IndexedDB (`KanjiRepository`, `ProgressRepository`, `ActivityRepository`, `StrokeCacheRepository`), TanStack Query
+- **Code Quality**: ESLint 9 (with presentation layer import boundary enforcement), TypeScript (`tsc --noEmit`)
 
 ## Getting Started
 
@@ -34,7 +34,6 @@ npm run dev
 | Command | Description |
 | :--- | :--- |
 | `npm run dev` | Start Vite dev server on port `3000` |
-| `npm test` | Run Vitest unit tests (`homeStats`, `libraryFilterSort`, `reviewScheduler`) |
 | `npm run lint` | Run ESLint across the codebase |
 | `npm run build` | Type-check (`tsc --noEmit`) and build production assets to `dist/` |
 | `npm run start` | Preview the production build on port `3000` |

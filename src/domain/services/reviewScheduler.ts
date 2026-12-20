@@ -9,7 +9,6 @@ import type {
 import { computeStreakStats } from '@/domain/services/homeStats';
 import {
   ensureFsrsCard,
-  formatIntervalDays,
   previewReview,
   review,
   serializeFsrsCard,
@@ -45,7 +44,6 @@ export interface ReviewDayState {
   allDueEntries: KanjiEntry[];
   waitingCount: number;
   nextReviewDateKey: string | null;
-  nextReviewDateLabel: string | null;
   nextReviewCount: number;
   streakDays: number;
   nextNewKanji: KanjiEntry | null;
@@ -125,20 +123,6 @@ export function increaseDailyReviewLimit(
     kanjiIds: currentIds,
     extraLimit: currentExtra + safeAmount,
   };
-}
-
-export function getExtraReviewPresetOptions(
-  dailyLimit: number,
-  waitingCount: number
-): number[] {
-  if (waitingCount <= 0) return [];
-  const baseLimit = Math.max(1, Math.floor(dailyLimit || DEFAULT_REVIEW_DAILY_LIMIT));
-  const candidates = [baseLimit, baseLimit * 2, 10, 20]
-    .filter((value) => value > 0 && value < waitingCount);
-  const uniqueSmaller = Array.from(new Set(candidates))
-    .sort((a, b) => a - b)
-    .slice(0, 3);
-  return [...uniqueSmaller, waitingCount];
 }
 
 export function recordDailyReviewedKanji(
@@ -247,7 +231,7 @@ export function getNextReviewSummary(
   allKanji: readonly KanjiEntry[],
   progress: Record<string, KanjiProgressRecord>,
   now: Date = new Date()
-): { dateKey: string | null; dateLabel: string | null; count: number } {
+): { dateKey: string | null; count: number } {
   const todayKey = toLocalDateKey(now);
   const futureCounts = new Map<string, number>();
   let earliestFuture: string | null = null;
@@ -265,12 +249,11 @@ export function getNextReviewSummary(
   }
 
   if (!earliestFuture) {
-    return { dateKey: null, dateLabel: null, count: 0 };
+    return { dateKey: null, count: 0 };
   }
 
   return {
     dateKey: earliestFuture,
-    dateLabel: formatReviewDateLabel(earliestFuture, now),
     count: futureCounts.get(earliestFuture) ?? 0,
   };
 }
@@ -281,27 +264,6 @@ export function getNextReviewDateKey(
   now: Date = new Date()
 ): string | null {
   return getNextReviewSummary(allKanji, progress, now).dateKey;
-}
-
-export function formatReviewDateLabel(
-  dateKey: string | null,
-  now: Date = new Date()
-): string | null {
-  if (!dateKey) return null;
-  const todayKey = toLocalDateKey(now);
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const tomorrowKey = toLocalDateKey(tomorrow);
-
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const formatted = new Date(y, m - 1, d).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: y !== now.getFullYear() ? 'numeric' : undefined,
-  });
-
-  if (dateKey <= todayKey) return `Today (${formatted})`;
-  if (dateKey === tomorrowKey) return `Tomorrow (${formatted})`;
-  return formatted;
 }
 
 export function computeReviewDayState(params: {
@@ -381,38 +343,26 @@ export function computeReviewDayState(params: {
     allDueEntries,
     waitingCount: status === 'daily-goal-done' ? totalDueCount : 0,
     nextReviewDateKey: nextReview.dateKey,
-    nextReviewDateLabel: nextReview.dateLabel,
     nextReviewCount: nextReview.count,
     streakDays: computedStreak,
     nextNewKanji,
   };
 }
 
-export interface RatingIntervalPreview {
-  days: number;
-  label: string;
-}
-
 export function previewFlashcardRatings(
   record: KanjiProgressRecord,
   now: Date = new Date()
-): Record<ReviewRating, RatingIntervalPreview> {
+): Record<ReviewRating, number> {
   const card = ensureFsrsCard(record, now);
   const previews = previewReview(card, now);
 
-  const toPreview = (daysRaw: number): RatingIntervalPreview => {
-    const days = Math.max(1, Math.round(daysRaw));
-    return {
-      days,
-      label: formatIntervalDays(days),
-    };
-  };
+  const toDays = (daysRaw: number): number => Math.max(1, Math.round(daysRaw));
 
   return {
-    again: toPreview(previews.again.scheduled_days),
-    hard: toPreview(previews.hard.scheduled_days),
-    good: toPreview(previews.good.scheduled_days),
-    easy: toPreview(previews.easy.scheduled_days),
+    again: toDays(previews.again.scheduled_days),
+    hard: toDays(previews.hard.scheduled_days),
+    good: toDays(previews.good.scheduled_days),
+    easy: toDays(previews.easy.scheduled_days),
   };
 }
 
@@ -493,12 +443,4 @@ export function advanceReviewQueue(
     nextQueue: [...queue],
     nextCursor: cursor + 1,
   };
-}
-
-export function estimateReviewMinutesLabel(cardCount: number): string {
-  if (cardCount <= 0) return '0 min';
-  const seconds = cardCount * 20;
-  if (seconds < 60) return '< 1 min';
-  const mins = Math.ceil(seconds / 60);
-  return `~${mins} min`;
 }

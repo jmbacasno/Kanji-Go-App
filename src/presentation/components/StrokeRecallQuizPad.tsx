@@ -12,19 +12,21 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { KanjiStrokeData } from '@/domain/entities/stroke';
+import { StrokeArrowBadge } from '@/presentation/components/StrokeArrowBadge';
 import {
   getAngleAtSampleIndex,
-  pointsToSvgPath,
   polylineLength,
   type StrokePoint,
-} from '@/domain/services/geometry';
+} from '@/presentation/utils/geometry';
 import {
   matchExpectedStroke,
   type MatchFailure,
   type SampledStroke,
-} from '@/domain/services/strokeMatcher';
-import { StrokeArrowBadge } from '@/presentation/components/StrokeArrowBadge';
-import { sampleSvgPath } from '@/presentation/components/svgPathSampler';
+} from '@/presentation/utils/strokeMatcher';
+import {
+  pointsToSvgPath,
+  sampleSvgPath,
+} from '@/presentation/utils/svgPathSampler';
 import {
   playCorrectSound,
   playIncorrectSound,

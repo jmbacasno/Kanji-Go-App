@@ -4,6 +4,7 @@ import {
   BookOpenCheck,
   Compass,
   Home,
+  Info,
   Layers,
   ListChecks,
   MoreHorizontal,
@@ -41,6 +42,7 @@ const MOBILE_PRIMARY_NAV: NavItem[] = [
 const MOBILE_MORE_NAV: NavItem[] = [
   { to: '/quiz', label: 'Daily Quiz', Icon: ListChecks },
   { to: '/settings', label: 'Settings & Backup', Icon: Settings },
+  { to: '/credits', label: 'Credits & Attributions', Icon: Info },
   { to: '/onboarding', label: 'Setup & Onboarding', Icon: Compass },
 ];
 
@@ -48,7 +50,7 @@ export function AppShell({ children }: AppShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
 
-  const isMoreRouteActive = ['/quiz', '/settings', '/onboarding'].includes(
+  const isMoreRouteActive = ['/quiz', '/settings', '/credits', '/onboarding'].includes(
     location.pathname
   );
 
@@ -84,15 +86,20 @@ export function AppShell({ children }: AppShellProps) {
           ))}
         </nav>
 
-        <div className="px-6 py-4 border-t border-[#E5E1D8] dark:border-[#2C2A25] text-xs text-[#6E695F] dark:text-[#A39E93]">
-          <a
-            href="http://kanjivg.tagaini.net"
-            target="_blank"
-            rel="noreferrer"
-            className="hover:underline"
+        <div className="px-4 py-3 border-t border-[#E5E1D8] dark:border-[#2C2A25]">
+          <NavLink
+            to="/credits"
+            className={({ isActive }) =>
+              `flex items-center gap-2.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                isActive
+                  ? 'bg-[#C83E3B]/10 text-[#C83E3B] dark:bg-[#C83E3B]/20 dark:text-[#F06B68]'
+                  : 'text-[#6E695F] hover:text-[#1C1B19] hover:bg-[#EFECE4]/70 dark:text-[#A39E93] dark:hover:text-[#F3EFE6] dark:hover:bg-[#22201D]'
+              }`
+            }
           >
-            KanjiVG Stroke Data
-          </a>
+            <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Credits &amp; Attributions</span>
+          </NavLink>
         </div>
       </aside>
 

@@ -1,9 +1,9 @@
 import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type { ActivityRepository } from '@/domain/repositories/ActivityRepository';
-import type { KanjiDexieDb } from '@/infrastructure/persistence/indexeddb/KanjiDexieDb';
+import type { DexieClient } from '@/infrastructure/clients/DexieClient';
 
 export class IndexedDbActivityRepository implements ActivityRepository {
-  constructor(private readonly db: KanjiDexieDb) {}
+  constructor(private readonly db: DexieClient) {}
 
   async getAll(): Promise<Record<string, ActivityLogRecord>> {
     const rows = await this.db.activityLogs.toArray();
@@ -30,6 +30,11 @@ export class IndexedDbActivityRepository implements ActivityRepository {
 
   async delete(dateKey: string): Promise<void> {
     await this.db.activityLogs.delete(dateKey);
+  }
+
+  async deleteMany(dateKeys: string[]): Promise<void> {
+    if (dateKeys.length === 0) return;
+    await this.db.activityLogs.bulkDelete(dateKeys);
   }
 
   async clear(): Promise<void> {

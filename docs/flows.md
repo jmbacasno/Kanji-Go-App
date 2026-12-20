@@ -6,7 +6,7 @@ This document outlines the end-to-end user and state flows across every route in
 
 ## 1. App Entry & Onboarding Flow (`/onboarding` → `/`)
 
-`App.tsx` hydrates settings and progress from `localStorage` (`kanji-go-onboarding`) and IndexedDB (`KanjiGoTrackerDB`). First-time visitors are routed exclusively to `/onboarding` until `onboardingCompleted` becomes `true`.
+`App.tsx` hydrates settings and progress from `localStorage` (`kanji-go-settings`) and IndexedDB (`KanjiGoTrackerDB`). First-time visitors are routed exclusively to `/onboarding` until `onboardingCompleted` becomes `true`.
 
 ```mermaid
 flowchart TD
@@ -60,7 +60,7 @@ Flashcard Review is the **only** feature that updates spaced-repetition schedule
 
 ```mermaid
 flowchart TD
-  Enter["Open /review (or App Focus / ?mode=more)"] --> Compute["computeReviewDayState(todayKey, dailyLimit)"]
+  Enter["Open /review (or App Focus / ?mode=more)"] --> Compute["ReviewUseCases.getReviewDayState(now)"]
 
   Compute -- "No started kanji (status !== 'new')" --> S0["Start: 'Nothing to review yet'\n→ Study a new kanji (if available)"]
   Compute -- "Reviewed < limit & due > 0" --> S1["Start: Reviews available (remaining limit)\n→ Start review"]

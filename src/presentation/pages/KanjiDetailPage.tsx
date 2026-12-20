@@ -10,16 +10,13 @@ import {
   CircleDashed,
   PenLine,
 } from 'lucide-react';
+import { toLocalDateKey } from '@/presentation/utils/dateKey';
 import type { MasteryStatus } from '@/domain/entities/progress';
-import { getKanjiRecord } from '@/domain/services/kanjiEngine';
-import {
-  formatReviewDateLabel,
-  toLocalDateKey,
-} from '@/domain/services/reviewScheduler';
 import { KanjiPracticePanel } from '@/presentation/components/KanjiPracticePanel';
 import { KanjiStrokePlayer } from '@/presentation/components/KanjiStrokePlayer';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import { formatReviewDateLabel } from '@/presentation/utils/studyFormatters';
 
 const STATUS_ACTIONS: {
   status: MasteryStatus;
@@ -39,10 +36,10 @@ export function KanjiDetailPage() {
 
   const {
     kanjiList,
-    progress,
+    getProgressRecord,
     setStatus,
     toggleStudyList,
-    recordKanjiPractice,
+    recordQuizCompletion,
   } = useAppServices();
 
   const index = kanjiList.findIndex((item) => item.id === id);
@@ -66,7 +63,7 @@ export function KanjiDetailPage() {
   const prevKanji =
     kanjiList[(index - 1 + kanjiList.length) % kanjiList.length];
   const nextKanji = kanjiList[(index + 1) % kanjiList.length];
-  const record = getKanjiRecord(progress, kanji.id);
+  const record = getProgressRecord(kanji.id);
 
   const nextReviewLabel = record.nextReviewAt
     ? formatReviewDateLabel(toLocalDateKey(record.nextReviewAt)) ?? 'Not scheduled'
@@ -149,7 +146,7 @@ export function KanjiDetailPage() {
           kanji={kanji}
           currentStatus={record.status}
           onSetStatus={(status) => setStatus(kanji.id, status)}
-          onRecordPractice={recordKanjiPractice}
+          onRecordPractice={recordQuizCompletion}
           onNextKanji={() => navigate(`/kanji/${nextKanji.id}`)}
         />
       ) : (

@@ -1,6 +1,20 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { getExtraReviewPresetOptions } from '@/domain/services/reviewScheduler';
+
+function getExtraReviewPresetOptions(
+  dailyLimit: number,
+  waitingCount: number
+): number[] {
+  if (waitingCount <= 0) return [];
+  const baseLimit = Math.max(1, Math.floor(dailyLimit || 20));
+  const candidates = [baseLimit, baseLimit * 2, 10, 20].filter(
+    (value) => value > 0 && value < waitingCount
+  );
+  const uniqueSmaller = Array.from(new Set(candidates))
+    .sort((a, b) => a - b)
+    .slice(0, 3);
+  return [...uniqueSmaller, waitingCount];
+}
 
 interface ExtraReviewLimitPickerProps {
   dailyLimit: number;

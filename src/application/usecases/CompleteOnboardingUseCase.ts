@@ -1,6 +1,7 @@
-import type { GoalType } from '@/domain/entities/kanji';
+import type { GoalType, KanjiEntry, StudyGoalId } from '@/domain/entities/kanji';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
 import type { UserSettingsRecord } from '@/domain/entities/settings';
+import type { KanjiRepository } from '@/domain/repositories/KanjiRepository';
 import type { ProgressRepository } from '@/domain/repositories/ProgressRepository';
 import type { SettingsRepository } from '@/domain/repositories/SettingsRepository';
 import {
@@ -8,12 +9,33 @@ import {
   spreadReviewDays,
 } from '@/domain/services/kanjiEngine';
 import { createFsrsStateForManualStatus } from '@/domain/services/scheduler';
+import { STUDY_GOAL_IDS, getKanjiForGoal } from '@/domain/services/studyGoals';
+
+export interface OnboardingGoalCatalog {
+  goalCounts: Record<StudyGoalId, number>;
+  kanjiByGoal: Record<StudyGoalId, KanjiEntry[]>;
+}
 
 export class CompleteOnboardingUseCase {
   constructor(
+    private readonly kanjiRepo: KanjiRepository,
     private readonly progressRepo: ProgressRepository,
     private readonly settingsRepo: SettingsRepository
   ) {}
+
+  async getGoalCatalog(): Promise<OnboardingGoalCatalog> {
+    const allKanji = await this.kanjiRepo.getAll();
+    const goalCounts = {} as Record<StudyGoalId, number>;
+    const kanjiByGoal = {} as Record<StudyGoalId, KanjiEntry[]>;
+
+    for (const goalId of STUDY_GOAL_IDS) {
+      const entries = getKanjiForGoal(goalId, allKanji);
+      kanjiByGoal[goalId] = entries;
+      goalCounts[goalId] = entries.length;
+    }
+
+    return { goalCounts, kanjiByGoal };
+  }
 
   async execute(
     goalType: GoalType,

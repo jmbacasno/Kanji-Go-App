@@ -1,65 +1,37 @@
-import type { GoalType, JlptLevel, KanjiEntry } from '@/domain/entities/kanji';
-import type { KanjiProgressRecord, MasteryStatus } from '@/domain/entities/progress';
+import type {
+  FilteredKanjiResult,
+  GoalType,
+  JlptLevel,
+  KanjiEntry,
+  KanjiFilterQuery,
+  LibraryLevelFilter,
+  LibraryLevelOption,
+  LibrarySortOption,
+} from '@/domain/entities/kanji';
+import type { KanjiProgressRecord } from '@/domain/entities/progress';
+import type { KanjiRepository } from '@/domain/repositories/KanjiRepository';
+import type { ProgressRepository } from '@/domain/repositories/ProgressRepository';
+import type { SettingsRepository } from '@/domain/repositories/SettingsRepository';
 
-export type LibraryLevelFilter =
-  | 'all'
-  | 'jlpt-n5'
-  | 'jlpt-n4'
-  | 'jlpt-n3'
-  | 'jlpt-n2'
-  | 'jlpt-n1'
-  | 'grade-1'
-  | 'grade-2'
-  | 'grade-3'
-  | 'grade-4'
-  | 'grade-5'
-  | 'grade-6'
-  | 'secondary';
-
-export type LibraryStatusFilter = 'all' | MasteryStatus;
-
-export type LibrarySortOption =
-  | 'learning-order'
-  | 'frequency'
-  | 'stroke-count'
-  | 'recently-updated';
-
-export interface LibraryLevelOption {
-  value: LibraryLevelFilter;
-  baseLabel: string;
-  label: string;
-  count: number;
-  isUserGoal: boolean;
-}
-
-export interface LibraryFilterSortOptions {
-  query: string;
-  level: LibraryLevelFilter;
-  status: LibraryStatusFilter;
-  sortBy: LibrarySortOption;
-  studyListOnly?: boolean;
-}
-
-const JLPT_FILTER_ORDER: { value: LibraryLevelFilter; level: JlptLevel; label: string }[] = [
-  { value: 'jlpt-n5', level: 'N5', label: 'JLPT N5' },
-  { value: 'jlpt-n4', level: 'N4', label: 'JLPT N4' },
-  { value: 'jlpt-n3', level: 'N3', label: 'JLPT N3' },
-  { value: 'jlpt-n2', level: 'N2', label: 'JLPT N2' },
-  { value: 'jlpt-n1', level: 'N1', label: 'JLPT N1' },
+const JLPT_FILTER_ORDER: { value: LibraryLevelFilter; level: JlptLevel }[] = [
+  { value: 'jlpt-n5', level: 'N5' },
+  { value: 'jlpt-n4', level: 'N4' },
+  { value: 'jlpt-n3', level: 'N3' },
+  { value: 'jlpt-n2', level: 'N2' },
+  { value: 'jlpt-n1', level: 'N1' },
 ];
 
 const GRADE_FILTER_ORDER: {
   value: LibraryLevelFilter;
-  label: string;
   matches: (grade: number) => boolean;
 }[] = [
-  { value: 'grade-1', label: 'Grade 1', matches: (g) => g === 1 },
-  { value: 'grade-2', label: 'Grade 2', matches: (g) => g === 2 },
-  { value: 'grade-3', label: 'Grade 3', matches: (g) => g === 3 },
-  { value: 'grade-4', label: 'Grade 4', matches: (g) => g === 4 },
-  { value: 'grade-5', label: 'Grade 5', matches: (g) => g === 5 },
-  { value: 'grade-6', label: 'Grade 6', matches: (g) => g === 6 },
-  { value: 'secondary', label: 'Secondary school', matches: (g) => g > 6 },
+  { value: 'grade-1', matches: (g) => g === 1 },
+  { value: 'grade-2', matches: (g) => g === 2 },
+  { value: 'grade-3', matches: (g) => g === 3 },
+  { value: 'grade-4', matches: (g) => g === 4 },
+  { value: 'grade-5', matches: (g) => g === 5 },
+  { value: 'grade-6', matches: (g) => g === 6 },
+  { value: 'secondary', matches: (g) => g > 6 },
 ];
 
 const KANA_DIGRAPH_ROMAJI: Record<string, string> = {
@@ -96,28 +68,26 @@ const KANA_MONO_ROMAJI: Record<string, string> = {
   ゃ: 'ya', ゅ: 'yu', ょ: 'yo',
 };
 
-export function katakanaToHiragana(input: string): string {
+function katakanaToHiragana(input: string): string {
   let out = '';
   for (const ch of input) {
     const code = ch.codePointAt(0) ?? 0;
     if (code >= 0x30a1 && code <= 0x30f6) {
       out += String.fromCodePoint(code - 0x60);
-    } else if (ch === 'ー') {
-      out += '';
-    } else {
+    } else if (ch !== 'ー') {
       out += ch;
     }
   }
   return out;
 }
 
-export function normalizeReadingKana(reading: string): string {
+function normalizeReadingKana(reading: string): string {
   return katakanaToHiragana(reading)
     .replace(/[.\-\s]/g, '')
     .toLowerCase();
 }
 
-export function hiraganaToRomaji(input: string): string {
+function hiraganaToRomaji(input: string): string {
   const hira = normalizeReadingKana(input);
   let out = '';
   let i = 0;
@@ -156,7 +126,7 @@ export function hiraganaToRomaji(input: string): string {
   return out;
 }
 
-export function matchesKanjiSearch(kanji: KanjiEntry, rawQuery: string): boolean {
+function matchesKanjiSearch(kanji: KanjiEntry, rawQuery: string): boolean {
   const trimmed = rawQuery.trim();
   if (!trimmed) return true;
 
@@ -187,7 +157,7 @@ export function matchesKanjiSearch(kanji: KanjiEntry, rawQuery: string): boolean
   return false;
 }
 
-export function matchesLevelFilter(
+function matchesLevelFilter(
   kanji: KanjiEntry,
   level: LibraryLevelFilter
 ): boolean {
@@ -203,13 +173,13 @@ export function matchesLevelFilter(
   return gradeMatch ? gradeMatch.matches(kanji.grade) : true;
 }
 
-export function mapGoalToLevelFilter(goalType: GoalType): LibraryLevelFilter {
+function mapGoalToLevelFilter(goalType: GoalType): LibraryLevelFilter {
   if (goalType === 'all-joyo') return 'all';
   if (goalType === 'daily-habit' || goalType === 'reading-fluency') return 'all';
   return goalType;
 }
 
-export function getAvailableLevelOptions(
+function getAvailableLevelOptions(
   kanjiList: readonly KanjiEntry[],
   userGoalType: GoalType
 ): LibraryLevelOption[] {
@@ -218,8 +188,6 @@ export function getAvailableLevelOptions(
   const options: LibraryLevelOption[] = [
     {
       value: 'all',
-      baseLabel: 'All levels',
-      label: isAllGoal ? 'All levels (your goal)' : 'All levels',
       count: kanjiList.length,
       isUserGoal: isAllGoal,
     },
@@ -228,13 +196,10 @@ export function getAvailableLevelOptions(
   for (const item of JLPT_FILTER_ORDER) {
     const count = kanjiList.filter((k) => k.jlptLevel === item.level).length;
     if (count > 0) {
-      const isGoal = goalFilter === item.value;
       options.push({
         value: item.value,
-        baseLabel: item.label,
-        label: isGoal ? `${item.label} (your goal)` : item.label,
         count,
-        isUserGoal: isGoal,
+        isUserGoal: goalFilter === item.value,
       });
     }
   }
@@ -242,13 +207,10 @@ export function getAvailableLevelOptions(
   for (const item of GRADE_FILTER_ORDER) {
     const count = kanjiList.filter((k) => item.matches(k.grade)).length;
     if (count > 0) {
-      const isGoal = goalFilter === item.value;
       options.push({
         value: item.value,
-        baseLabel: item.label,
-        label: isGoal ? `${item.label} (your goal)` : item.label,
         count,
-        isUserGoal: isGoal,
+        isUserGoal: goalFilter === item.value,
       });
     }
   }
@@ -256,20 +218,13 @@ export function getAvailableLevelOptions(
   return options;
 }
 
-export function getDefaultLevelFilter(
+function getDefaultLevelFilter(
   userGoalType: GoalType,
   availableOptions: readonly LibraryLevelOption[]
 ): LibraryLevelFilter {
   const mapped = mapGoalToLevelFilter(userGoalType);
   const exists = availableOptions.some((o) => o.value === mapped);
   return exists ? mapped : 'all';
-}
-
-function getEffectiveStatus(
-  progress: Record<string, KanjiProgressRecord>,
-  kanjiId: string
-): MasteryStatus {
-  return progress[kanjiId]?.status ?? 'new';
 }
 
 function parseTimestamp(iso: string | null | undefined): number | null {
@@ -290,7 +245,7 @@ function comparePositiveAsc(
   return 0;
 }
 
-export function sortKanjiEntries(
+function sortKanjiEntries(
   entries: readonly KanjiEntry[],
   progress: Record<string, KanjiProgressRecord>,
   sortBy: LibrarySortOption
@@ -332,29 +287,49 @@ export function sortKanjiEntries(
   });
 }
 
-export function filterAndSortKanji(
-  kanjiList: readonly KanjiEntry[],
-  progress: Record<string, KanjiProgressRecord>,
-  options: LibraryFilterSortOptions
-): KanjiEntry[] {
-  const hasSearchQuery = options.query.trim().length > 0;
+export class KanjiUseCases {
+  constructor(
+    private readonly kanjiRepo: KanjiRepository,
+    private readonly progressRepo: ProgressRepository,
+    private readonly settingsRepo: SettingsRepository
+  ) {}
 
-  const filtered = kanjiList.filter((kanji) => {
-    if (options.studyListOnly && !progress[kanji.id]?.inStudyList) {
-      return false;
-    }
+  async getWithFilters(filters: KanjiFilterQuery): Promise<FilteredKanjiResult> {
+    const [kanjiList, progress, settings] = await Promise.all([
+      this.kanjiRepo.getAll(),
+      this.progressRepo.getAll(),
+      this.settingsRepo.get(),
+    ]);
 
-    const status = getEffectiveStatus(progress, kanji.id);
-    if (options.status !== 'all' && status !== options.status) {
-      return false;
-    }
+    const levelOptions = getAvailableLevelOptions(kanjiList, settings.goalType);
+    const defaultLevel = getDefaultLevelFilter(settings.goalType, levelOptions);
+    const activeLevel = filters.level ?? defaultLevel;
+    const hasSearchQuery = filters.query.trim().length > 0;
 
-    if (hasSearchQuery) {
-      return matchesKanjiSearch(kanji, options.query);
-    }
+    const filtered = kanjiList.filter((kanji) => {
+      if (filters.studyListOnly && !progress[kanji.id]?.inStudyList) {
+        return false;
+      }
 
-    return matchesLevelFilter(kanji, options.level);
-  });
+      const status = progress[kanji.id]?.status ?? 'new';
+      if (filters.status !== 'all' && status !== filters.status) {
+        return false;
+      }
 
-  return sortKanjiEntries(filtered, progress, options.sortBy);
+      if (hasSearchQuery) {
+        return matchesKanjiSearch(kanji, filters.query);
+      }
+
+      return matchesLevelFilter(kanji, activeLevel);
+    });
+
+    const items = sortKanjiEntries(filtered, progress, filters.sortBy);
+
+    return {
+      items,
+      totalCount: kanjiList.length,
+      levelOptions,
+      defaultLevel,
+    };
+  }
 }

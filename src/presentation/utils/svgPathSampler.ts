@@ -1,8 +1,8 @@
-import type { StrokePoint } from '@/domain/services/geometry';
+import type { StrokePoint } from '@/presentation/utils/geometry';
 import {
   prepareTarget,
   type SampledStroke,
-} from '@/domain/services/strokeMatcher';
+} from '@/presentation/utils/strokeMatcher';
 
 export function sampleSvgPath(
   d: string,
@@ -27,4 +27,15 @@ export function sampleSvgPath(
   }
 
   return prepareTarget(points, totalLength);
+}
+
+export function pointsToSvgPath(points: readonly StrokePoint[]): string {
+  if (points.length === 0) return '';
+  if (points.length === 1) {
+    const p = points[0];
+    return `M ${p.x.toFixed(2)} ${p.y.toFixed(2)} l 0.01 0.01`;
+  }
+  return points
+    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`)
+    .join(' ');
 }

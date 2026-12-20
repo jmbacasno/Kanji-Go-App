@@ -7,6 +7,12 @@ import {
   StrokeRecallQuizPad,
   type StrokeRecallResult,
 } from '@/presentation/components/StrokeRecallQuizPad';
+import {
+  areQuizOptionsJapanese,
+  formatQuizExplanation,
+  getQuizPromptLabel,
+  isQuizPromptJapanese,
+} from '@/presentation/utils/quizUi';
 
 interface QuizQuestionCardProps {
   question: QuizQuestion;
@@ -46,16 +52,16 @@ function QuizQuestionBody({
     >
       <div className="text-center space-y-3 py-2">
         <p className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-          {question.promptLabel}
+          {getQuizPromptLabel(question.type)}
         </p>
         <div
           className={
-            question.promptIsJapanese
+            isQuizPromptJapanese(question.type)
               ? 'font-display text-6xl sm:text-7xl font-bold tracking-tight select-none'
               : 'font-display text-2xl sm:text-3xl font-bold tracking-tight'
           }
         >
-          {question.promptMain}
+          {question.promptText}
         </div>
       </div>
 
@@ -100,7 +106,7 @@ function QuizQuestionBody({
                   </span>
                   <span
                     className={
-                      opt.isJapanese
+                      areQuizOptionsJapanese(question.type)
                         ? 'font-display text-xl sm:text-2xl font-bold truncate'
                         : 'text-sm font-semibold'
                     }
@@ -141,7 +147,7 @@ function QuizQuestionBody({
                     : 'Incorrect'}
               </div>
               <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                {question.explanation}
+                {formatQuizExplanation(question)}
               </p>
             </div>
 

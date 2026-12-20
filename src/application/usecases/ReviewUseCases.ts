@@ -2,17 +2,24 @@ import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type { KanjiProgressRecord, ReviewRating } from '@/domain/entities/progress';
 import type { UserSettingsRecord } from '@/domain/entities/settings';
 import type { ActivityRepository } from '@/domain/repositories/ActivityRepository';
+import type { KanjiRepository } from '@/domain/repositories/KanjiRepository';
 import type { ProgressRepository } from '@/domain/repositories/ProgressRepository';
 import type { SettingsRepository } from '@/domain/repositories/SettingsRepository';
 import {
   computeNextStreak,
   createDefaultKanjiRecord,
-  getLocalDateKey,
   scheduleNextReview,
 } from '@/domain/services/kanjiEngine';
 import {
+  DEFAULT_REVIEW_DAILY_LIMIT,
+  advanceReviewQueue,
+  computeReviewDayState,
   increaseDailyReviewLimit,
+  previewFlashcardRatings,
   recordDailyReviewedKanji,
+  toLocalDateKey,
+  type ReviewDayState,
+  type ReviewQueueItem,
 } from '@/domain/services/reviewScheduler';
 
 export interface ReviewAnswerSnapshot {
@@ -31,19 +38,59 @@ export interface SubmitReviewResult {
   updatedSettings?: UserSettingsRecord;
 }
 
-export class SubmitReviewUseCase {
+export class ReviewUseCases {
   constructor(
+    private readonly kanjiRepo: KanjiRepository,
     private readonly progressRepo: ProgressRepository,
     private readonly activityRepo: ActivityRepository,
     private readonly settingsRepo: SettingsRepository
   ) {}
 
-  async execute(
+  async getReviewDayState(now: Date = new Date()): Promise<ReviewDayState> {
+    const [allKanji, progress, activityLogs, settings] = await Promise.all([
+      this.kanjiRepo.getAll(),
+      this.progressRepo.getAll(),
+      this.activityRepo.getAll(),
+      this.settingsRepo.get(),
+    ]);
+
+    const dailyLimit = Math.max(
+      1,
+      settings.dailyTarget || DEFAULT_REVIEW_DAILY_LIMIT
+    );
+
+    return computeReviewDayState({
+      allKanji,
+      progress,
+      goalType: settings.goalType,
+      dailyLimit,
+      dailyReviewTracker: settings.dailyReviewTracker,
+      activityLogs,
+      now,
+    });
+  }
+
+  previewRatings(
+    record: KanjiProgressRecord,
+    now: Date = new Date()
+  ): Record<ReviewRating, number> {
+    return previewFlashcardRatings(record, now);
+  }
+
+  advanceQueue(
+    queue: readonly ReviewQueueItem[],
+    cursor: number,
+    rating: ReviewRating
+  ): { nextQueue: ReviewQueueItem[]; nextCursor: number } {
+    return advanceReviewQueue(queue, cursor, rating);
+  }
+
+  async submitAnswer(
     kanjiId: string,
     rating: ReviewRating,
     isRetry: boolean = false
   ): Promise<SubmitReviewResult> {
-    const todayKey = getLocalDateKey();
+    const todayKey = toLocalDateKey();
     const [existingProgress, existingLog, currentSettings] = await Promise.all([
       this.progressRepo.getByKanjiId(kanjiId),
       this.activityRepo.getByDateKey(todayKey),
@@ -141,7 +188,7 @@ export class SubmitReviewUseCase {
     const safeAmount = Number.isFinite(amount)
       ? Math.max(1, Math.floor(amount))
       : 1;
-    const todayKey = getLocalDateKey();
+    const todayKey = toLocalDateKey();
     const currentSettings = await this.settingsRepo.get();
     const nextDailyTracker = increaseDailyReviewLimit(
       currentSettings.dailyReviewTracker,

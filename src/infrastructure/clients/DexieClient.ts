@@ -1,29 +1,25 @@
 import Dexie, { type Table } from 'dexie';
 import type { ActivityLogRecord } from '@/domain/entities/activity';
+import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { UserSettingsRecord } from '@/domain/entities/settings';
 import type { StrokeCacheRecord } from '@/domain/entities/stroke';
 
-export class KanjiDexieDb extends Dexie {
+export class DexieClient extends Dexie {
+  kanji!: Table<KanjiEntry, string>;
   kanjiProgress!: Table<KanjiProgressRecord, string>;
   activityLogs!: Table<ActivityLogRecord, string>;
-  settings!: Table<UserSettingsRecord, string>;
   strokeCache!: Table<StrokeCacheRecord, string>;
 
   constructor() {
     super('KanjiGoTrackerDB');
-    this.version(1).stores({
+    this.version(4).stores({
+      kanji: 'id, &character, learningOrder, jlptLevel, grade',
       kanjiProgress: 'kanjiId, status, nextReviewAt, inStudyList',
       activityLogs: 'dateKey',
-      settings: 'key',
-    });
-    this.version(2).stores({
-      kanjiProgress: 'kanjiId, status, nextReviewAt, inStudyList',
-      activityLogs: 'dateKey',
-      settings: 'key',
       strokeCache: 'code',
+      settings: null,
     });
   }
 }
 
-export const kanjiDexieDb = new KanjiDexieDb();
+export const dexieClient = new DexieClient();

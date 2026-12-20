@@ -1,7 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
   Download,
   Moon,
@@ -11,21 +12,12 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { toLocalDateKey } from '@/presentation/utils/dateKey';
 import type { GoalType } from '@/domain/entities/kanji';
-import { getLocalDateKey } from '@/domain/services/kanjiEngine';
-import { GOAL_LABELS, STUDY_GOAL_DEFINITIONS } from '@/domain/services/studyGoals';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import { SETTINGS_GOAL_CHOICES } from '@/presentation/utils/goalUi';
 
 const DAILY_PRESETS = [5, 10, 15, 20] as const;
-
-const GOAL_CHOICES: { id: GoalType; label: string }[] = [
-  ...STUDY_GOAL_DEFINITIONS.map((g) => ({
-    id: g.id as GoalType,
-    label: g.label,
-  })),
-  { id: 'daily-habit', label: GOAL_LABELS['daily-habit'] },
-  { id: 'reading-fluency', label: GOAL_LABELS['reading-fluency'] },
-];
 
 export function SettingsPage() {
   const navigate = useNavigate();
@@ -52,7 +44,7 @@ export function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `kanji-go-backup-${getLocalDateKey()}.json`;
+    link.download = `kanji-go-backup-${toLocalDateKey()}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -124,7 +116,7 @@ export function SettingsPage() {
             }}
             className="w-full sm:w-72 h-11 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] text-sm"
           >
-            {GOAL_CHOICES.map((g) => (
+            {SETTINGS_GOAL_CHOICES.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.label}
               </option>
@@ -313,6 +305,25 @@ export function SettingsPage() {
             <span>{backupMessage.text}</span>
           </div>
         )}
+      </section>
+
+      <section className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="font-display text-xl font-bold">
+            Credits &amp; Attributions
+          </h2>
+          <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
+            Review open-source libraries, Google Fonts typefaces, and KanjiVG stroke data licenses used in Kanji Go.
+          </p>
+        </div>
+
+        <Link
+          to="/credits"
+          className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-xs font-medium hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] transition-colors whitespace-nowrap shrink-0"
+        >
+          <span>View Attributions</span>
+          <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+        </Link>
       </section>
 
       <section className="bg-white dark:bg-[#1D1B18] border border-[#C83E3B]/35 rounded-2xl p-6 space-y-4">

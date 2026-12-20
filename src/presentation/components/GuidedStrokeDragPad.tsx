@@ -1,15 +1,17 @@
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
 import type { KanjiStrokeData } from '@/domain/entities/stroke';
+import { StrokeArrowBadge } from '@/presentation/components/StrokeArrowBadge';
 import {
   distanceBetween,
   getAngleAtSampleIndex,
-  pointsToSvgPath,
   type StrokePoint,
-} from '@/domain/services/geometry';
-import type { SampledStroke } from '@/domain/services/strokeMatcher';
-import { StrokeArrowBadge } from '@/presentation/components/StrokeArrowBadge';
-import { sampleSvgPath } from '@/presentation/components/svgPathSampler';
+} from '@/presentation/utils/geometry';
+import type { SampledStroke } from '@/presentation/utils/strokeMatcher';
+import {
+  pointsToSvgPath,
+  sampleSvgPath,
+} from '@/presentation/utils/svgPathSampler';
 import {
   playCorrectSound,
   playStrokeMatchSound,

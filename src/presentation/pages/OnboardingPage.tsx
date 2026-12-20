@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertCircle,
   ArrowLeft,
@@ -10,12 +11,11 @@ import {
   Upload,
 } from 'lucide-react';
 import type { JlptLevel, KanjiEntry, StudyGoalId } from '@/domain/entities/kanji';
-import {
-  STUDY_GOAL_DEFINITIONS,
-  getKanjiForGoal,
-  type StudyGoalDefinition,
-} from '@/domain/services/studyGoals';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import {
+  STUDY_GOAL_UI_OPTIONS,
+  type StudyGoalUiOption,
+} from '@/presentation/utils/goalUi';
 
 type OnboardingStep = 1 | 2 | 3;
 type GoalTab = 'jlpt' | 'grades';
@@ -29,37 +29,6 @@ interface KanjiGroup {
   key: string;
   label: string;
   items: KanjiEntry[];
-}
-
-function getGoalSubtitle(goalId: StudyGoalId): string {
-  switch (goalId) {
-    case 'jlpt-n5':
-      return 'Foundational everyday kanji';
-    case 'jlpt-n4':
-      return 'Elementary reading & daily life';
-    case 'jlpt-n3':
-      return 'Intermediate bridge kanji';
-    case 'jlpt-n2':
-      return 'News, essays & workplace';
-    case 'jlpt-n1':
-      return 'Advanced literary & formal';
-    case 'grade-1':
-      return 'First-year school basics';
-    case 'grade-2':
-      return 'Core elementary vocabulary';
-    case 'grade-3':
-      return 'Mid-elementary expansion';
-    case 'grade-4':
-      return 'Upper-elementary concepts';
-    case 'grade-5':
-      return 'Abstract & civic terms';
-    case 'grade-6':
-      return 'Completing primary school';
-    case 'secondary':
-      return 'Junior & senior high curriculum';
-    case 'all-joyo':
-      return 'Complete study deck';
-  }
 }
 
 function buildKanjiGroups(
@@ -141,7 +110,12 @@ export function OnboardingPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const { kanjiList, completeOnboarding, importBackupJson } = useAppServices();
+  const {
+    hydrated,
+    getOnboardingGoalCatalog,
+    completeOnboarding,
+    importBackupJson,
+  } = useAppServices();
 
   const [step, setStep] = useState<OnboardingStep>(1);
   const [activeTab, setActiveTab] = useState<GoalTab>('jlpt');
@@ -151,17 +125,24 @@ export function OnboardingPage() {
   const [importError, setImportError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  const catalogQuery = useQuery({
+    queryKey: ['onboarding-goal-catalog'],
+    queryFn: () => getOnboardingGoalCatalog(),
+    enabled: hydrated,
+  });
+
   const goalCounts = useMemo(() => {
     const counts = new Map<StudyGoalId, number>();
-    for (const def of STUDY_GOAL_DEFINITIONS) {
-      counts.set(def.id, getKanjiForGoal(def.id, kanjiList).length);
+    const rawCounts = catalogQuery.data?.goalCounts;
+    for (const def of STUDY_GOAL_UI_OPTIONS) {
+      counts.set(def.id, rawCounts?.[def.id] ?? 0);
     }
     return counts;
-  }, [kanjiList]);
+  }, [catalogQuery.data]);
 
   const jlptPrimaryGoals = useMemo(
     () =>
-      STUDY_GOAL_DEFINITIONS.filter(
+      STUDY_GOAL_UI_OPTIONS.filter(
         (g) =>
           g.tab === 'jlpt' &&
           !g.isMoreLevel &&
@@ -172,7 +153,7 @@ export function OnboardingPage() {
 
   const jlptMoreGoals = useMemo(
     () =>
-      STUDY_GOAL_DEFINITIONS.filter(
+      STUDY_GOAL_UI_OPTIONS.filter(
         (g) =>
           g.tab === 'jlpt' &&
           g.isMoreLevel === true &&
@@ -183,7 +164,7 @@ export function OnboardingPage() {
 
   const gradeGoals = useMemo(
     () =>
-      STUDY_GOAL_DEFINITIONS.filter(
+      STUDY_GOAL_UI_OPTIONS.filter(
         (g) => g.tab === 'grades' && (goalCounts.get(g.id) ?? 0) > 0
       ),
     [goalCounts]
@@ -191,7 +172,7 @@ export function OnboardingPage() {
 
   const allJoyoGoal = useMemo(
     () =>
-      STUDY_GOAL_DEFINITIONS.find(
+      STUDY_GOAL_UI_OPTIONS.find(
         (g) => g.id === 'all-joyo' && (goalCounts.get(g.id) ?? 0) > 0
       ) ?? null,
     [goalCounts]
@@ -219,15 +200,15 @@ export function OnboardingPage() {
 
   const effectiveGoal: StudyGoalId = useMemo(() => {
     if ((goalCounts.get(selectedGoal) ?? 0) > 0) return selectedGoal;
-    const fallback = STUDY_GOAL_DEFINITIONS.find(
+    const fallback = STUDY_GOAL_UI_OPTIONS.find(
       (g) => (goalCounts.get(g.id) ?? 0) > 0
     );
     return fallback?.id ?? 'jlpt-n5';
   }, [selectedGoal, goalCounts]);
 
   const goalKanji = useMemo(
-    () => getKanjiForGoal(effectiveGoal, kanjiList),
-    [effectiveGoal, kanjiList]
+    () => catalogQuery.data?.kanjiByGoal[effectiveGoal] ?? [],
+    [catalogQuery.data, effectiveGoal]
   );
 
   const kanjiGroups = useMemo(
@@ -238,7 +219,7 @@ export function OnboardingPage() {
   const handleSelectGoal = (goalId: StudyGoalId) => {
     setSelectedGoal(goalId);
     const allowed = new Set(
-      getKanjiForGoal(goalId, kanjiList).map((k) => k.id)
+      (catalogQuery.data?.kanjiByGoal[goalId] ?? []).map((k) => k.id)
     );
     setSelectedIds((prev) => {
       const next = new Set<string>();
@@ -305,7 +286,7 @@ export function OnboardingPage() {
     }
   };
 
-  const renderGoalCard = (goal: StudyGoalDefinition) => {
+  const renderGoalCard = (goal: StudyGoalUiOption) => {
     const count = goalCounts.get(goal.id) ?? 0;
     const isSelected = effectiveGoal === goal.id;
 
@@ -325,7 +306,7 @@ export function OnboardingPage() {
         <div className="min-w-0">
           <div className="text-sm font-semibold leading-snug">{goal.label}</div>
           <div className="text-xs text-[#5E5951] leading-snug">
-            {getGoalSubtitle(goal.id)}
+            {goal.subtitle}
           </div>
         </div>
 

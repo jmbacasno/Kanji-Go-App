@@ -18,5 +18,28 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
     },
+  },
+  {
+    files: ['src/presentation/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/domain', '@/domain/**'],
+              allowTypeImports: true,
+              message:
+                'Presentation may only import types from domain; import runtime behaviors from @/application/*.',
+            },
+            {
+              group: ['@/infrastructure', '@/infrastructure/**'],
+              message:
+                'Presentation must not import infrastructure directly; use AppServicesContext or @/application/*.',
+            },
+          ],
+        },
+      ],
+    },
   }
 );

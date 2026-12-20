@@ -1,14 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Calendar, ChevronDown, ChevronUp, TrendingUp } from 'lucide-react';
-import type { JlptLevel } from '@/domain/entities/kanji';
-import { computeFinishEstimate, isStreakDayActive } from '@/domain/services/homeStats';
-import { getKanjiRecord, getLocalDateKey } from '@/domain/services/kanjiEngine';
-import { GOAL_LABELS } from '@/domain/services/studyGoals';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useFocusNow } from '@/presentation/hooks/useFocusNow';
-
-const HEATMAP_DAYS = 35;
-const JLPT_LEVELS: readonly JlptLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
+import { GOAL_LABELS } from '@/presentation/utils/goalUi';
+import { formatFinishEstimateDate } from '@/presentation/utils/studyFormatters';
 
 function getIntensityClass(activityScore: number): string {
   if (activityScore <= 0) {
@@ -32,86 +28,35 @@ export function StudyStatsSection({
   remainingInGoal,
   totalInGoal,
 }: StudyStatsSectionProps) {
-  const { kanjiList, progress, activityLogs, settings } = useAppServices();
+  const { hydrated, dataVersion, getStudyStats } = useAppServices();
 
   const { now, todayKey } = useFocusNow();
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
-  const heatmapDays = useMemo(() => {
-    const cells: {
-      dateKey: string;
-      reviewedCount: number;
-      learnedCount: number;
-      totalActivity: number;
-    }[] = [];
+  const statsQuery = useQuery({
+    queryKey: ['study-stats', dataVersion, todayKey, remainingInGoal],
+    queryFn: () => getStudyStats(now, remainingInGoal),
+    enabled: hydrated,
+    placeholderData: keepPreviousData,
+  });
 
-    for (let offset = HEATMAP_DAYS - 1; offset >= 0; offset -= 1) {
-      const dt = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() - offset
-      );
-      const key = getLocalDateKey(dt);
-      const log = activityLogs[key];
-      const reviewedCount = log?.reviewedCount ?? 0;
-      const learnedCount = log?.learnedCount ?? 0;
-      cells.push({
-        dateKey: key,
-        reviewedCount,
-        learnedCount,
-        totalActivity: reviewedCount + learnedCount,
-      });
-    }
-    return cells;
-  }, [activityLogs, now]);
+  if (!statsQuery.data) {
+    return null;
+  }
 
-  const totalReviews = useMemo(
-    () =>
-      Object.values(activityLogs).reduce(
-        (sum, log) => sum + log.reviewedCount,
-        0
-      ),
-    [activityLogs]
-  );
+  const {
+    heatmapDays,
+    totalReviews,
+    activeDaysTotal,
+    levelBreakdown,
+    estimate,
+    goalType,
+  } = statsQuery.data;
 
-  const activeDaysTotal = useMemo(
-    () => Object.values(activityLogs).filter(isStreakDayActive).length,
-    [activityLogs]
-  );
-
-  const levelBreakdown = useMemo(
-    () =>
-      JLPT_LEVELS.map((level) => {
-        const subset = kanjiList.filter((k) => k.jlptLevel === level);
-        let mastered = 0;
-        let learning = 0;
-        let statusNew = 0;
-        for (const k of subset) {
-          const st = getKanjiRecord(progress, k.id).status;
-          if (st === 'mastered') mastered += 1;
-          else if (st === 'learning') learning += 1;
-          else statusNew += 1;
-        }
-        const pct =
-          subset.length > 0 ? Math.round((mastered / subset.length) * 100) : 0;
-        return { level, total: subset.length, mastered, learning, statusNew, pct };
-      }).filter((item) => item.total > 0),
-    [kanjiList, progress]
-  );
-
-  const estimate = useMemo(
-    () =>
-      computeFinishEstimate({
-        remainingKanji: remainingInGoal,
-        activityLogs,
-        dailyTarget: settings.dailyTarget,
-        now,
-      }),
-    [remainingInGoal, activityLogs, settings.dailyTarget, now]
-  );
-
-  const selectedDayLog = activityLogs[selectedDateKey] ?? {
+  const selectedDayLog = heatmapDays.find(
+    (d) => d.dateKey === selectedDateKey
+  ) ?? {
     dateKey: selectedDateKey,
     reviewedCount: 0,
     learnedCount: 0,
@@ -248,13 +193,13 @@ export function StudyStatsSection({
           <div className="pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25] flex items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-                Estimated Finish Date ({GOAL_LABELS[settings.goalType]})
+                Estimated Finish Date ({GOAL_LABELS[goalType]})
               </div>
 
               {estimate.status === 'completed' && (
                 <>
                   <div className="font-mono text-lg font-semibold tabular-nums text-[#4C6632] dark:text-[#57B389]">
-                    {estimate.finishDateLabel}
+                    Completed
                   </div>
                   <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
                     All {totalInGoal} kanji in your goal mastered
@@ -265,10 +210,10 @@ export function StudyStatsSection({
               {estimate.status === 'insufficient-data' && (
                 <>
                   <div className="text-sm font-semibold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                    {estimate.message}
+                    Keep studying to see an estimate
                   </div>
                   <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                    {estimate.activeDays} / 7 active days recorded ·{' '}
+                    {estimate.activeDays} / {estimate.minActiveDays} active days recorded ·{' '}
                     {estimate.remaining} kanji remaining
                   </p>
                 </>
@@ -277,7 +222,7 @@ export function StudyStatsSection({
               {estimate.status === 'estimated' && (
                 <>
                   <div className="font-mono text-lg font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                    {estimate.finishDateLabel}
+                    {formatFinishEstimateDate(estimate.targetDateKey)}
                   </div>
                   <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
                     {estimate.remaining} remaining · ~{estimate.daysLeft}{' '}

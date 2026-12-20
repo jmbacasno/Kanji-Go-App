@@ -6,5 +6,6 @@ export interface ActivityRepository {
   save(record: ActivityLogRecord): Promise<void>;
   saveMany(records: ActivityLogRecord[]): Promise<void>;
   delete(dateKey: string): Promise<void>;
+  deleteMany(dateKeys: string[]): Promise<void>;
   clear(): Promise<void>;
 }

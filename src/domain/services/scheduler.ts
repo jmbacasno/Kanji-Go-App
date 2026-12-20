@@ -152,16 +152,3 @@ export function createFsrsStateForManualStatus(
     last_review: now,
   });
 }
-
-export function formatIntervalDays(days: number): string {
-  const safeDays = Math.max(1, Math.round(days));
-  if (safeDays < 30) {
-    return `${safeDays}d`;
-  }
-  if (safeDays < 365) {
-    const months = Math.round((safeDays / 30) * 10) / 10;
-    return `${String(months).replace(/\.0$/, '')}mo`;
-  }
-  const years = Math.round((safeDays / 365) * 10) / 10;
-  return `${String(years).replace(/\.0$/, '')}y`;
-}
