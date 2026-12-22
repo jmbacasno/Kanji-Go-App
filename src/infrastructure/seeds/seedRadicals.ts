@@ -1,12 +1,6 @@
 import type { RadicalEntry } from '@/domain/entities/kanji';
 import type { RadicalRepository } from '@/domain/repositories/RadicalRepository';
-import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
-import {
-  readSeedState,
-  writeSeedState,
-} from '@/infrastructure/seeds/seedState';
 
-const RADICALS_SEED_VERSION = 1;
 const DEFAULT_RADICALS_DATA_URL = '/data/radicals.json';
 
 interface RawRadicalRow {
@@ -19,15 +13,9 @@ interface RawRadicalRow {
 
 export async function seedRadicals(
   radicalRepository: RadicalRepository,
-  db: DexieClient,
   radicalsDataUrl: string = DEFAULT_RADICALS_DATA_URL
 ): Promise<void> {
-  const [existingCount, seedState] = await Promise.all([
-    radicalRepository.count(),
-    readSeedState(db),
-  ]);
-
-  if (existingCount > 0 && seedState.radicalsVersion === RADICALS_SEED_VERSION) {
+  if ((await radicalRepository.count()) > 0) {
     return;
   }
 
@@ -47,5 +35,4 @@ export async function seedRadicals(
 
   await radicalRepository.clear();
   await radicalRepository.saveMany(entries);
-  await writeSeedState(db, { radicalsVersion: RADICALS_SEED_VERSION });
 }

@@ -17,7 +17,6 @@ import {
 import { DEFAULT_USER, type UserRecord } from '@/domain/entities/user';
 import { createDefaultKanjiRecord } from '@/domain/services/kanjiEngine';
 import { kanjiVgCdnClient } from '@/infrastructure/external/KanjiVgCdnClient';
-import { dexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
 import { createUnitOfWork } from '@/infrastructure/persistence/unitOfWork';
 import { seedDatabase } from '@/infrastructure/seeds/seedDatabase';
 
@@ -49,7 +48,6 @@ export function createAppServices(): AppServices {
         kanjiRepository: unitOfWork.kanji,
         radicalRepository: unitOfWork.radicals,
         componentRepository: unitOfWork.components,
-        db: dexieClient,
       }).catch((err) => {
         initPromise = null;
         throw err;

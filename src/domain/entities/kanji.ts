@@ -63,10 +63,11 @@ export interface LibraryRadicalOption extends RadicalEntry {
 
 export interface ComponentEntry {
   component: string;
+  componentNumber: number;
   display: string;
+  radicalNumber: number | null;
   strokes: number;
   meanings: string[];
-  position?: string;
 }
 
 export interface KanjiComponentsEntry {

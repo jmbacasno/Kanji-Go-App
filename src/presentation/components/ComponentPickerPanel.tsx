@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import type { LibraryComponentOption } from '@/domain/entities/kanji';
+import type {
+  ComponentEntry,
+  LibraryComponentOption,
+} from '@/domain/entities/kanji';
 
 interface ComponentPickerPanelProps {
   options: readonly LibraryComponentOption[];
@@ -14,6 +17,14 @@ interface ComponentPickerPanelProps {
 interface ComponentStrokeGroup {
   strokes: number;
   items: LibraryComponentOption[];
+}
+
+export function getComponentPosition(
+  option: Pick<ComponentEntry, 'radicalNumber'>
+): 'L' | 'R' | undefined {
+  if (option.radicalNumber === 170) return 'L';
+  if (option.radicalNumber === 163) return 'R';
+  return undefined;
 }
 
 function matchesComponentQuery(
@@ -32,7 +43,8 @@ function matchesComponentQuery(
     return true;
   }
 
-  if (option.position && option.position.toLowerCase() === lower) {
+  const position = getComponentPosition(option);
+  if (position && position.toLowerCase() === lower) {
     return true;
   }
 
@@ -44,9 +56,10 @@ function matchesComponentQuery(
 }
 
 export function formatComponentChipLabel(
-  option: Pick<LibraryComponentOption, 'display' | 'position'>
+  option: Pick<ComponentEntry, 'display' | 'radicalNumber'>
 ): string {
-  return option.position ? `${option.display} (${option.position})` : option.display;
+  const position = getComponentPosition(option);
+  return position ? `${option.display} (${position})` : option.display;
 }
 
 export function ComponentPickerPanel({
@@ -68,13 +81,17 @@ export function ComponentPickerPanel({
     const byKey = new Map(options.map((opt) => [opt.component, opt]));
     return selectedComponents.map((key) => {
       const found = byKey.get(key);
-      return found ?? {
-        component: key,
-        display: key,
-        strokes: 0,
-        meanings: [],
-        count: 0,
-      };
+      return (
+        found ?? {
+          component: key,
+          componentNumber: 0,
+          display: key,
+          radicalNumber: null,
+          strokes: 0,
+          meanings: [],
+          count: 0,
+        }
+      );
     });
   }, [options, selectedComponents]);
 
@@ -176,10 +193,11 @@ export function ComponentPickerPanel({
                     opt.meanings.length > 0
                       ? ` — ${opt.meanings.join(', ')}`
                       : '';
+                  const position = getComponentPosition(opt);
                   const posHint =
-                    opt.position === 'L'
+                    position === 'L'
                       ? ' (left)'
-                      : opt.position === 'R'
+                      : position === 'R'
                         ? ' (right)'
                         : '';
                   const titleText = `${opt.display}${posHint}${meaningHint} (${opt.count} kanji)`;
@@ -211,7 +229,7 @@ export function ComponentPickerPanel({
                             : 'text-[#7A746A] dark:text-[#8E887D]'
                         }`}
                       >
-                        {opt.position ? `${opt.position}·${opt.count}` : opt.count}
+                        {position ? `${position}·${opt.count}` : opt.count}
                       </span>
                     </button>
                   );

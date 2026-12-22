@@ -11,7 +11,8 @@ public/data/
   kanji.json                 # 2,383-kanji dataset
   words.json                 # 7,811-word vocabulary dataset joined at seed time
   radicals.json              # 214 Kangxi radicals with meanings and variants
-  components.json            # jmdict-simplified KRADFILE kanji decomposition dataset
+  components.json            # 253 structured kanji components (display, strokes, meanings)
+  kanjiComponents.json       # jmdict-simplified KRADFILE kanji decomposition mapping
 src/
   domain/                    # Zero external, React, DOM, UI copy, or storage imports
     entities/                # kanji, progress, user, settings, activity, quiz, stroke
@@ -25,7 +26,7 @@ src/
       dexie/                 # DexieClient and IndexedDb repositories (Kanji, Radicals, Components, Progress, Activity, StrokeCache, User, Settings)
       unitOfWork.ts          # Wires Dexie repositories into UnitOfWork
     external/                # KanjiVgCdnClient (implements StrokeProvider)
-    seeds/                   # seedDatabase, seedKanji, seedRadicals, seedComponents, seedState
+    seeds/                   # seedDatabase, seedKanji, seedRadicals, seedComponents
   presentation/              # Consumes repository-backed application services via React Context; type-only imports from domain
     pages/                   # HomePage, KanjiListPage, KanjiDetailPage, SettingsPage, CreditsPage, OnboardingPage, ReviewPage, QuizPage, ScannerPage
     components/              # AppShell, StatusIndicator, Stroke players/pads, QuizQuestionCard, StudyStatsSection, ExtraReviewLimitPicker
@@ -104,10 +105,11 @@ erDiagram
   }
   COMPONENTS {
     string component PK
+    number componentNumber
     string display
+    number radicalNumber
     number strokes
     json meanings
-    string position
   }
   KANJI_COMPONENTS {
     string character PK

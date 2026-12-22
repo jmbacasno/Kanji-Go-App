@@ -225,7 +225,8 @@ function getAvailableRadicalOptions(
 function getAvailableComponentOptions(
   matchedKanji: readonly KanjiEntry[],
   kanjiComponentSets: ReadonlyMap<string, ReadonlySet<string>>,
-  componentList: readonly ComponentEntry[]
+  componentList: readonly ComponentEntry[],
+  usedDeckParts: ReadonlySet<string>
 ): LibraryComponentOption[] {
   const counts = new Map<string, number>();
   for (const kanji of matchedKanji) {
@@ -237,15 +238,14 @@ function getAvailableComponentOptions(
   }
 
   return componentList
+    .filter((entry) => usedDeckParts.has(entry.component))
     .map((entry) => ({
       ...entry,
       count: counts.get(entry.component) ?? 0,
     }))
     .sort((a, b) => {
       if (a.strokes !== b.strokes) return a.strokes - b.strokes;
-      const cmp = a.display.localeCompare(b.display, 'ja');
-      if (cmp !== 0) return cmp;
-      return (a.position ?? '').localeCompare(b.position ?? '');
+      return a.componentNumber - b.componentNumber;
     });
 }
 
@@ -345,8 +345,13 @@ export class KanjiService {
     ]);
 
     const kanjiComponentSets = new Map<string, Set<string>>();
+    const usedDeckParts = new Set<string>();
     for (const row of kanjiComponentsList) {
-      kanjiComponentSets.set(row.character, new Set(row.components));
+      const partSet = new Set(row.components);
+      kanjiComponentSets.set(row.character, partSet);
+      for (const part of partSet) {
+        usedDeckParts.add(part);
+      }
     }
 
     const levelOptions = getAvailableLevelOptions(kanjiList, settings.goalType);
@@ -404,7 +409,8 @@ export class KanjiService {
     const componentOptions = getAvailableComponentOptions(
       hasComponentFilter ? filtered : crossLevelForComponents,
       kanjiComponentSets,
-      componentList
+      componentList,
+      usedDeckParts
     );
     const items = sortKanjiEntries(filtered, progress, filters.sortBy);
 

@@ -12,7 +12,7 @@ export class IndexedDbComponentRepository implements ComponentRepository {
     const rows = await this.db.components.toArray();
     rows.sort((a, b) => {
       if (a.strokes !== b.strokes) return a.strokes - b.strokes;
-      return a.display.localeCompare(b.display, 'ja');
+      return a.componentNumber - b.componentNumber;
     });
     return rows;
   }

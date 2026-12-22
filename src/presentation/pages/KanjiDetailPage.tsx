@@ -13,6 +13,7 @@ import {
 import { toLocalDateKey } from '@/presentation/utils/dateKey';
 import type { MasteryStatus } from '@/domain/entities/progress';
 import { useQuery } from '@tanstack/react-query';
+import { getComponentPosition } from '@/presentation/components/ComponentPickerPanel';
 import { KanjiPracticePanel } from '@/presentation/components/KanjiPracticePanel';
 import { KanjiStrokePlayer } from '@/presentation/components/KanjiStrokePlayer';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
@@ -279,32 +280,35 @@ export function KanjiDetailPage() {
                     Components
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {kanjiComponents.map((comp) => (
-                      <Link
-                        key={comp.component}
-                        to={`/library?component=${encodeURIComponent(comp.component)}`}
-                        title={
-                          comp.meanings.length > 0
-                            ? `${comp.display} — ${comp.meanings.join(', ')}`
-                            : comp.display
-                        }
-                        className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#DDD6C6] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] text-sm hover:border-[#23406B] transition-colors"
-                      >
-                        <span className="font-display font-bold leading-none">
-                          {comp.display}
-                        </span>
-                        {comp.position && (
-                          <span className="font-mono text-[10px] text-[#5E5A52] dark:text-[#A39E93]">
-                            {comp.position}
+                    {kanjiComponents.map((comp) => {
+                      const position = getComponentPosition(comp);
+                      return (
+                        <Link
+                          key={comp.component}
+                          to={`/library?component=${encodeURIComponent(comp.component)}`}
+                          title={
+                            comp.meanings.length > 0
+                              ? `${comp.display} — ${comp.meanings.join(', ')}`
+                              : comp.display
+                          }
+                          className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#DDD6C6] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] text-sm hover:border-[#23406B] transition-colors"
+                        >
+                          <span className="font-display font-bold leading-none">
+                            {comp.display}
                           </span>
-                        )}
-                        {comp.meanings[0] && (
-                          <span className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                            {comp.meanings[0]}
-                          </span>
-                        )}
-                      </Link>
-                    ))}
+                          {position && (
+                            <span className="font-mono text-[10px] text-[#5E5A52] dark:text-[#A39E93]">
+                              {position}
+                            </span>
+                          )}
+                          {comp.meanings[0] && (
+                            <span className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
+                              {comp.meanings[0]}
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               )}

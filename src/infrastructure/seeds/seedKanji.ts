@@ -1,12 +1,6 @@
 import type { JlptLevel, KanjiEntry, KanjiWord } from '@/domain/entities/kanji';
 import type { KanjiRepository } from '@/domain/repositories/KanjiRepository';
-import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
-import {
-  readSeedState,
-  writeSeedState,
-} from '@/infrastructure/seeds/seedState';
 
-const KANJI_SEED_VERSION = 2;
 const DEFAULT_KANJI_DATA_URL = '/data/kanji.json';
 const DEFAULT_WORDS_DATA_URL = '/data/words.json';
 
@@ -52,16 +46,10 @@ function parseStringArray(value: unknown): string[] {
 
 export async function seedKanji(
   kanjiRepository: KanjiRepository,
-  db: DexieClient,
   kanjiDataUrl: string = DEFAULT_KANJI_DATA_URL,
   wordsDataUrl: string = DEFAULT_WORDS_DATA_URL
 ): Promise<void> {
-  const [existingCount, seedState] = await Promise.all([
-    kanjiRepository.count(),
-    readSeedState(db),
-  ]);
-
-  if (existingCount > 0 && seedState.kanjiVersion === KANJI_SEED_VERSION) {
+  if ((await kanjiRepository.count()) > 0) {
     return;
   }
 
@@ -123,5 +111,4 @@ export async function seedKanji(
 
   await kanjiRepository.clear();
   await kanjiRepository.saveMany(entries);
-  await writeSeedState(db, { kanjiVersion: KANJI_SEED_VERSION });
 }
