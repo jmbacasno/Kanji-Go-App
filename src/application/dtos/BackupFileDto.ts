@@ -1,35 +1,38 @@
 import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { UserSettingsRecord } from '@/domain/entities/settings';
+import type { Settings } from '@/domain/entities/settings';
+import type { UserRecord } from '@/domain/entities/user';
 
 export interface KanjiBackupDto {
   version: number;
   exportedAt: string;
-  settings: Omit<UserSettingsRecord, 'key'>;
+  user?: Partial<UserRecord>;
+  settings: Partial<Settings>;
   progress: KanjiProgressRecord[];
   activityLogs: ActivityLogRecord[];
 }
 
 export function createBackupDto(
-  settings: UserSettingsRecord,
+  user: UserRecord,
+  settings: Settings,
   progress: Record<string, KanjiProgressRecord>,
   activityLogs: Record<string, ActivityLogRecord>,
   exportedAt: string = new Date().toISOString()
 ): KanjiBackupDto {
   return {
-    version: 1,
+    version: 3,
     exportedAt,
-    settings: {
-      onboardingCompleted: settings.onboardingCompleted,
-      goalType: settings.goalType,
-      dailyTarget: settings.dailyTarget,
-      theme: settings.theme,
-      streakDays: settings.streakDays,
-      lastStudyDate: settings.lastStudyDate,
-      soundEnabled: settings.soundEnabled ?? true,
+    user: {
+      displayName: user.displayName,
+      dateOfBirth: user.dateOfBirth,
+      onboardingCompletedAt: user.onboardingCompletedAt,
       lastBackupExportAt: exportedAt,
-      dailyKanjiPick: settings.dailyKanjiPick ?? null,
-      dailyReviewTracker: settings.dailyReviewTracker ?? null,
+    },
+    settings: {
+      goalType: settings.goalType,
+      dailyReviewTarget: settings.dailyReviewTarget,
+      theme: settings.theme,
+      soundEnabled: settings.soundEnabled,
     },
     progress: Object.values(progress),
     activityLogs: Object.values(activityLogs),
@@ -61,7 +64,7 @@ export function validateBackupDto(raw: string):
     for (const item of parsed.progress) {
       if (
         !item ||
-        typeof item.kanjiId !== 'string' ||
+        typeof item.character !== 'string' ||
         !validStatuses.has(item.status)
       ) {
         return { valid: false, error: 'Invalid kanji progress entry detected.' };

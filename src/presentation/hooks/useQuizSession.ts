@@ -10,7 +10,8 @@ import {
 export interface QuizSessionSummary {
   questionCount: number;
   correctCount: number;
-  missedIds: string[];
+  missedCharacters: string[];
+  encounteredCharacters: string[];
 }
 
 interface UseQuizSessionOptions {
@@ -31,7 +32,7 @@ export function useQuizSession({
   const [strokeOutcome, setStrokeOutcome] =
     useState<StrokeRecallResult | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
-  const [missedIds, setMissedIds] = useState<string[]>([]);
+  const [missedCharacters, setMissedCharacters] = useState<string[]>([]);
   const [isStarting, setIsStarting] = useState(false);
 
   const currentQuestion = questions[cursor] ?? null;
@@ -56,7 +57,7 @@ export function useQuizSession({
         setSelectedOptionId(null);
         setStrokeOutcome(null);
         setCorrectCount(0);
-        setMissedIds([]);
+        setMissedCharacters([]);
         return true;
       } finally {
         setIsStarting(false);
@@ -71,7 +72,7 @@ export function useQuizSession({
     setSelectedOptionId(null);
     setStrokeOutcome(null);
     setCorrectCount(0);
-    setMissedIds([]);
+    setMissedCharacters([]);
   }, []);
 
   const handleSelectOption = useCallback(
@@ -84,10 +85,10 @@ export function useQuizSession({
         setCorrectCount((c) => c + 1);
       } else {
         playIncorrectSound(soundEnabled);
-        setMissedIds((prev) =>
-          prev.includes(currentQuestion.kanjiId)
+        setMissedCharacters((prev) =>
+          prev.includes(currentQuestion.kanjiCharacter)
             ? prev
-            : [...prev, currentQuestion.kanjiId]
+            : [...prev, currentQuestion.kanjiCharacter]
         );
       }
     },
@@ -104,10 +105,10 @@ export function useQuizSession({
         setCorrectCount((c) => c + 1);
       } else {
         setSelectedOptionId('stroke-hint');
-        setMissedIds((prev) =>
-          prev.includes(currentQuestion.kanjiId)
+        setMissedCharacters((prev) =>
+          prev.includes(currentQuestion.kanjiCharacter)
             ? prev
-            : [...prev, currentQuestion.kanjiId]
+            : [...prev, currentQuestion.kanjiCharacter]
         );
       }
     },
@@ -119,10 +120,14 @@ export function useQuizSession({
 
     if (cursor + 1 >= questions.length) {
       playQuizCompleteSound(soundEnabled);
+      const encounteredCharacters = Array.from(
+        new Set(questions.map((q) => q.kanjiCharacter))
+      );
       await onComplete({
         questionCount: questions.length,
         correctCount,
-        missedIds,
+        missedCharacters,
+        encounteredCharacters,
       });
       return;
     }
@@ -134,9 +139,9 @@ export function useQuizSession({
     currentQuestion,
     selectedOptionId,
     cursor,
-    questions.length,
+    questions,
     correctCount,
-    missedIds,
+    missedCharacters,
     onComplete,
     soundEnabled,
   ]);
@@ -182,7 +187,7 @@ export function useQuizSession({
     answeredSoFar,
     correctCount,
     scorePercentage,
-    missedIds,
+    missedCharacters,
     isStarting,
     startRound,
     resetSession,

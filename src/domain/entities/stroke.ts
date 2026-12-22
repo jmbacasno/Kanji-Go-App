@@ -17,5 +17,6 @@ export interface KanjiStrokeData {
 }
 
 export interface StrokeCacheRecord extends KanjiStrokeData {
+  character: string;
   cachedAt: string;
 }

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   Award,
   BookmarkPlus,
+  BookOpen,
   CheckCircle2,
   ListChecks,
   Play,
@@ -15,8 +16,18 @@ import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { QuizMode, QuizPoolFilter } from '@/domain/entities/quiz';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
+import {
+  useKanjiListQuery,
+  useProgressMapQuery,
+  useSettingsQuery,
+  useUpdateSettings,
+} from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useQuizSession } from '@/presentation/hooks/useQuizSession';
+import {
+  useAddManyToStudyList,
+  useRecordQuizCompletion,
+} from '@/presentation/hooks/useStudyMutations';
 import { QUIZ_TYPE_LABELS } from '@/presentation/utils/quizUi';
 
 const MODE_OPTIONS: {
@@ -63,15 +74,13 @@ const QUESTION_COUNTS = [5, 10, 20] as const;
 type QuizPhase = 'setup' | 'active' | 'summary';
 
 export function QuizPage() {
-  const {
-    kanjiList,
-    settings,
-    getProgressRecord,
-    updateSettings,
-    generateDeckQuiz,
-    recordQuizCompletion,
-    addManyToStudyList,
-  } = useAppServices();
+  const { quizService } = useAppServices();
+  const { kanjiList } = useKanjiListQuery();
+  const { getProgressRecord } = useProgressMapQuery();
+  const { settings } = useSettingsQuery();
+  const { mutateAsync: updateSettings } = useUpdateSettings();
+  const { mutateAsync: recordQuizCompletion } = useRecordQuizCompletion();
+  const { mutateAsync: addManyToStudyList } = useAddManyToStudyList();
   const soundEnabled = settings.soundEnabled ?? true;
 
   const [searchParams] = useSearchParams();
@@ -83,12 +92,22 @@ export function QuizPage() {
   const [questionCount, setQuestionCount] = useState<number>(10);
   const [phase, setPhase] = useState<QuizPhase>('setup');
   const [queuedNotice, setQueuedNotice] = useState<number | null>(null);
+  const [newlyLearnedCharacters, setNewlyLearnedCharacters] = useState<string[]>([]);
+  const [encounteredCharacters, setEncounteredCharacters] = useState<string[]>([]);
 
   const session = useQuizSession({
     soundEnabled,
     keyboardActive: phase === 'active',
-    onComplete: async ({ questionCount: completedCount }) => {
-      await recordQuizCompletion(completedCount);
+    onComplete: async ({
+      questionCount: completedCount,
+      encounteredCharacters: sessionEncounteredCharacters,
+    }) => {
+      const markedCharacters = await recordQuizCompletion({
+        answeredCount: completedCount,
+        encounteredCharacters: sessionEncounteredCharacters,
+      });
+      setEncounteredCharacters(sessionEncounteredCharacters);
+      setNewlyLearnedCharacters(markedCharacters);
       setPhase('summary');
     },
   });
@@ -97,7 +116,7 @@ export function QuizPage() {
     let needsStudy = 0;
     let studyList = 0;
     for (const k of kanjiList) {
-      const rec = getProgressRecord(k.id);
+      const rec = getProgressRecord(k.character);
       if (rec.status !== 'mastered') needsStudy += 1;
       if (rec.inStudyList) studyList += 1;
     }
@@ -119,33 +138,57 @@ export function QuizPage() {
 
   const startQuiz = useCallback(async () => {
     const started = await startRound(() =>
-      generateDeckQuiz({ poolFilter, mode, questionCount })
+      quizService.generateDeckQuiz({ poolFilter, mode, questionCount })
     );
     if (!started) return;
 
     setQueuedNotice(null);
+    setNewlyLearnedCharacters([]);
+    setEncounteredCharacters([]);
     setPhase('active');
-  }, [generateDeckQuiz, mode, poolFilter, questionCount, startRound]);
+  }, [quizService, mode, poolFilter, questionCount, startRound]);
 
   const missedEntries = useMemo(() => {
-    const map = new Map<string, KanjiEntry>(kanjiList.map((k) => [k.id, k]));
-    return session.missedIds
-      .map((id) => map.get(id))
+    const map = new Map<string, KanjiEntry>(kanjiList.map((k) => [k.character, k]));
+    return session.missedCharacters
+      .map((ch) => map.get(ch))
       .filter((entry): entry is KanjiEntry => Boolean(entry));
-  }, [kanjiList, session.missedIds]);
+  }, [kanjiList, session.missedCharacters]);
 
-  const missedNotInStudyListIds = useMemo(
+  const newlyLearnedEntries = useMemo(() => {
+    const map = new Map<string, KanjiEntry>(kanjiList.map((k) => [k.character, k]));
+    return newlyLearnedCharacters
+      .map((ch) => map.get(ch))
+      .filter((entry): entry is KanjiEntry => Boolean(entry));
+  }, [kanjiList, newlyLearnedCharacters]);
+
+  const startRetryQuiz = useCallback(async () => {
+    const characters = missedEntries.map((k) => k.character);
+    if (characters.length === 0) return;
+
+    const started = await startRound(() =>
+      quizService.generateRetryQuiz({ characters, mode })
+    );
+    if (!started) return;
+
+    setQueuedNotice(null);
+    setNewlyLearnedCharacters([]);
+    setEncounteredCharacters([]);
+    setPhase('active');
+  }, [quizService, missedEntries, mode, startRound]);
+
+  const missedNotInStudyListCharacters = useMemo(
     () =>
       missedEntries
-        .filter((k) => !getProgressRecord(k.id).inStudyList)
-        .map((k) => k.id),
+        .filter((k) => !getProgressRecord(k.character).inStudyList)
+        .map((k) => k.character),
     [missedEntries, getProgressRecord]
   );
 
   const handleQueueMissed = async () => {
-    if (missedNotInStudyListIds.length === 0) return;
-    const count = missedNotInStudyListIds.length;
-    await addManyToStudyList(missedNotInStudyListIds);
+    if (missedNotInStudyListCharacters.length === 0) return;
+    const count = missedNotInStudyListCharacters.length;
+    await addManyToStudyList(missedNotInStudyListCharacters);
     setQueuedNotice(count);
   };
 
@@ -157,7 +200,7 @@ export function QuizPage() {
             Kanji Quiz
           </h1>
           <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-            Recognition, context word &amp; stroke recall drills — logs daily activity without altering SRS card intervals.
+            Recognition, context word &amp; stroke recall drills — marks newly encountered kanji as Learning without altering SRS review schedules.
           </p>
         </div>
 
@@ -404,33 +447,125 @@ export function QuizPage() {
             </div>
           </section>
 
+          <section
+            aria-label="Your Progress"
+            className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-xl font-bold">
+                  Your Progress
+                </h3>
+                <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
+                  {newlyLearnedEntries.length > 0
+                    ? `${newlyLearnedEntries.length} new ${
+                        newlyLearnedEntries.length === 1 ? 'kanji' : 'kanji'
+                      } encountered in this quiz ${
+                        newlyLearnedEntries.length === 1 ? 'is' : 'are'
+                      } now marked Learning.`
+                    : `All ${encounteredCharacters.length} kanji in this quiz were already tracked.`}
+                </p>
+              </div>
+              <BookOpen
+                className="w-5 h-5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
+                aria-hidden="true"
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 py-3 border-y border-[#E5E1D8] dark:border-[#2C2A25] text-center">
+              <div className="space-y-0.5">
+                <div className="font-mono text-2xl font-bold tabular-nums text-[#23406B] dark:text-[#6D94CE]">
+                  {newlyLearnedEntries.length}
+                </div>
+                <div className="text-[11px] text-[#5E5A52] dark:text-[#A39E93]">
+                  Marked Learning
+                </div>
+              </div>
+              <div className="space-y-0.5">
+                <div className="font-mono text-2xl font-bold tabular-nums text-[#1C1B19] dark:text-[#F3EFE6]">
+                  {Math.max(0, encounteredCharacters.length - newlyLearnedEntries.length)}
+                </div>
+                <div className="text-[11px] text-[#5E5A52] dark:text-[#A39E93]">
+                  Already tracked
+                </div>
+              </div>
+              <div className="space-y-0.5">
+                <div className="font-mono text-2xl font-bold tabular-nums text-[#1C1B19] dark:text-[#F3EFE6]">
+                  {session.questions.length}
+                </div>
+                <div className="text-[11px] text-[#5E5A52] dark:text-[#A39E93]">
+                  Practiced
+                </div>
+              </div>
+            </div>
+
+            {newlyLearnedEntries.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {newlyLearnedEntries.map((kanji) => {
+                  const rec = getProgressRecord(kanji.character);
+                  return (
+                    <Link
+                      key={kanji.character}
+                      to={`/kanji/${encodeURIComponent(kanji.character)}`}
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] hover:border-[#2B4C7E] transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="font-display text-2xl font-bold shrink-0">
+                          {kanji.character}
+                        </span>
+                        <span className="text-sm font-medium truncate">
+                          {kanji.meanings.join(' / ')}
+                        </span>
+                      </div>
+                      <StatusIndicator status={rec.status} />
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
           {missedEntries.length > 0 && (
             <section className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-5 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-3">
                 <div>
                   <h3 className="font-display text-xl font-bold">
-                    Needs Practice ({missedEntries.length})
+                    Missed Kanji ({missedEntries.length})
                   </h3>
                   <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                    Inspect stroke order or add missed kanji to your study list.
+                    Inspect stroke order, save them to your Study List, or retry them now.
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={missedNotInStudyListIds.length === 0}
-                  onClick={() => {
-                    void handleQueueMissed();
-                  }}
-                  className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#2B4C7E] text-xs font-medium text-white hover:bg-[#223E68] disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <BookmarkPlus className="w-4 h-4" aria-hidden="true" />
-                  <span>
-                    {missedNotInStudyListIds.length > 0
-                      ? `Add ${missedNotInStudyListIds.length} to Study List`
-                      : 'All in Study List'}
-                  </span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={missedNotInStudyListCharacters.length === 0}
+                    onClick={() => {
+                      void handleQueueMissed();
+                    }}
+                    className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#2B4C7E] text-xs font-medium text-white hover:bg-[#223E68] disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <BookmarkPlus className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {missedNotInStudyListCharacters.length > 0
+                        ? `Add ${missedNotInStudyListCharacters.length} to Study List`
+                        : 'All in Study List'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={session.isStarting}
+                    onClick={() => {
+                      void startRetryQuiz();
+                    }}
+                    className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#C83E3B] text-xs font-medium text-white hover:bg-[#AE322F] disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                    <span>Retry {missedEntries.length} Missed Kanji</span>
+                  </button>
+                </div>
               </div>
 
               {queuedNotice !== null && (
@@ -442,11 +577,11 @@ export function QuizPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {missedEntries.map((kanji) => {
-                  const rec = getProgressRecord(kanji.id);
+                  const rec = getProgressRecord(kanji.character);
                   return (
                     <Link
-                      key={kanji.id}
-                      to={`/kanji/${kanji.id}`}
+                      key={kanji.character}
+                      to={`/kanji/${encodeURIComponent(kanji.character)}`}
                       className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] hover:border-[#2B4C7E] transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">

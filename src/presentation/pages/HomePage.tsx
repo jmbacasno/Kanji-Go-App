@@ -17,8 +17,18 @@ import {
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import { StudyStatsSection } from '@/presentation/components/StudyStatsSection';
+import { queryKeys } from '@/presentation/hooks/queryKeys';
+import {
+  useSettingsQuery,
+  useUpdateSettings,
+  useUserQuery,
+} from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useFocusNow } from '@/presentation/hooks/useFocusNow';
+import {
+  useIncreaseTodayReviewLimit,
+  usePinDailyKanji,
+} from '@/presentation/hooks/useStudyMutations';
 import { GOAL_LABELS, getGoalScopeCaption } from '@/presentation/utils/goalUi';
 import {
   formatReviewDateLabel,
@@ -28,42 +38,41 @@ import {
 export function HomePage() {
   const navigate = useNavigate();
   const { now, todayKey } = useFocusNow();
-  const {
-    hydrated,
-    settings,
-    dataVersion,
-    getHomeOverview,
-    getReviewDayState,
-    setDailyKanjiPick,
-    increaseTodayReviewLimit,
-    updateSettings,
-  } = useAppServices();
+  const { studyDashboardService, reviewService } = useAppServices();
+  const { hydrated, user } = useUserQuery();
+  const { settings } = useSettingsQuery();
+  const { mutateAsync: updateSettings } = useUpdateSettings();
+  const { mutateAsync: pinDailyKanji } = usePinDailyKanji();
+  const { mutateAsync: increaseTodayReviewLimit } =
+    useIncreaseTodayReviewLimit();
   const [showMorePicker, setShowMorePicker] = useState(false);
   const [isIncreasingLimit, setIsIncreasingLimit] = useState(false);
 
   const greeting = getTimeGreeting(now);
+  const displayName = user.displayName.trim();
 
   const overviewQuery = useQuery({
-    queryKey: ['home-overview', dataVersion, todayKey],
-    queryFn: () => getHomeOverview(now),
+    queryKey: [...queryKeys.homeOverview, todayKey],
+    queryFn: () => studyDashboardService.getHomeOverview(now),
     enabled: hydrated,
     placeholderData: keepPreviousData,
   });
 
   const reviewQuery = useQuery({
-    queryKey: ['review-day-state', dataVersion, todayKey],
-    queryFn: () => getReviewDayState(now),
+    queryKey: [...queryKeys.reviewDayState, todayKey],
+    queryFn: () => reviewService.getReviewDayState(now),
     enabled: hydrated,
     placeholderData: keepPreviousData,
   });
 
   const todaysKanji = overviewQuery.data?.todaysKanji ?? null;
+  const todaysKanjiPinned = overviewQuery.data?.todaysKanjiPinned ?? false;
 
   useEffect(() => {
-    if (todaysKanji && settings.dailyKanjiPick?.dateKey !== todayKey) {
-      void setDailyKanjiPick(todayKey, todaysKanji.id);
+    if (todaysKanji && !todaysKanjiPinned) {
+      void pinDailyKanji({ dateKey: todayKey, character: todaysKanji.character });
     }
-  }, [todaysKanji, settings.dailyKanjiPick?.dateKey, todayKey, setDailyKanjiPick]);
+  }, [todaysKanji, todaysKanjiPinned, todayKey, pinDailyKanji]);
 
   if (!overviewQuery.data || !reviewQuery.data) {
     return (
@@ -90,7 +99,7 @@ export function HomePage() {
             className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#1F1D1B] dark:text-[#F3EFE6]"
             style={{ textWrap: 'balance' }}
           >
-            {greeting}
+            {displayName ? `${greeting}, ${displayName}` : greeting}
           </h1>
         </div>
 
@@ -143,11 +152,12 @@ export function HomePage() {
 
             <div className="space-y-3">
               <p className="text-xs text-[#5E5A52] dark:text-[#A39E93] leading-relaxed">
-                Study a new kanji and mark it Learning to review it today.
+                Add a kanji to your Study List to mark it Learning and queue it
+                for review.
               </p>
               {reviewState.nextNewKanji && (
                 <Link
-                  to={`/kanji/${reviewState.nextNewKanji.id}`}
+                  to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
                   className="w-full min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <span>Study a new kanji</span>
@@ -318,7 +328,7 @@ export function HomePage() {
               <div className="flex flex-col sm:flex-row gap-2.5">
                 {reviewState.nextNewKanji && (
                   <Link
-                    to={`/kanji/${reviewState.nextNewKanji.id}`}
+                    to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
                     className="flex-1 min-h-[48px] px-4 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <span>Study a new kanji</span>
@@ -473,7 +483,7 @@ export function HomePage() {
             </div>
 
             <Link
-              to={`/kanji/${todaysKanji.id}`}
+              to={`/kanji/${encodeURIComponent(todaysKanji.character)}`}
               className="w-full min-h-[48px] px-5 rounded-[6px] bg-[#23406B] hover:bg-[#1B3356] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
             >
               <span>Study</span>

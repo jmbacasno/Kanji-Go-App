@@ -1,13 +1,3 @@
-export type KanjiCategory =
-  | 'Numbers'
-  | 'Nature'
-  | 'Elements'
-  | 'People & Body'
-  | 'Time & Space'
-  | 'Actions'
-  | 'Society & Life'
-  | 'Foundations';
-
 export type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
 
 export type StudyGoalId =
@@ -16,39 +6,30 @@ export type StudyGoalId =
   | 'jlpt-n3'
   | 'jlpt-n2'
   | 'jlpt-n1'
-  | 'grade-1'
-  | 'grade-2'
-  | 'grade-3'
-  | 'grade-4'
-  | 'grade-5'
-  | 'grade-6'
-  | 'secondary'
-  | 'all-joyo';
+  | 'all-jlpt';
 
-export type GoalType = StudyGoalId | 'daily-habit' | 'reading-fluency';
+export type GoalType = StudyGoalId;
 
-export interface KanjiExample {
+export interface KanjiWord {
   word: string;
   reading: string;
-  meaning: string;
+  romaji: string;
+  meanings: string[];
 }
 
 export interface KanjiEntry {
-  id: string;
   character: string;
   unicode: string;
-  meanings: string[];
-  onyomi: string[];
-  kunyomi: string[];
-  strokeCount: number;
-  jlptLevel?: JlptLevel;
+  level?: JlptLevel;
+  strokes: number;
   grade: number;
   frequency?: number | null;
-  learningOrder?: number;
-  category: KanjiCategory;
   radical: string;
-  mnemonic: string;
-  examples: KanjiExample[];
+  onyomi: string[];
+  kunyomi: string[];
+  nanori: string[];
+  meanings: string[];
+  words: KanjiWord[];
 }
 
 export type LibraryLevelFilter =
@@ -57,22 +38,45 @@ export type LibraryLevelFilter =
   | 'jlpt-n4'
   | 'jlpt-n3'
   | 'jlpt-n2'
-  | 'jlpt-n1'
-  | 'grade-1'
-  | 'grade-2'
-  | 'grade-3'
-  | 'grade-4'
-  | 'grade-5'
-  | 'grade-6'
-  | 'secondary';
+  | 'jlpt-n1';
 
 export type LibraryStatusFilter = 'all' | 'new' | 'learning' | 'mastered';
 
+export type LibraryStudyListFilter = 'all' | 'in' | 'not-in';
+
 export type LibrarySortOption =
-  | 'learning-order'
   | 'frequency'
   | 'stroke-count'
   | 'recently-updated';
+
+export interface RadicalEntry {
+  radical: string;
+  radicalNumber: number;
+  strokes: number;
+  meanings: string[];
+  variants: string[];
+}
+
+export interface LibraryRadicalOption extends RadicalEntry {
+  count: number;
+}
+
+export interface ComponentEntry {
+  component: string;
+  display: string;
+  strokes: number;
+  meanings: string[];
+  position?: string;
+}
+
+export interface KanjiComponentsEntry {
+  character: string;
+  components: string[];
+}
+
+export interface LibraryComponentOption extends ComponentEntry {
+  count: number;
+}
 
 export interface LibraryLevelOption {
   value: LibraryLevelFilter;
@@ -84,14 +88,18 @@ export interface KanjiFilterQuery {
   query: string;
   level?: LibraryLevelFilter;
   status: LibraryStatusFilter;
+  studyList?: LibraryStudyListFilter;
+  radical?: string | null;
+  components?: string[];
   sortBy: LibrarySortOption;
-  studyListOnly?: boolean;
 }
 
 export interface FilteredKanjiResult {
   items: KanjiEntry[];
   totalCount: number;
   levelOptions: LibraryLevelOption[];
+  radicalOptions: LibraryRadicalOption[];
+  componentOptions: LibraryComponentOption[];
   defaultLevel: LibraryLevelFilter;
 }
 

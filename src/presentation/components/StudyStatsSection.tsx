@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Calendar, ChevronDown, ChevronUp, TrendingUp } from 'lucide-react';
+import { queryKeys } from '@/presentation/hooks/queryKeys';
+import { useAppBootstrap } from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useFocusNow } from '@/presentation/hooks/useFocusNow';
 import { GOAL_LABELS } from '@/presentation/utils/goalUi';
@@ -28,15 +30,16 @@ export function StudyStatsSection({
   remainingInGoal,
   totalInGoal,
 }: StudyStatsSectionProps) {
-  const { hydrated, dataVersion, getStudyStats } = useAppServices();
+  const { studyDashboardService } = useAppServices();
+  const { hydrated } = useAppBootstrap();
 
   const { now, todayKey } = useFocusNow();
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
   const statsQuery = useQuery({
-    queryKey: ['study-stats', dataVersion, todayKey, remainingInGoal],
-    queryFn: () => getStudyStats(now, remainingInGoal),
+    queryKey: [...queryKeys.studyStats, todayKey, remainingInGoal],
+    queryFn: () => studyDashboardService.getStudyStats(now, remainingInGoal),
     enabled: hydrated,
     placeholderData: keepPreviousData,
   });

@@ -8,56 +8,59 @@ Kanji Go follows Relaxed Clean Architecture with ESLint-enforced one-way depende
 
 ```text
 public/data/
-  joyoKanji.json             # Static 183-kanji Jōyō deck
-  kanjivgStrokes.json        # Offline KanjiVG fallback strokes
+  kanji.json                 # 2,383-kanji dataset
+  words.json                 # 7,811-word vocabulary dataset joined at seed time
+  radicals.json              # 214 Kangxi radicals with meanings and variants
+  components.json            # jmdict-simplified KRADFILE kanji decomposition dataset
 src/
   domain/                    # Zero external, React, DOM, UI copy, or storage imports
-    entities/                # kanji, progress, settings, activity, quiz, stroke
-    repositories/            # Async repository interfaces only
+    entities/                # kanji, progress, user, settings, activity, quiz, stroke
+    repositories/            # Async repository interfaces & UnitOfWork bundle
     services/                # Pure business rules & FSRS scheduling
   application/               # Imports domain only
     dtos/                    # BackupFileDto.ts (JSON backup schema & validation)
-    usecases/                # KanjiUseCases, StudyDashboardUseCases, ScannerUseCases, MarkKanjiProgressUseCase, ReviewUseCases, CompleteOnboardingUseCase, QuizUseCases, BackupUseCases
-  infrastructure/            # Storage/network clients, pure CRUD repositories, and dataset seeders
-    clients/                 # DexieClient (IndexedDB), LocalStorageClient, KanjiVgCdnClient
-    repositories/            # IndexedDbKanjiRepository, IndexedDbProgressRepository, IndexedDbActivityRepository, IndexedDbStrokeCacheRepository, LocalStorageSettingsRepository, KanjiVgStrokeRepository
-    seeds/                   # seedDatabase, seedKanji, seedStrokeCache, seedState
-  presentation/              # Consumes repository-backed use cases via React Context; type-only imports from domain
+    services/                # KanjiService, StrokeService, StudyDashboardService, ScannerService, ProgressService, ReviewService, OnboardingService, QuizService, BackupService, UserService, SettingsService
+  infrastructure/            # Persistence, external clients, and dataset seeders
+    persistence/
+      dexie/                 # DexieClient and IndexedDb repositories (Kanji, Radicals, Components, Progress, Activity, StrokeCache, User, Settings)
+      unitOfWork.ts          # Wires Dexie repositories into UnitOfWork
+    external/                # KanjiVgCdnClient (implements StrokeProvider)
+    seeds/                   # seedDatabase, seedKanji, seedRadicals, seedComponents, seedState
+  presentation/              # Consumes repository-backed application services via React Context; type-only imports from domain
     pages/                   # HomePage, KanjiListPage, KanjiDetailPage, SettingsPage, CreditsPage, OnboardingPage, ReviewPage, QuizPage, ScannerPage
     components/              # AppShell, StatusIndicator, Stroke players/pads, QuizQuestionCard, StudyStatsSection, ExtraReviewLimitPicker
-    hooks/                   # useAppServices, useFocusNow, useQuizSession, useStrokes, soundEffects
-    utils/                   # dateKey, goalUi, studyFormatters, quizUi, geometry, strokeMatcher, svgPathSampler
-    context/                 # AppServicesContext & AppServicesProvider
+    hooks/                   # useAppServices, useAppData, useStudyMutations, queryKeys, useFocusNow, useQuizSession, useStrokes, soundEffects
+    stores/                  # useUiStore (Zustand store for ephemeral UI state like library filters/scroll)
+    utils/                   # dateKey, goalUi, studyFormatters, quizUi, themeHint, geometry, strokeMatcher, svgPathSampler
+    context/                 # AppServicesContext & AppServicesProvider (DI-only container)
     theme/                   # theme.css (Washi Light & Sumi Dark tokens)
-  composition.ts             # Composition root factory wiring repositories & use cases
-  main.tsx                   # Entry point bootstrapping createAppServices() into AppServicesProvider
+  composition.ts             # Composition root factory wiring repositories & application services
+  main.tsx                   # Entry point bootstrapping QueryClientProvider & AppServicesProvider
 ```
 
 ### Dependency Rules
 1. `domain/` imports nothing from `application/`, `infrastructure/`, `presentation/`, React, DOM, UI strings/locale formatting, or browser storage.
-2. `application/` imports only from `domain/` and `application/dtos/`, exposing cohesive repository-backed use cases (`application/usecases/*`).
-3. `infrastructure/` implements async `domain/repositories/` interfaces using Dexie IndexedDB, `localStorage`, and static JSON fetches.
-4. `presentation/` imports runtime behaviors exclusively from `application/` (use cases via `useAppServices`) and UI helpers from `presentation/utils/`. Only `import type` is permitted from `domain/`, and direct `infrastructure/` imports are forbidden (enforced via `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs`).
+2. `application/` imports only from `domain/` and `application/dtos/`, exposing cohesive repository-backed application services (`application/services/*`).
+3. `infrastructure/` implements async `domain/repositories/` interfaces using Dexie IndexedDB and static JSON fetches.
+4. `presentation/` imports runtime behaviors exclusively from `application/` (services via `useAppServices`) and UI helpers from `presentation/utils/`. Only `import type` is permitted from `domain/`, and direct `infrastructure/` imports are forbidden (enforced via `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs`).
 5. Only `src/composition.ts` and `src/main.tsx` wire concrete classes into the application.
 
 ## 2. Data Flow Diagram
 ```mermaid
 flowchart LR
   Main["src/main.tsx"] --> Comp["src/composition.ts"]
-  Comp --> Ctx["AppServicesProvider (Context)"]
+  Comp --> Ctx["AppServicesProvider (DI-only Context)"]
   Ctx --> Pages["presentation/pages/*"]
-  Pages --> Hooks["useAppServices / useFocusNow / useStrokes"]
+  Pages --> Hooks["TanStack Query hooks + Zustand useUiStore"]
   Pages --> Utils["presentation/utils/* (UI formatting, dates & labels)"]
-  Pages --> UseCases["application/usecases/*"]
-  UseCases --> Domain["domain/services/* (pure logic)"]
-  UseCases --> Repos["domain/repositories/* (async interfaces)"]
-  Repos -. implemented by .-> IDB["IndexedDb Kanji / Progress / Activity / StrokeCache Repositories"]
-  Repos -. implemented by .-> LS["LocalStorageSettingsRepository"]
-  Repos -. implemented by .-> StrokeRepo["KanjiVgStrokeRepository"]
-  IDB --> DexieClient["DexieClient (IndexedDB)"]
-  LS --> LSClient["LocalStorageClient"]
-  StrokeRepo --> IDB
-  StrokeRepo --> CdnClient["KanjiVgCdnClient (KanjiVG CDN)"]
+  Pages --> AppServices["application/services/*"]
+  AppServices --> Domain["domain/services/* (pure logic)"]
+  AppServices --> UoW["domain/repositories/UnitOfWork"]
+  AppServices --> StrokePort["domain/repositories/StrokeProvider"]
+  UoW -. implemented by .-> PersistenceUoW["infrastructure/persistence/unitOfWork.ts"]
+  StrokePort -. implemented by .-> CdnClient["external/KanjiVgCdnClient (KanjiVG CDN)"]
+  PersistenceUoW --> IDB["persistence/dexie/* (Kanji, Progress, Activity, StrokeCache, User, Settings)"]
+  IDB --> DexieClient["DexieClient (IndexedDB + meta)"]
   Comp --> Seeds["infrastructure/seeds/* (startup seedDatabase)"]
   Seeds --> IDB
   Seeds --> PublicData["public/data/*.json"]
@@ -66,30 +69,52 @@ flowchart LR
 ## 3. Entity-Relationship Diagram
 ```mermaid
 erDiagram
-  USER_SETTINGS {
-    string key PK
-    boolean onboardingCompleted
-    string goalType
-    number dailyTarget
-    string theme
-    number streakDays
-    string lastStudyDate
-    boolean soundEnabled
+  USER {
+    string displayName
+    string dateOfBirth
+    string onboardingCompletedAt
     string lastBackupExportAt
-    json dailyKanjiPick
-    json dailyReviewTracker
+  }
+  SETTINGS {
+    string goalType
+    number dailyReviewTarget
+    string theme
+    boolean soundEnabled
   }
   KANJI {
-    string id PK
-    string character UK
+    string character PK
     string unicode
-    number strokeCount
-    string jlptLevel
+    string level
+    number strokes
     number grade
-    number learningOrder
+    number frequency
+    string radical
+    json onyomi
+    json kunyomi
+    json nanori
+    json meanings
+    json words
+  }
+  RADICALS {
+    string radical PK
+    number radicalNumber
+    number strokes
+    json meanings
+    json variants
+  }
+  COMPONENTS {
+    string component PK
+    string display
+    number strokes
+    json meanings
+    string position
+  }
+  KANJI_COMPONENTS {
+    string character PK
+    json components
   }
   KANJI_PROGRESS {
-    string kanjiId PK
+    string character PK
     string status
     number correctCount
     number attemptCount
@@ -102,14 +127,18 @@ erDiagram
     string dateKey PK
     number reviewedCount
     number learnedCount
+    json reviewedCharacters
+    number extraReviewLimit
+    string dailyKanjiPick
   }
   STROKE_CACHE {
-    string code PK
+    string character PK
+    string code
     json paths
     json nums
     string cachedAt
   }
 
-  USER_SETTINGS ||--o{ ACTIVITY_LOGS : drives_streak
-  USER_SETTINGS ||--o{ KANJI_PROGRESS : configures_target
+  SETTINGS ||--o{ ACTIVITY_LOGS : configures_daily_limit
+  SETTINGS ||--o{ KANJI_PROGRESS : configures_target
 ```

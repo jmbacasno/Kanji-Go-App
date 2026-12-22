@@ -1,10 +1,8 @@
 import { useContext } from 'react';
-import {
-  AppServicesContext,
-  type AppServicesContextValue,
-} from '@/presentation/context/AppServicesContext';
+import type { AppServices } from '@/composition';
+import { AppServicesContext } from '@/presentation/context/AppServicesContext';
 
-export function useAppServices(): AppServicesContextValue {
+export function useAppServices(): AppServices {
   const ctx = useContext(AppServicesContext);
   if (!ctx) {
     throw new Error('useAppServices must be used inside AppServicesProvider');

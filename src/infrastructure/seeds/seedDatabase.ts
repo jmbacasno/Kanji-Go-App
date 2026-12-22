@@ -1,16 +1,23 @@
+import type { ComponentRepository } from '@/domain/repositories/ComponentRepository';
 import type { KanjiRepository } from '@/domain/repositories/KanjiRepository';
-import type { StrokeCacheRepository } from '@/domain/repositories/StrokeCacheRepository';
-import type { LocalStorageClient } from '@/infrastructure/clients/LocalStorageClient';
+import type { RadicalRepository } from '@/domain/repositories/RadicalRepository';
+import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
+import { seedComponents } from '@/infrastructure/seeds/seedComponents';
 import { seedKanji } from '@/infrastructure/seeds/seedKanji';
-import { seedStrokeCache } from '@/infrastructure/seeds/seedStrokeCache';
+import { seedRadicals } from '@/infrastructure/seeds/seedRadicals';
 
 export async function seedDatabase(deps: {
   kanjiRepository: KanjiRepository;
-  strokeCacheRepository: StrokeCacheRepository;
-  storageClient: LocalStorageClient;
+  radicalRepository: RadicalRepository;
+  componentRepository: ComponentRepository;
+  db: DexieClient;
 }): Promise<void> {
-  await Promise.all([
-    seedKanji(deps.kanjiRepository, deps.storageClient),
-    seedStrokeCache(deps.strokeCacheRepository, deps.storageClient),
-  ]);
+  await seedKanji(deps.kanjiRepository, deps.db);
+  await seedRadicals(deps.radicalRepository, deps.db);
+  await seedComponents(
+    deps.componentRepository,
+    deps.kanjiRepository,
+    deps.radicalRepository,
+    deps.db
+  );
 }

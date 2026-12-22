@@ -1,6 +1,5 @@
 [
   {
-    "id": "ichi",
     "character": "一",
     "strokeCount": 1,
     "meanings": [
@@ -35,7 +34,6 @@
     "learningOrder": 1
   },
   {
-    "id": "ni",
     "character": "二",
     "strokeCount": 2,
     "meanings": [
@@ -69,7 +67,6 @@
     "learningOrder": 2
   },
   {
-    "id": "san",
     "character": "三",
     "strokeCount": 3,
     "meanings": [
@@ -103,7 +100,6 @@
     "learningOrder": 3
   },
   {
-    "id": "shi",
     "character": "四",
     "strokeCount": 5,
     "meanings": [
@@ -138,7 +134,6 @@
     "learningOrder": 4
   },
   {
-    "id": "go",
     "character": "五",
     "strokeCount": 4,
     "meanings": [
@@ -172,7 +167,6 @@
     "learningOrder": 5
   },
   {
-    "id": "roku",
     "character": "六",
     "strokeCount": 4,
     "meanings": [
@@ -206,7 +200,6 @@
     "learningOrder": 6
   },
   {
-    "id": "shichi",
     "character": "七",
     "strokeCount": 2,
     "meanings": [
@@ -240,7 +233,6 @@
     "learningOrder": 7
   },
   {
-    "id": "hachi",
     "character": "八",
     "strokeCount": 2,
     "meanings": [
@@ -274,7 +266,6 @@
     "learningOrder": 8
   },
   {
-    "id": "kyuu",
     "character": "九",
     "strokeCount": 2,
     "meanings": [
@@ -309,7 +300,6 @@
     "learningOrder": 9
   },
   {
-    "id": "juu",
     "character": "十",
     "strokeCount": 2,
     "meanings": [
@@ -344,7 +334,6 @@
     "learningOrder": 10
   },
   {
-    "id": "hyaku",
     "character": "百",
     "strokeCount": 6,
     "meanings": [
@@ -377,7 +366,6 @@
     "learningOrder": 11
   },
   {
-    "id": "sen",
     "character": "千",
     "strokeCount": 3,
     "meanings": [
@@ -410,7 +398,6 @@
     "learningOrder": 12
   },
   {
-    "id": "man",
     "character": "万",
     "strokeCount": 3,
     "meanings": [
@@ -444,7 +431,6 @@
     "learningOrder": 13
   },
   {
-    "id": "en",
     "character": "円",
     "strokeCount": 4,
     "meanings": [
@@ -479,7 +465,6 @@
     "learningOrder": 14
   },
   {
-    "id": "nichi",
     "character": "日",
     "strokeCount": 4,
     "meanings": [
@@ -516,7 +501,6 @@
     "learningOrder": 15
   },
   {
-    "id": "getsu",
     "character": "月",
     "strokeCount": 4,
     "meanings": [
@@ -551,7 +535,6 @@
     "learningOrder": 16
   },
   {
-    "id": "ka",
     "character": "火",
     "strokeCount": 4,
     "meanings": [
@@ -585,7 +568,6 @@
     "learningOrder": 17
   },
   {
-    "id": "sui",
     "character": "水",
     "strokeCount": 4,
     "meanings": [
@@ -618,7 +600,6 @@
     "learningOrder": 18
   },
   {
-    "id": "moku",
     "character": "木",
     "strokeCount": 4,
     "meanings": [
@@ -654,7 +635,6 @@
     "learningOrder": 19
   },
   {
-    "id": "kin",
     "character": "金",
     "strokeCount": 8,
     "meanings": [
@@ -691,7 +671,6 @@
     "learningOrder": 20
   },
   {
-    "id": "do",
     "character": "土",
     "strokeCount": 3,
     "meanings": [
@@ -726,7 +705,6 @@
     "learningOrder": 21
   },
   {
-    "id": "yama",
     "character": "山",
     "strokeCount": 3,
     "meanings": [
@@ -760,7 +738,6 @@
     "learningOrder": 22
   },
   {
-    "id": "kawa",
     "character": "川",
     "strokeCount": 3,
     "meanings": [
@@ -793,7 +770,6 @@
     "learningOrder": 23
   },
   {
-    "id": "hito",
     "character": "人",
     "strokeCount": 2,
     "meanings": [
@@ -827,7 +803,6 @@
     "learningOrder": 24
   },
   {
-    "id": "kuchi",
     "character": "口",
     "strokeCount": 3,
     "meanings": [
@@ -862,7 +837,6 @@
     "learningOrder": 25
   },
   {
-    "id": "me",
     "character": "目",
     "strokeCount": 5,
     "meanings": [
@@ -898,7 +872,6 @@
     "learningOrder": 26
   },
   {
-    "id": "te",
     "character": "手",
     "strokeCount": 4,
     "meanings": [
@@ -931,7 +904,6 @@
     "learningOrder": 27
   },
   {
-    "id": "mimi",
     "character": "耳",
     "strokeCount": 6,
     "meanings": [
@@ -964,7 +936,6 @@
     "learningOrder": 28
   },
   {
-    "id": "ashi",
     "character": "足",
     "strokeCount": 7,
     "meanings": [
@@ -1001,7 +972,6 @@
     "learningOrder": 29
   },
   {
-    "id": "ko",
     "character": "子",
     "strokeCount": 3,
     "meanings": [
@@ -1035,7 +1005,6 @@
     "learningOrder": 30
   },
   {
-    "id": "onna",
     "character": "女",
     "strokeCount": 3,
     "meanings": [
@@ -1071,7 +1040,6 @@
     "learningOrder": 31
   },
   {
-    "id": "otoko",
     "character": "男",
     "strokeCount": 7,
     "meanings": [
@@ -1106,7 +1074,6 @@
     "learningOrder": 32
   },
   {
-    "id": "chichi",
     "character": "父",
     "strokeCount": 4,
     "meanings": [
@@ -1139,7 +1106,6 @@
     "learningOrder": 33
   },
   {
-    "id": "haha",
     "character": "母",
     "strokeCount": 5,
     "meanings": [
@@ -1172,7 +1138,6 @@
     "learningOrder": 34
   },
   {
-    "id": "tomo",
     "character": "友",
     "strokeCount": 4,
     "meanings": [
@@ -1205,7 +1170,6 @@
     "learningOrder": 35
   },
   {
-    "id": "na",
     "character": "名",
     "strokeCount": 6,
     "meanings": [
@@ -1240,7 +1204,6 @@
     "learningOrder": 36
   },
   {
-    "id": "saki",
     "character": "先",
     "strokeCount": 6,
     "meanings": [
@@ -1275,7 +1238,6 @@
     "learningOrder": 37
   },
   {
-    "id": "sei",
     "character": "生",
     "strokeCount": 5,
     "meanings": [
@@ -1313,7 +1275,6 @@
     "learningOrder": 38
   },
   {
-    "id": "gaku",
     "character": "学",
     "strokeCount": 8,
     "meanings": [
@@ -1347,7 +1308,6 @@
     "learningOrder": 39
   },
   {
-    "id": "kou",
     "character": "校",
     "strokeCount": 10,
     "meanings": [
@@ -1378,7 +1338,6 @@
     "learningOrder": 40
   },
   {
-    "id": "nen",
     "character": "年",
     "strokeCount": 6,
     "meanings": [
@@ -1411,7 +1370,6 @@
     "learningOrder": 41
   },
   {
-    "id": "ji",
     "character": "時",
     "strokeCount": 10,
     "meanings": [
@@ -1445,7 +1403,6 @@
     "learningOrder": 42
   },
   {
-    "id": "fun",
     "character": "分",
     "strokeCount": 4,
     "meanings": [
@@ -1483,7 +1440,6 @@
     "learningOrder": 43
   },
   {
-    "id": "han",
     "character": "半",
     "strokeCount": 5,
     "meanings": [
@@ -1516,7 +1472,6 @@
     "learningOrder": 44
   },
   {
-    "id": "go-noon",
     "character": "午",
     "strokeCount": 4,
     "meanings": [
@@ -1547,7 +1502,6 @@
     "learningOrder": 45
   },
   {
-    "id": "ima",
     "character": "今",
     "strokeCount": 4,
     "meanings": [
@@ -1581,7 +1535,6 @@
     "learningOrder": 46
   },
   {
-    "id": "mae",
     "character": "前",
     "strokeCount": 9,
     "meanings": [
@@ -1615,7 +1568,6 @@
     "learningOrder": 47
   },
   {
-    "id": "ato",
     "character": "後",
     "strokeCount": 9,
     "meanings": [
@@ -1652,7 +1604,6 @@
     "learningOrder": 48
   },
   {
-    "id": "mai",
     "character": "毎",
     "strokeCount": 6,
     "meanings": [
@@ -1685,7 +1636,6 @@
     "learningOrder": 49
   },
   {
-    "id": "shuu",
     "character": "週",
     "strokeCount": 11,
     "meanings": [
@@ -1716,7 +1666,6 @@
     "learningOrder": 50
   },
   {
-    "id": "aida",
     "character": "間",
     "strokeCount": 12,
     "meanings": [
@@ -1753,7 +1702,6 @@
     "learningOrder": 51
   },
   {
-    "id": "ue",
     "character": "上",
     "strokeCount": 3,
     "meanings": [
@@ -1791,7 +1739,6 @@
     "learningOrder": 52
   },
   {
-    "id": "shita",
     "character": "下",
     "strokeCount": 3,
     "meanings": [
@@ -1829,7 +1776,6 @@
     "learningOrder": 53
   },
   {
-    "id": "hidari",
     "character": "左",
     "strokeCount": 5,
     "meanings": [
@@ -1862,7 +1808,6 @@
     "learningOrder": 54
   },
   {
-    "id": "migi",
     "character": "右",
     "strokeCount": 5,
     "meanings": [
@@ -1896,7 +1841,6 @@
     "learningOrder": 55
   },
   {
-    "id": "naka",
     "character": "中",
     "strokeCount": 4,
     "meanings": [
@@ -1931,7 +1875,6 @@
     "learningOrder": 56
   },
   {
-    "id": "soto",
     "character": "外",
     "strokeCount": 5,
     "meanings": [
@@ -1968,7 +1911,6 @@
     "learningOrder": 57
   },
   {
-    "id": "higashi",
     "character": "東",
     "strokeCount": 8,
     "meanings": [
@@ -2001,7 +1943,6 @@
     "learningOrder": 58
   },
   {
-    "id": "nishi",
     "character": "西",
     "strokeCount": 6,
     "meanings": [
@@ -2035,7 +1976,6 @@
     "learningOrder": 59
   },
   {
-    "id": "minami",
     "character": "南",
     "strokeCount": 9,
     "meanings": [
@@ -2068,7 +2008,6 @@
     "learningOrder": 60
   },
   {
-    "id": "kita",
     "character": "北",
     "strokeCount": 5,
     "meanings": [
@@ -2101,7 +2040,6 @@
     "learningOrder": 61
   },
   {
-    "id": "ten",
     "character": "天",
     "strokeCount": 4,
     "meanings": [
@@ -2136,7 +2074,6 @@
     "learningOrder": 62
   },
   {
-    "id": "ki",
     "character": "気",
     "strokeCount": 6,
     "meanings": [
@@ -2170,7 +2107,6 @@
     "learningOrder": 63
   },
   {
-    "id": "ame",
     "character": "雨",
     "strokeCount": 8,
     "meanings": [
@@ -2204,7 +2140,6 @@
     "learningOrder": 64
   },
   {
-    "id": "den",
     "character": "電",
     "strokeCount": 13,
     "meanings": [
@@ -2235,7 +2170,6 @@
     "learningOrder": 65
   },
   {
-    "id": "oo",
     "character": "大",
     "strokeCount": 3,
     "meanings": [
@@ -2271,7 +2205,6 @@
     "learningOrder": 66
   },
   {
-    "id": "chiisai",
     "character": "小",
     "strokeCount": 3,
     "meanings": [
@@ -2307,7 +2240,6 @@
     "learningOrder": 67
   },
   {
-    "id": "takai",
     "character": "高",
     "strokeCount": 10,
     "meanings": [
@@ -2342,7 +2274,6 @@
     "learningOrder": 68
   },
   {
-    "id": "yasui",
     "character": "安",
     "strokeCount": 6,
     "meanings": [
@@ -2377,7 +2308,6 @@
     "learningOrder": 69
   },
   {
-    "id": "atarashii",
     "character": "新",
     "strokeCount": 13,
     "meanings": [
@@ -2411,7 +2341,6 @@
     "learningOrder": 70
   },
   {
-    "id": "furui",
     "character": "古",
     "strokeCount": 5,
     "meanings": [
@@ -2444,7 +2373,6 @@
     "learningOrder": 71
   },
   {
-    "id": "nagai",
     "character": "長",
     "strokeCount": 8,
     "meanings": [
@@ -2478,7 +2406,6 @@
     "learningOrder": 72
   },
   {
-    "id": "ooi",
     "character": "多",
     "strokeCount": 6,
     "meanings": [
@@ -2512,7 +2439,6 @@
     "learningOrder": 73
   },
   {
-    "id": "sukunai",
     "character": "少",
     "strokeCount": 4,
     "meanings": [
@@ -2547,7 +2473,6 @@
     "learningOrder": 74
   },
   {
-    "id": "shiro",
     "character": "白",
     "strokeCount": 5,
     "meanings": [
@@ -2582,7 +2507,6 @@
     "learningOrder": 75
   },
   {
-    "id": "kuni",
     "character": "国",
     "strokeCount": 8,
     "meanings": [
@@ -2615,7 +2539,6 @@
     "learningOrder": 76
   },
   {
-    "id": "hon",
     "character": "本",
     "strokeCount": 5,
     "meanings": [
@@ -2650,7 +2573,6 @@
     "learningOrder": 77
   },
   {
-    "id": "go-lang",
     "character": "語",
     "strokeCount": 14,
     "meanings": [
@@ -2684,7 +2606,6 @@
     "learningOrder": 78
   },
   {
-    "id": "sha",
     "character": "社",
     "strokeCount": 7,
     "meanings": [
@@ -2719,7 +2640,6 @@
     "learningOrder": 79
   },
   {
-    "id": "mise",
     "character": "店",
     "strokeCount": 8,
     "meanings": [
@@ -2753,7 +2673,6 @@
     "learningOrder": 80
   },
   {
-    "id": "eki",
     "character": "駅",
     "strokeCount": 14,
     "meanings": [
@@ -2784,7 +2703,6 @@
     "learningOrder": 81
   },
   {
-    "id": "kuruma",
     "character": "車",
     "strokeCount": 7,
     "meanings": [
@@ -2818,7 +2736,6 @@
     "learningOrder": 82
   },
   {
-    "id": "nani",
     "character": "何",
     "strokeCount": 7,
     "meanings": [
@@ -2852,7 +2769,6 @@
     "learningOrder": 83
   },
   {
-    "id": "yasumu",
     "character": "休",
     "strokeCount": 6,
     "meanings": [
@@ -2887,7 +2803,6 @@
     "learningOrder": 84
   },
   {
-    "id": "au",
     "character": "会",
     "strokeCount": 6,
     "meanings": [
@@ -2922,7 +2837,6 @@
     "learningOrder": 85
   },
   {
-    "id": "hairu",
     "character": "入",
     "strokeCount": 2,
     "meanings": [
@@ -2958,7 +2872,6 @@
     "learningOrder": 86
   },
   {
-    "id": "deru",
     "character": "出",
     "strokeCount": 5,
     "meanings": [
@@ -2994,7 +2907,6 @@
     "learningOrder": 87
   },
   {
-    "id": "tatsu",
     "character": "立",
     "strokeCount": 5,
     "meanings": [
@@ -3029,7 +2941,6 @@
     "learningOrder": 88
   },
   {
-    "id": "iku",
     "character": "行",
     "strokeCount": 6,
     "meanings": [
@@ -3066,7 +2977,6 @@
     "learningOrder": 89
   },
   {
-    "id": "kuru",
     "character": "来",
     "strokeCount": 7,
     "meanings": [
@@ -3100,7 +3010,6 @@
     "learningOrder": 90
   },
   {
-    "id": "kaeru",
     "character": "帰",
     "strokeCount": 10,
     "meanings": [
@@ -3134,7 +3043,6 @@
     "learningOrder": 91
   },
   {
-    "id": "miru",
     "character": "見",
     "strokeCount": 7,
     "meanings": [
@@ -3169,7 +3077,6 @@
     "learningOrder": 92
   },
   {
-    "id": "kiku",
     "character": "聞",
     "strokeCount": 14,
     "meanings": [
@@ -3206,7 +3113,6 @@
     "learningOrder": 93
   },
   {
-    "id": "yomu",
     "character": "読",
     "strokeCount": 14,
     "meanings": [
@@ -3240,7 +3146,6 @@
     "learningOrder": 94
   },
   {
-    "id": "kaku",
     "character": "書",
     "strokeCount": 10,
     "meanings": [
@@ -3273,7 +3178,6 @@
     "learningOrder": 95
   },
   {
-    "id": "hanasu",
     "character": "話",
     "strokeCount": 13,
     "meanings": [
@@ -3309,7 +3213,6 @@
     "learningOrder": 96
   },
   {
-    "id": "kau",
     "character": "買",
     "strokeCount": 12,
     "meanings": [
@@ -3342,7 +3245,6 @@
     "learningOrder": 97
   },
   {
-    "id": "taberu",
     "character": "食",
     "strokeCount": 9,
     "meanings": [
@@ -3378,7 +3280,6 @@
     "learningOrder": 98
   },
   {
-    "id": "nomu",
     "character": "飲",
     "strokeCount": 12,
     "meanings": [
@@ -3411,7 +3312,6 @@
     "learningOrder": 99
   },
   {
-    "id": "sakana",
     "character": "魚",
     "strokeCount": 11,
     "meanings": [
@@ -3445,7 +3345,6 @@
     "learningOrder": 100
   },
   {
-    "id": "iu",
     "character": "言",
     "strokeCount": 7,
     "meanings": [
@@ -3481,7 +3380,6 @@
     "learningOrder": 101
   },
   {
-    "id": "ji-char",
     "character": "字",
     "strokeCount": 6,
     "meanings": [
@@ -3515,7 +3413,6 @@
     "learningOrder": 102
   },
   {
-    "id": "chikara",
     "character": "力",
     "strokeCount": 2,
     "meanings": [
@@ -3550,7 +3447,6 @@
     "learningOrder": 103
   },
   {
-    "id": "kokoro",
     "character": "心",
     "strokeCount": 4,
     "meanings": [
@@ -3584,7 +3480,6 @@
     "learningOrder": 104
   },
   {
-    "id": "hana",
     "character": "花",
     "strokeCount": 7,
     "meanings": [
@@ -3617,7 +3512,6 @@
     "learningOrder": 105
   },
   {
-    "id": "sora",
     "character": "空",
     "strokeCount": 8,
     "meanings": [
@@ -3653,7 +3547,6 @@
     "learningOrder": 106
   },
   {
-    "id": "michi",
     "character": "道",
     "strokeCount": 12,
     "meanings": [
@@ -3688,7 +3581,6 @@
     "learningOrder": 107
   },
   {
-    "id": "umi",
     "character": "海",
     "strokeCount": 9,
     "meanings": [
@@ -3722,7 +3614,6 @@
     "learningOrder": 108
   },
   {
-    "id": "asa",
     "character": "朝",
     "strokeCount": 12,
     "meanings": [
@@ -3755,7 +3646,6 @@
     "learningOrder": 109
   },
   {
-    "id": "yoru",
     "character": "夜",
     "strokeCount": 8,
     "meanings": [
@@ -3790,7 +3680,6 @@
     "learningOrder": 110
   },
   {
-    "id": "haru",
     "character": "春",
     "strokeCount": 9,
     "meanings": [
@@ -3823,7 +3712,6 @@
     "learningOrder": 111
   },
   {
-    "id": "natsu",
     "character": "夏",
     "strokeCount": 10,
     "meanings": [
@@ -3857,7 +3745,6 @@
     "learningOrder": 112
   },
   {
-    "id": "aki",
     "character": "秋",
     "strokeCount": 9,
     "meanings": [
@@ -3891,7 +3778,6 @@
     "learningOrder": 113
   },
   {
-    "id": "fuyu",
     "character": "冬",
     "strokeCount": 5,
     "meanings": [
@@ -3924,7 +3810,6 @@
     "learningOrder": 114
   },
   {
-    "id": "kaze",
     "character": "風",
     "strokeCount": 9,
     "meanings": [
@@ -3960,7 +3845,6 @@
     "learningOrder": 115
   },
   {
-    "id": "oto",
     "character": "音",
     "strokeCount": 9,
     "meanings": [
@@ -3996,7 +3880,6 @@
     "learningOrder": 116
   },
   {
-    "id": "uta",
     "character": "歌",
     "strokeCount": 14,
     "meanings": [
@@ -4031,7 +3914,6 @@
     "learningOrder": 117
   },
   {
-    "id": "omou",
     "character": "思",
     "strokeCount": 9,
     "meanings": [
@@ -4064,7 +3946,6 @@
     "learningOrder": 118
   },
   {
-    "id": "shiru",
     "character": "知",
     "strokeCount": 8,
     "meanings": [
@@ -4098,7 +3979,6 @@
     "learningOrder": 119
   },
   {
-    "id": "oshieru",
     "character": "教",
     "strokeCount": 11,
     "meanings": [
@@ -4133,7 +4013,6 @@
     "learningOrder": 120
   },
   {
-    "id": "hataraku",
     "character": "働",
     "strokeCount": 13,
     "meanings": [
@@ -4166,7 +4045,6 @@
     "learningOrder": 121
   },
   {
-    "id": "machi",
     "character": "町",
     "strokeCount": 7,
     "meanings": [
@@ -4200,7 +4078,6 @@
     "learningOrder": 122
   },
   {
-    "id": "ie",
     "character": "家",
     "strokeCount": 10,
     "meanings": [
@@ -4238,7 +4115,6 @@
     "learningOrder": 123
   },
   {
-    "id": "sei-politics",
     "character": "政",
     "strokeCount": 9,
     "meanings": [
@@ -4273,7 +4149,6 @@
     "learningOrder": 124
   },
   {
-    "id": "gi-deliberate",
     "character": "議",
     "strokeCount": 20,
     "meanings": [
@@ -4305,7 +4180,6 @@
     "learningOrder": 125
   },
   {
-    "id": "min-people",
     "character": "民",
     "strokeCount": 5,
     "meanings": [
@@ -4339,7 +4213,6 @@
     "learningOrder": 126
   },
   {
-    "id": "ren-connect",
     "character": "連",
     "strokeCount": 10,
     "meanings": [
@@ -4375,7 +4248,6 @@
     "learningOrder": 127
   },
   {
-    "id": "tai-opposite",
     "character": "対",
     "strokeCount": 7,
     "meanings": [
@@ -4409,7 +4281,6 @@
     "learningOrder": 128
   },
   {
-    "id": "ketsu-decide",
     "character": "決",
     "strokeCount": 7,
     "meanings": [
@@ -4444,7 +4315,6 @@
     "learningOrder": 129
   },
   {
-    "id": "tei-fix",
     "character": "定",
     "strokeCount": 8,
     "meanings": [
@@ -4481,7 +4351,6 @@
     "learningOrder": 130
   },
   {
-    "id": "ki-record",
     "character": "記",
     "strokeCount": 10,
     "meanings": [
@@ -4515,7 +4384,6 @@
     "learningOrder": 131
   },
   {
-    "id": "tsutaeru",
     "character": "伝",
     "strokeCount": 6,
     "meanings": [
@@ -4551,7 +4419,6 @@
     "learningOrder": 132
   },
   {
-    "id": "kan-feeling",
     "character": "感",
     "strokeCount": 13,
     "meanings": [
@@ -4584,7 +4451,6 @@
     "learningOrder": 133
   },
   {
-    "id": "jou-emotion",
     "character": "情",
     "strokeCount": 11,
     "meanings": [
@@ -4619,7 +4485,6 @@
     "learningOrder": 134
   },
   {
-    "id": "shiawase",
     "character": "幸",
     "strokeCount": 8,
     "meanings": [
@@ -4654,7 +4519,6 @@
     "learningOrder": 135
   },
   {
-    "id": "tsutomeru",
     "character": "努",
     "strokeCount": 7,
     "meanings": [
@@ -4688,7 +4552,6 @@
     "learningOrder": 136
   },
   {
-    "id": "kanarazu",
     "character": "必",
     "strokeCount": 5,
     "meanings": [
@@ -4722,7 +4585,6 @@
     "learningOrder": 137
   },
   {
-    "id": "you-need",
     "character": "要",
     "strokeCount": 9,
     "meanings": [
@@ -4758,7 +4620,6 @@
     "learningOrder": 138
   },
   {
-    "id": "shou-commerce",
     "character": "商",
     "strokeCount": 11,
     "meanings": [
@@ -4793,7 +4654,6 @@
     "learningOrder": 139
   },
   {
-    "id": "kei-manage",
     "character": "経",
     "strokeCount": 11,
     "meanings": [
@@ -4829,7 +4689,6 @@
     "learningOrder": 140
   },
   {
-    "id": "sai-settle",
     "character": "済",
     "strokeCount": 11,
     "meanings": [
@@ -4865,7 +4724,6 @@
     "learningOrder": 141
   },
   {
-    "id": "tatakau",
     "character": "戦",
     "strokeCount": 13,
     "meanings": [
@@ -4901,7 +4759,6 @@
     "learningOrder": 142
   },
   {
-    "id": "taira",
     "character": "平",
     "strokeCount": 5,
     "meanings": [
@@ -4938,7 +4795,6 @@
     "learningOrder": 143
   },
   {
-    "id": "tou-party",
     "character": "党",
     "strokeCount": 10,
     "meanings": [
@@ -4970,7 +4826,6 @@
     "learningOrder": 144
   },
   {
-    "id": "kyou-cooperate",
     "character": "協",
     "strokeCount": 8,
     "meanings": [
@@ -5001,7 +4856,6 @@
     "learningOrder": 145
   },
   {
-    "id": "sou-general",
     "character": "総",
     "strokeCount": 14,
     "meanings": [
@@ -5034,7 +4888,6 @@
     "learningOrder": 146
   },
   {
-    "id": "ku-ward",
     "character": "区",
     "strokeCount": 4,
     "meanings": [
@@ -5067,7 +4920,6 @@
     "learningOrder": 147
   },
   {
-    "id": "ryou-territory",
     "character": "領",
     "strokeCount": 14,
     "meanings": [
@@ -5099,7 +4951,6 @@
     "learningOrder": 148
   },
   {
-    "id": "setsu-establish",
     "character": "設",
     "strokeCount": 11,
     "meanings": [
@@ -5133,7 +4984,6 @@
     "learningOrder": 149
   },
   {
-    "id": "aratameru",
     "character": "改",
     "strokeCount": 7,
     "meanings": [
@@ -5169,7 +5019,6 @@
     "learningOrder": 150
   },
   {
-    "id": "fu-prefecture",
     "character": "府",
     "strokeCount": 8,
     "meanings": [
@@ -5201,7 +5050,6 @@
     "learningOrder": 151
   },
   {
-    "id": "i-committee",
     "character": "委",
     "strokeCount": 8,
     "meanings": [
@@ -5235,7 +5083,6 @@
     "learningOrder": 152
   },
   {
-    "id": "sa-investigate",
     "character": "査",
     "strokeCount": 9,
     "meanings": [
@@ -5267,7 +5114,6 @@
     "learningOrder": 153
   },
   {
-    "id": "tsukuru",
     "character": "造",
     "strokeCount": 10,
     "meanings": [
@@ -5301,7 +5147,6 @@
     "learningOrder": 154
   },
   {
-    "id": "zou-phenomenon",
     "character": "象",
     "strokeCount": 12,
     "meanings": [
@@ -5335,7 +5180,6 @@
     "learningOrder": 155
   },
   {
-    "id": "iki-region",
     "character": "域",
     "strokeCount": 11,
     "meanings": [
@@ -5368,7 +5212,6 @@
     "learningOrder": 156
   },
   {
-    "id": "gaku-amount",
     "character": "額",
     "strokeCount": 18,
     "meanings": [
@@ -5404,7 +5247,6 @@
     "learningOrder": 157
   },
   {
-    "id": "moppura",
     "character": "専",
     "strokeCount": 9,
     "meanings": [
@@ -5438,7 +5280,6 @@
     "learningOrder": 158
   },
   {
-    "id": "roku-record",
     "character": "録",
     "strokeCount": 16,
     "meanings": [
@@ -5470,7 +5311,6 @@
     "learningOrder": 159
   },
   {
-    "id": "shou-prize",
     "character": "賞",
     "strokeCount": 15,
     "meanings": [
@@ -5503,7 +5343,6 @@
     "learningOrder": 160
   },
   {
-    "id": "sai-occasion",
     "character": "際",
     "strokeCount": 14,
     "meanings": [
@@ -5538,7 +5377,6 @@
     "learningOrder": 161
   },
   {
-    "id": "kuda-manage",
     "character": "管",
     "strokeCount": 14,
     "meanings": [
@@ -5573,7 +5411,6 @@
     "learningOrder": 162
   },
   {
-    "id": "hakaru-measure",
     "character": "測",
     "strokeCount": 12,
     "meanings": [
@@ -5607,7 +5444,6 @@
     "learningOrder": 163
   },
   {
-    "id": "shi-surname",
     "character": "氏",
     "strokeCount": 4,
     "meanings": [
@@ -5642,7 +5478,6 @@
     "learningOrder": 164
   },
   {
-    "id": "tou-unite",
     "character": "統",
     "strokeCount": 12,
     "meanings": [
@@ -5677,7 +5512,6 @@
     "learningOrder": 165
   },
   {
-    "id": "tamotsu",
     "character": "保",
     "strokeCount": 9,
     "meanings": [
@@ -5712,7 +5546,6 @@
     "learningOrder": 166
   },
   {
-    "id": "shuu-masses",
     "character": "衆",
     "strokeCount": 12,
     "meanings": [
@@ -5746,7 +5579,6 @@
     "learningOrder": 167
   },
   {
-    "id": "ken-constitution",
     "character": "憲",
     "strokeCount": 16,
     "meanings": [
@@ -5778,7 +5610,6 @@
     "learningOrder": 168
   },
   {
-    "id": "kakageru",
     "character": "掲",
     "strokeCount": 11,
     "meanings": [
@@ -5813,7 +5644,6 @@
     "learningOrder": 169
   },
   {
-    "id": "tsumu",
     "character": "摘",
     "strokeCount": 14,
     "meanings": [
@@ -5848,7 +5678,6 @@
     "learningOrder": 170
   },
   {
-    "id": "kaku-core",
     "character": "核",
     "strokeCount": 10,
     "meanings": [
@@ -5881,7 +5710,6 @@
     "learningOrder": 171
   },
   {
-    "id": "yuu-melt",
     "character": "融",
     "strokeCount": 16,
     "meanings": [
@@ -5914,7 +5742,6 @@
     "learningOrder": 172
   },
   {
-    "id": "mei-alliance",
     "character": "盟",
     "strokeCount": 13,
     "meanings": [
@@ -5946,7 +5773,6 @@
     "learningOrder": 173
   },
   {
-    "id": "shitagau",
     "character": "従",
     "strokeCount": 10,
     "meanings": [
@@ -5982,7 +5808,6 @@
     "learningOrder": 174
   },
   {
-    "id": "hi-criticism",
     "character": "批",
     "strokeCount": 7,
     "meanings": [
@@ -6014,7 +5839,6 @@
     "learningOrder": 175
   },
   {
-    "id": "hyou-evaluate",
     "character": "評",
     "strokeCount": 12,
     "meanings": [
@@ -6047,7 +5871,6 @@
     "learningOrder": 176
   },
   {
-    "id": "sabaku",
     "character": "裁",
     "strokeCount": 12,
     "meanings": [
@@ -6083,7 +5906,6 @@
     "learningOrder": 177
   },
   {
-    "id": "kaku-expand",
     "character": "拡",
     "strokeCount": 8,
     "meanings": [
@@ -6116,7 +5938,6 @@
     "learningOrder": 178
   },
   {
-    "id": "saku-search",
     "character": "索",
     "strokeCount": 10,
     "meanings": [
@@ -6149,7 +5970,6 @@
     "learningOrder": 179
   },
   {
-    "id": "idomu",
     "character": "挑",
     "strokeCount": 9,
     "meanings": [
@@ -6183,7 +6003,6 @@
     "learningOrder": 180
   },
   {
-    "id": "tsukuru-create",
     "character": "創",
     "strokeCount": 12,
     "meanings": [
@@ -6218,7 +6037,6 @@
     "learningOrder": 181
   },
   {
-    "id": "tetsu-philosophy",
     "character": "哲",
     "strokeCount": 10,
     "meanings": [
@@ -6251,7 +6069,6 @@
     "learningOrder": 182
   },
   {
-    "id": "hibiku",
     "character": "響",
     "strokeCount": 20,
     "meanings": [

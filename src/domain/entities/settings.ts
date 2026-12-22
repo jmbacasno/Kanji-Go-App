@@ -1,37 +1,17 @@
 import type { GoalType } from '@/domain/entities/kanji';
-import type { DailyReviewTracker } from '@/domain/entities/progress';
 
 export type ThemePreference = 'light' | 'dark';
 
-export interface DailyKanjiPick {
-  dateKey: string;
-  kanjiId: string;
-}
-
-export interface UserSettingsRecord {
-  key: 'user_settings';
-  onboardingCompleted: boolean;
+export interface Settings {
   goalType: GoalType;
-  dailyTarget: number;
+  dailyReviewTarget: number;
   theme: ThemePreference;
-  streakDays: number;
-  lastStudyDate: string | null;
-  soundEnabled?: boolean;
-  lastBackupExportAt?: string | null;
-  dailyKanjiPick?: DailyKanjiPick | null;
-  dailyReviewTracker?: DailyReviewTracker | null;
+  soundEnabled: boolean;
 }
 
-export const DEFAULT_USER_SETTINGS: UserSettingsRecord = {
-  key: 'user_settings',
-  onboardingCompleted: false,
+export const DEFAULT_SETTINGS: Settings = {
   goalType: 'jlpt-n5',
-  dailyTarget: 20,
+  dailyReviewTarget: 20,
   theme: 'light',
-  streakDays: 0,
-  lastStudyDate: null,
   soundEnabled: true,
-  lastBackupExportAt: null,
-  dailyKanjiPick: null,
-  dailyReviewTracker: null,
 };

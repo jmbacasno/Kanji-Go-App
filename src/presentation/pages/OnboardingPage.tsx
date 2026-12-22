@@ -6,19 +6,23 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  ChevronDown,
-  ChevronUp,
   Upload,
 } from 'lucide-react';
 import type { JlptLevel, KanjiEntry, StudyGoalId } from '@/domain/entities/kanji';
+import { queryKeys } from '@/presentation/hooks/queryKeys';
+import { useAppBootstrap } from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import {
+  useBackupActions,
+  useCompleteOnboarding,
+} from '@/presentation/hooks/useStudyMutations';
+import { toLocalDateKey } from '@/presentation/utils/dateKey';
 import {
   STUDY_GOAL_UI_OPTIONS,
   type StudyGoalUiOption,
 } from '@/presentation/utils/goalUi';
 
-type OnboardingStep = 1 | 2 | 3;
-type GoalTab = 'jlpt' | 'grades';
+type OnboardingStep = 1 | 2 | 3 | 4;
 
 const LARGE_GOAL_THRESHOLD = 30;
 const ONBOARDING_DAILY_LIMIT = 20;
@@ -33,65 +37,30 @@ interface KanjiGroup {
 
 function buildKanjiGroups(
   goalId: StudyGoalId,
-  activeTab: GoalTab,
   items: KanjiEntry[]
 ): KanjiGroup[] {
-  if (items.length <= LARGE_GOAL_THRESHOLD) {
+  if (goalId !== 'all-jlpt' || items.length <= LARGE_GOAL_THRESHOLD) {
     return [];
   }
 
-  const groupByJlpt =
-    goalId === 'grade-1' ||
-    goalId === 'grade-2' ||
-    goalId === 'grade-3' ||
-    goalId === 'grade-4' ||
-    goalId === 'grade-5' ||
-    goalId === 'grade-6' ||
-    goalId === 'secondary' ||
-    (goalId === 'all-joyo' && activeTab === 'jlpt');
-
-  if (groupByJlpt) {
-    return JLPT_ORDER.map((level) => ({
-      key: `jlpt-${level}`,
-      label: `JLPT ${level}`,
-      items: items.filter((k) => k.jlptLevel === level),
-    })).filter((g) => g.items.length > 0);
-  }
-
-  const gradeBuckets: {
-    key: string;
-    label: string;
-    match: (g: number) => boolean;
-  }[] = [
-    { key: 'grade-1', label: 'Grade 1', match: (g) => g === 1 },
-    { key: 'grade-2', label: 'Grade 2', match: (g) => g === 2 },
-    { key: 'grade-3', label: 'Grade 3', match: (g) => g === 3 },
-    { key: 'grade-4', label: 'Grade 4', match: (g) => g === 4 },
-    { key: 'grade-5', label: 'Grade 5', match: (g) => g === 5 },
-    { key: 'grade-6', label: 'Grade 6', match: (g) => g === 6 },
-    { key: 'secondary', label: 'Secondary school', match: (g) => g > 6 },
-  ];
-
-  return gradeBuckets
-    .map((bucket) => ({
-      key: bucket.key,
-      label: bucket.label,
-      items: items.filter((k) => bucket.match(k.grade)),
-    }))
-    .filter((g) => g.items.length > 0);
+  return JLPT_ORDER.map((level) => ({
+    key: `jlpt-${level}`,
+    label: `JLPT ${level}`,
+    items: items.filter((k) => k.level === level),
+  })).filter((g) => g.items.length > 0);
 }
 
-function StepProgressBar({ step }: { step: 2 | 3 }) {
+function StepProgressBar({ step }: { step: 2 | 3 | 4 }) {
   return (
     <div
-      className="grid grid-cols-3 gap-2 flex-1"
+      className="grid grid-cols-4 gap-2 flex-1"
       role="progressbar"
       aria-valuemin={1}
-      aria-valuemax={3}
+      aria-valuemax={4}
       aria-valuenow={step}
-      aria-label={`Step ${step} of 3`}
+      aria-label={`Step ${step} of 4`}
     >
-      {[1, 2, 3].map((part) => {
+      {[1, 2, 3, 4].map((part) => {
         const filled = part <= step;
         return (
           <div
@@ -110,24 +79,26 @@ export function OnboardingPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const {
-    hydrated,
-    getOnboardingGoalCatalog,
-    completeOnboarding,
-    importBackupJson,
-  } = useAppServices();
+  const { onboardingService } = useAppServices();
+  const { hydrated } = useAppBootstrap();
+  const { mutateAsync: completeOnboarding } = useCompleteOnboarding();
+  const { importBackupJson } = useBackupActions();
 
   const [step, setStep] = useState<OnboardingStep>(1);
-  const [activeTab, setActiveTab] = useState<GoalTab>('jlpt');
-  const [showMoreJlpt, setShowMoreJlpt] = useState<boolean>(false);
+  const [displayName, setDisplayName] = useState<string>('');
+  const [dateOfBirth, setDateOfBirth] = useState<string>('');
+  const [nameError, setNameError] = useState<string | null>(null);
   const [selectedGoal, setSelectedGoal] = useState<StudyGoalId>('jlpt-n5');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [importError, setImportError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  const trimmedName = displayName.trim();
+  const maxBirthDate = toLocalDateKey();
+
   const catalogQuery = useQuery({
-    queryKey: ['onboarding-goal-catalog'],
-    queryFn: () => getOnboardingGoalCatalog(),
+    queryKey: queryKeys.onboardingGoals,
+    queryFn: () => onboardingService.getGoalOptions(),
     enabled: hydrated,
   });
 
@@ -140,71 +111,15 @@ export function OnboardingPage() {
     return counts;
   }, [catalogQuery.data]);
 
-  const jlptPrimaryGoals = useMemo(
-    () =>
-      STUDY_GOAL_UI_OPTIONS.filter(
-        (g) =>
-          g.tab === 'jlpt' &&
-          !g.isMoreLevel &&
-          (goalCounts.get(g.id) ?? 0) > 0
-      ),
+  const availableGoals = useMemo(
+    () => STUDY_GOAL_UI_OPTIONS.filter((g) => (goalCounts.get(g.id) ?? 0) > 0),
     [goalCounts]
   );
-
-  const jlptMoreGoals = useMemo(
-    () =>
-      STUDY_GOAL_UI_OPTIONS.filter(
-        (g) =>
-          g.tab === 'jlpt' &&
-          g.isMoreLevel === true &&
-          (goalCounts.get(g.id) ?? 0) > 0
-      ),
-    [goalCounts]
-  );
-
-  const gradeGoals = useMemo(
-    () =>
-      STUDY_GOAL_UI_OPTIONS.filter(
-        (g) => g.tab === 'grades' && (goalCounts.get(g.id) ?? 0) > 0
-      ),
-    [goalCounts]
-  );
-
-  const allJoyoGoal = useMemo(
-    () =>
-      STUDY_GOAL_UI_OPTIONS.find(
-        (g) => g.id === 'all-joyo' && (goalCounts.get(g.id) ?? 0) > 0
-      ) ?? null,
-    [goalCounts]
-  );
-
-  const availableTabs = useMemo(() => {
-    const tabs: { id: GoalTab; label: string }[] = [];
-    if (
-      jlptPrimaryGoals.length > 0 ||
-      jlptMoreGoals.length > 0 ||
-      allJoyoGoal
-    ) {
-      tabs.push({ id: 'jlpt', label: 'JLPT' });
-    }
-    if (gradeGoals.length > 0 || allJoyoGoal) {
-      tabs.push({ id: 'grades', label: 'School grades' });
-    }
-    return tabs;
-  }, [
-    jlptPrimaryGoals.length,
-    jlptMoreGoals.length,
-    gradeGoals.length,
-    allJoyoGoal,
-  ]);
 
   const effectiveGoal: StudyGoalId = useMemo(() => {
     if ((goalCounts.get(selectedGoal) ?? 0) > 0) return selectedGoal;
-    const fallback = STUDY_GOAL_UI_OPTIONS.find(
-      (g) => (goalCounts.get(g.id) ?? 0) > 0
-    );
-    return fallback?.id ?? 'jlpt-n5';
-  }, [selectedGoal, goalCounts]);
+    return availableGoals[0]?.id ?? 'jlpt-n5';
+  }, [selectedGoal, goalCounts, availableGoals]);
 
   const goalKanji = useMemo(
     () => catalogQuery.data?.kanjiByGoal[effectiveGoal] ?? [],
@@ -212,35 +127,35 @@ export function OnboardingPage() {
   );
 
   const kanjiGroups = useMemo(
-    () => buildKanjiGroups(effectiveGoal, activeTab, goalKanji),
-    [effectiveGoal, activeTab, goalKanji]
+    () => buildKanjiGroups(effectiveGoal, goalKanji),
+    [effectiveGoal, goalKanji]
   );
 
   const handleSelectGoal = (goalId: StudyGoalId) => {
     setSelectedGoal(goalId);
     const allowed = new Set(
-      (catalogQuery.data?.kanjiByGoal[goalId] ?? []).map((k) => k.id)
+      (catalogQuery.data?.kanjiByGoal[goalId] ?? []).map((k) => k.character)
     );
     setSelectedIds((prev) => {
       const next = new Set<string>();
-      for (const id of prev) {
-        if (allowed.has(id)) next.add(id);
+      for (const ch of prev) {
+        if (allowed.has(ch)) next.add(ch);
       }
       return next;
     });
   };
 
-  const toggleKanji = (id: string) => {
+  const toggleKanji = (character: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(character)) next.delete(character);
+      else next.add(character);
       return next;
     });
   };
 
   const handleSelectAll = () => {
-    setSelectedIds(new Set(goalKanji.map((k) => k.id)));
+    setSelectedIds(new Set(goalKanji.map((k) => k.character)));
   };
 
   const handleClearSelection = () => {
@@ -251,16 +166,31 @@ export function OnboardingPage() {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       for (const item of items) {
-        next.add(item.id);
+        next.add(item.character);
       }
       return next;
     });
   };
 
-  const handleFinish = async (knownIds: string[]) => {
+  const handleProfileContinue = () => {
+    if (!trimmedName) {
+      setNameError('Please enter a display name to continue.');
+      return;
+    }
+    setNameError(null);
+    setStep(3);
+  };
+
+  const handleFinish = async (knownCharacters: string[]) => {
     setIsSubmitting(true);
     try {
-      await completeOnboarding(effectiveGoal, ONBOARDING_DAILY_LIMIT, knownIds);
+      await completeOnboarding({
+        displayName: trimmedName,
+        dateOfBirth: dateOfBirth || null,
+        goalType: effectiveGoal,
+        dailyReviewTarget: ONBOARDING_DAILY_LIMIT,
+        knownCharacters,
+      });
       navigate('/', { replace: true });
     } finally {
       setIsSubmitting(false);
@@ -330,14 +260,14 @@ export function OnboardingPage() {
   };
 
   const renderKanjiTile = (kanji: KanjiEntry) => {
-    const isKnown = selectedIds.has(kanji.id);
+    const isKnown = selectedIds.has(kanji.character);
     return (
       <button
-        key={kanji.id}
+        key={kanji.character}
         type="button"
         aria-pressed={isKnown}
         aria-label={`${kanji.character} (${kanji.meanings[0] ?? ''})`}
-        onClick={() => toggleKanji(kanji.id)}
+        onClick={() => toggleKanji(kanji.character)}
         className={`relative min-h-[60px] rounded-[6px] border flex flex-col items-center justify-center py-2 px-1 transition-colors ${
           isKnown
             ? 'border-[#4C6632] bg-[#4C6632] text-white'
@@ -365,13 +295,15 @@ export function OnboardingPage() {
           <div className="flex items-center gap-3 mb-6">
             <button
               type="button"
-              onClick={() => setStep(step === 3 ? 2 : 1)}
+              onClick={() =>
+                setStep(step === 4 ? 3 : step === 3 ? 2 : 1)
+              }
               className="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-3.5 rounded-[6px] border border-[#DDD6C6] bg-white/75 text-sm font-medium text-[#1F1D1B] hover:border-[#23406B] transition-colors shrink-0"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Back</span>
             </button>
-            <StepProgressBar step={step as 2 | 3} />
+            <StepProgressBar step={step as 2 | 3 | 4} />
           </div>
         )}
 
@@ -445,88 +377,121 @@ export function OnboardingPage() {
         )}
 
         {step === 2 && (
-          <section className="space-y-6">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1F1D1B]">
-              What are you working towards?
-            </h1>
+          <form
+            className="space-y-6"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleProfileContinue();
+            }}
+            noValidate
+          >
+            <div className="space-y-1.5">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1F1D1B]">
+                About you
+              </h1>
+              <p className="text-sm text-[#4A463F]">
+                We&apos;ll use your name to personalize your study space.
+              </p>
+            </div>
 
-            {availableTabs.length > 1 && (
-              <div
-                role="tablist"
-                aria-label="Goal category"
-                className="grid grid-cols-2 gap-2 p-1 rounded-[6px] bg-[#EAE3D3]"
-              >
-                {availableTabs.map((tab) => {
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`min-h-[48px] px-3 rounded-[6px] text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-white text-[#1F1D1B] shadow-xs'
-                          : 'text-[#5E5951] hover:text-[#1F1D1B]'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="onboarding-display-name"
+                  className="block text-sm font-medium text-[#1F1D1B]"
+                >
+                  Display name <span className="text-[#A92F25]">*</span>
+                </label>
+                <input
+                  id="onboarding-display-name"
+                  type="text"
+                  autoComplete="given-name"
+                  maxLength={40}
+                  value={displayName}
+                  onChange={(e) => {
+                    setDisplayName(e.target.value);
+                    if (nameError && e.target.value.trim()) {
+                      setNameError(null);
+                    }
+                  }}
+                  placeholder="e.g. Yuki"
+                  aria-invalid={Boolean(nameError)}
+                  aria-describedby={nameError ? 'onboarding-name-error' : undefined}
+                  className="w-full min-h-[48px] px-3.5 rounded-[6px] border border-[#DDD6C6] bg-white text-base text-[#1F1D1B] placeholder:text-[#8A8376] focus:outline-none focus:border-[#23406B]"
+                />
+                {nameError && (
+                  <p
+                    id="onboarding-name-error"
+                    role="alert"
+                    className="text-xs font-medium text-[#A92F25]"
+                  >
+                    {nameError}
+                  </p>
+                )}
               </div>
-            )}
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="onboarding-dob"
+                  className="block text-sm font-medium text-[#1F1D1B]"
+                >
+                  Date of birth{' '}
+                  <span className="text-xs font-normal text-[#5E5951]">
+                    (optional)
+                  </span>
+                </label>
+                <input
+                  id="onboarding-dob"
+                  type="date"
+                  max={maxBirthDate}
+                  value={dateOfBirth}
+                  onChange={(e) => setDateOfBirth(e.target.value)}
+                  className="w-full min-h-[48px] px-3.5 rounded-[6px] border border-[#DDD6C6] bg-white text-base text-[#1F1D1B] focus:outline-none focus:border-[#23406B]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-2">
+              <button
+                type="submit"
+                className="w-full min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] text-white text-base font-medium hover:bg-[#91261D] transition-colors flex items-center justify-center gap-2"
+              >
+                <span>Continue</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+
+              <p className="text-center text-xs text-[#5E5951]">
+                Stored only on this device. You can edit this anytime in Settings.
+              </p>
+            </div>
+          </form>
+        )}
+
+        {step === 3 && (
+          <section className="space-y-6">
+            <div className="space-y-1.5">
+              {trimmedName && (
+                <p className="text-sm font-medium text-[#23406B]">
+                  Nice to meet you, {trimmedName}!
+                </p>
+              )}
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1F1D1B]">
+                What are you working towards?
+              </h1>
+            </div>
 
             <div
               role="radiogroup"
               aria-label="Study goal"
               className="space-y-2.5"
             >
-              {activeTab === 'jlpt' && (
-                <>
-                  {jlptPrimaryGoals.map(renderGoalCard)}
-
-                  {jlptMoreGoals.length > 0 && (
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        aria-expanded={showMoreJlpt}
-                        onClick={() => setShowMoreJlpt((prev) => !prev)}
-                        className="w-full min-h-[48px] px-4 rounded-[6px] border border-dashed border-[#C9C1B0] bg-white/50 text-sm font-medium text-[#23406B] hover:border-[#23406B] transition-colors flex items-center justify-between"
-                      >
-                        <span>More levels (N2, N1)</span>
-                        {showMoreJlpt ? (
-                          <ChevronUp className="w-4 h-4" aria-hidden="true" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                        )}
-                      </button>
-
-                      {showMoreJlpt && (
-                        <div className="space-y-2.5">
-                          {jlptMoreGoals.map(renderGoalCard)}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {allJoyoGoal && renderGoalCard(allJoyoGoal)}
-                </>
-              )}
-
-              {activeTab === 'grades' && (
-                <>
-                  {gradeGoals.map(renderGoalCard)}
-                  {allJoyoGoal && renderGoalCard(allJoyoGoal)}
-                </>
-              )}
+              {availableGoals.map(renderGoalCard)}
             </div>
 
             <div className="space-y-3 pt-2">
               <button
                 type="button"
-                onClick={() => setStep(3)}
+                onClick={() => setStep(4)}
                 className="w-full min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] text-white text-base font-medium hover:bg-[#91261D] transition-colors flex items-center justify-center gap-2"
               >
                 <span>Continue</span>
@@ -540,7 +505,7 @@ export function OnboardingPage() {
           </section>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <section className="space-y-5">
             <div className="space-y-1">
               <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1F1D1B]">
@@ -579,7 +544,7 @@ export function OnboardingPage() {
               {kanjiGroups.length > 0 ? (
                 kanjiGroups.map((group) => {
                   const allGroupKnown = group.items.every((item) =>
-                    selectedIds.has(item.id)
+                    selectedIds.has(item.character)
                   );
                   return (
                     <div key={group.key} className="space-y-2.5">

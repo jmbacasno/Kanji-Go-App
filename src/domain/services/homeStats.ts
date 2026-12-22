@@ -6,11 +6,6 @@ import {
   getCumulativeKanjiForGoal,
 } from '@/domain/services/studyGoals';
 
-export interface DailyKanjiPick {
-  dateKey: string;
-  kanjiId: string;
-}
-
 export interface StreakStats {
   streakDays: number;
   studiedToday: boolean;
@@ -56,14 +51,7 @@ const NEXT_GOAL_MAP: Partial<Record<GoalType, StudyGoalId>> = {
   'jlpt-n4': 'jlpt-n3',
   'jlpt-n3': 'jlpt-n2',
   'jlpt-n2': 'jlpt-n1',
-  'jlpt-n1': 'all-joyo',
-  'grade-1': 'grade-2',
-  'grade-2': 'grade-3',
-  'grade-3': 'grade-4',
-  'grade-4': 'grade-5',
-  'grade-5': 'grade-6',
-  'grade-6': 'secondary',
-  secondary: 'all-joyo',
+  'jlpt-n1': 'all-jlpt',
 };
 
 function formatDateKeyLocal(date: Date = new Date()): string {
@@ -120,11 +108,19 @@ export function computeStreakStats(
   };
 }
 
-function compareLearningOrder(a: KanjiEntry, b: KanjiEntry): number {
-  const aOrder = a.learningOrder ?? Number.MAX_SAFE_INTEGER;
-  const bOrder = b.learningOrder ?? Number.MAX_SAFE_INTEGER;
-  if (aOrder !== bOrder) return aOrder - bOrder;
-  return a.strokeCount - b.strokeCount;
+function compareKanjiOrder(a: KanjiEntry, b: KanjiEntry): number {
+  const aFreq =
+    typeof a.frequency === 'number' && a.frequency > 0
+      ? a.frequency
+      : Number.MAX_SAFE_INTEGER;
+  const bFreq =
+    typeof b.frequency === 'number' && b.frequency > 0
+      ? b.frequency
+      : Number.MAX_SAFE_INTEGER;
+  if (aFreq !== bFreq) return aFreq - bFreq;
+  if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+  if (a.grade !== b.grade) return a.grade - b.grade;
+  return a.unicode.localeCompare(b.unicode);
 }
 
 function getGoalDeck(
@@ -145,42 +141,41 @@ export function selectTodaysKanji(params: {
   allKanji: readonly KanjiEntry[];
   goalType: GoalType;
   progress: Record<string, KanjiProgressRecord>;
-  dateKey: string;
-  existingPick?: DailyKanjiPick | null;
+  pinnedCharacter?: string | null;
 }): KanjiEntry | null {
-  const { allKanji, goalType, progress, dateKey, existingPick } = params;
+  const { allKanji, goalType, progress, pinnedCharacter } = params;
   if (allKanji.length === 0) return null;
 
-  if (existingPick && existingPick.dateKey === dateKey) {
-    const pinned = allKanji.find((k) => k.id === existingPick.kanjiId);
+  if (pinnedCharacter) {
+    const pinned = allKanji.find((k) => k.character === pinnedCharacter);
     if (pinned) return pinned;
   }
 
-  const orderedAll = [...allKanji].sort(compareLearningOrder);
+  const orderedAll = [...allKanji].sort(compareKanjiOrder);
 
   const studyListEntries = orderedAll.filter(
-    (k) => progress[k.id]?.inStudyList === true
+    (k) => progress[k.character]?.inStudyList === true
   );
   if (studyListEntries.length > 0) {
     const nonMasteredStudy = studyListEntries.find(
-      (k) => (progress[k.id]?.status ?? 'new') !== 'mastered'
+      (k) => (progress[k.character]?.status ?? 'new') !== 'mastered'
     );
     return nonMasteredStudy ?? studyListEntries[0];
   }
 
-  const goalDeck = getGoalDeck(goalType, orderedAll).sort(compareLearningOrder);
+  const goalDeck = getGoalDeck(goalType, orderedAll).sort(compareKanjiOrder);
   const unstudiedInGoal = goalDeck.find(
-    (k) => (progress[k.id]?.status ?? 'new') === 'new'
+    (k) => (progress[k.character]?.status ?? 'new') === 'new'
   );
   if (unstudiedInGoal) return unstudiedInGoal;
 
   const unstudiedAnywhere = orderedAll.find(
-    (k) => (progress[k.id]?.status ?? 'new') === 'new'
+    (k) => (progress[k.character]?.status ?? 'new') === 'new'
   );
   if (unstudiedAnywhere) return unstudiedAnywhere;
 
   const learningInGoal = goalDeck.find(
-    (k) => progress[k.id]?.status === 'learning'
+    (k) => progress[k.character]?.status === 'learning'
   );
   return learningInGoal ?? goalDeck[0] ?? orderedAll[0];
 }
@@ -196,7 +191,7 @@ export function getNextGoalSuggestion(
     const deck = getCumulativeKanjiForGoal(candidate, allKanji);
     if (deck.length > 0) {
       const hasRemaining = deck.some(
-        (k) => (progress[k.id]?.status ?? 'new') !== 'mastered'
+        (k) => (progress[k.character]?.status ?? 'new') !== 'mastered'
       );
       if (hasRemaining) return candidate;
     }
@@ -208,7 +203,7 @@ export function getNextGoalSuggestion(
     const deck = getCumulativeKanjiForGoal(id, allKanji);
     if (
       deck.length > 0 &&
-      deck.some((k) => (progress[k.id]?.status ?? 'new') !== 'mastered')
+      deck.some((k) => (progress[k.character]?.status ?? 'new') !== 'mastered')
     ) {
       return id;
     }
@@ -227,7 +222,7 @@ export function computeGoalProgress(
   let mastered = 0;
 
   for (const k of goalDeck) {
-    if (progress[k.id]?.status === 'mastered') {
+    if (progress[k.character]?.status === 'mastered') {
       mastered += 1;
     }
   }

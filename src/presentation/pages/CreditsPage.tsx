@@ -38,13 +38,24 @@ const DATA_AND_FONT_CREDITS: readonly AttributionEntry[] = [
     url: 'https://www.jsdelivr.com/',
   },
   {
-    name: 'Jōyō Kanji Curriculum Deck',
+    name: 'Kanji & Vocabulary Dataset',
     authorOrMaintainer: 'Bundled Local Dataset',
     category: 'data-fonts',
-    role: '183-Kanji Starter Metadata',
+    role: '2,383 Kanji & 7,811 Vocabulary Words',
     license: 'App Dataset',
     description:
-      'Structured starter deck mapping kanji characters to JLPT levels, Japanese school grades, readings, radicals, mnemonics, and example vocabulary.',
+      'Local kanji and vocabulary tables joined at seed time, mapping characters to JLPT levels, Japanese school grades, frequency ranks, radicals, readings, nanori, meanings, and example words.',
+  },
+  {
+    name: 'KRADFILE (jmdict-simplified)',
+    authorOrMaintainer: 'EDRDG / Jim Breen & scriptin',
+    category: 'data-fonts',
+    role: 'Kanji Component Decomposition',
+    license: 'CC BY-SA 3.0',
+    description:
+      'Maps kanji characters to their constituent visual components (v3.6.2 JSON distribution) to power multi-component search and narrowing in the Library.',
+    url: 'https://www.edrdg.org/krad/kradinf.html',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
   },
   {
     name: 'Shippori Mincho',
@@ -169,7 +180,7 @@ const LIBRARY_CREDITS: readonly AttributionEntry[] = [
     role: 'Synthesized Sound & Preferences',
     license: 'Browser Native',
     description:
-      'Synthesizes quiz audio chimes locally via AudioContext with zero external audio downloads and saves preferences in localStorage.',
+      'Synthesizes quiz audio chimes locally via AudioContext with zero external audio downloads and saves preferences in IndexedDB.',
   },
 ];
 

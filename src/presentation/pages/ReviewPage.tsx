@@ -16,13 +16,24 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import type { ReviewAnswerSnapshot } from '@/application/usecases/ReviewUseCases';
+import type { ReviewAnswerSnapshot } from '@/application/services/ReviewService';
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { ReviewRating } from '@/domain/entities/progress';
 import type { ReviewQueueItem } from '@/domain/services/reviewScheduler';
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
+import { queryKeys } from '@/presentation/hooks/queryKeys';
+import {
+  useKanjiListQuery,
+  useProgressMapQuery,
+} from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useFocusNow } from '@/presentation/hooks/useFocusNow';
+import {
+  useIncreaseTodayReviewLimit,
+  useRestoreReviewAnswer,
+  useSubmitReviewOutcome,
+  useToggleStudyList,
+} from '@/presentation/hooks/useStudyMutations';
 import {
   estimateReviewMinutesLabel,
   formatIntervalDays,
@@ -33,48 +44,44 @@ type ReviewScreen = 'overview' | 'question' | 'answer';
 
 interface SessionRecap {
   rememberedCount: number;
-  forgottenIds: string[];
+  forgottenCharacters: string[];
 }
 
 interface SessionUndoEntry {
   storeSnapshot: ReviewAnswerSnapshot;
   previousQueue: ReviewQueueItem[];
   previousCursor: number;
-  previousRememberedIds: string[];
-  previousForgottenIds: string[];
+  previousRememberedCharacters: string[];
+  previousForgottenCharacters: string[];
 }
 
 export function ReviewPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { now, todayKey } = useFocusNow();
 
-  const {
-    hydrated,
-    kanjiList,
-    dataVersion,
-    getProgressRecord,
-    getReviewDayState,
-    previewReviewRatings,
-    advanceReviewQueue,
-    submitReviewOutcome,
-    restoreReviewAnswer,
-    increaseTodayReviewLimit,
-    toggleStudyList,
-  } = useAppServices();
+  const { reviewService } = useAppServices();
+  const { kanjiList } = useKanjiListQuery();
+  const { getProgressRecord, isFetched: progressFetched } =
+    useProgressMapQuery();
+  const { mutateAsync: submitReviewOutcome } = useSubmitReviewOutcome();
+  const { mutateAsync: restoreReviewAnswer } = useRestoreReviewAnswer();
+  const { mutateAsync: increaseTodayReviewLimit } =
+    useIncreaseTodayReviewLimit();
+  const { mutateAsync: toggleStudyList } = useToggleStudyList();
 
   const reviewQuery = useQuery({
-    queryKey: ['review-day-state', dataVersion, todayKey],
-    queryFn: () => getReviewDayState(now),
-    enabled: hydrated,
+    queryKey: [...queryKeys.reviewDayState, todayKey],
+    queryFn: () => reviewService.getReviewDayState(now),
+    enabled: progressFetched,
     placeholderData: keepPreviousData,
   });
 
   const reviewState = reviewQuery.data ?? null;
 
-  const kanjiById = useMemo(() => {
+  const kanjiByCharacter = useMemo(() => {
     const map = new Map<string, KanjiEntry>();
     for (const entry of kanjiList) {
-      map.set(entry.id, entry);
+      map.set(entry.character, entry);
     }
     return map;
   }, [kanjiList]);
@@ -82,8 +89,8 @@ export function ReviewPage() {
   const [screen, setScreen] = useState<ReviewScreen>('overview');
   const [queue, setQueue] = useState<ReviewQueueItem[]>([]);
   const [cursor, setCursor] = useState<number>(0);
-  const [rememberedIds, setRememberedIds] = useState<string[]>([]);
-  const [forgottenIds, setForgottenIds] = useState<string[]>([]);
+  const [rememberedCharacters, setRememberedCharacters] = useState<string[]>([]);
+  const [forgottenCharacters, setForgottenCharacters] = useState<string[]>([]);
   const [lastSessionRecap, setLastSessionRecap] = useState<SessionRecap | null>(
     null
   );
@@ -103,7 +110,7 @@ export function ReviewPage() {
     () =>
       isAutoMorePending && reviewState
         ? reviewState.dueWithinLimitEntries.map((k) => ({
-            kanjiId: k.id,
+            character: k.character,
             isRetry: false,
           }))
         : queue,
@@ -112,10 +119,10 @@ export function ReviewPage() {
 
   const startBatch = useCallback((entries: KanjiEntry[]) => {
     if (entries.length === 0) return;
-    setQueue(entries.map((k) => ({ kanjiId: k.id, isRetry: false })));
+    setQueue(entries.map((k) => ({ character: k.character, isRetry: false })));
     setCursor(0);
-    setRememberedIds([]);
-    setForgottenIds([]);
+    setRememberedCharacters([]);
+    setForgottenCharacters([]);
     setLastSessionRecap(null);
     setUndoStack([]);
     setScreen('question');
@@ -123,11 +130,11 @@ export function ReviewPage() {
 
   const currentItem = effectiveQueue[cursor] ?? null;
   const currentKanji = useMemo(
-    () => (currentItem ? kanjiById.get(currentItem.kanjiId) ?? null : null),
-    [currentItem, kanjiById]
+    () => (currentItem ? kanjiByCharacter.get(currentItem.character) ?? null : null),
+    [currentItem, kanjiByCharacter]
   );
   const currentRecord = currentKanji
-    ? getProgressRecord(currentKanji.id)
+    ? getProgressRecord(currentKanji.character)
     : null;
 
   const handleStartReview = useCallback(() => {
@@ -178,35 +185,35 @@ export function ReviewPage() {
       setIsBusy(true);
 
       try {
-        const snapshot = await submitReviewOutcome(
-          currentItem.kanjiId,
+        const snapshot = await submitReviewOutcome({
+          character: currentItem.character,
           rating,
-          currentItem.isRetry
-        );
+          isRetry: currentItem.isRetry,
+        });
 
         const undoEntry: SessionUndoEntry = {
           storeSnapshot: snapshot,
           previousQueue: queue.map((item) => ({ ...item })),
           previousCursor: cursor,
-          previousRememberedIds: [...rememberedIds],
-          previousForgottenIds: [...forgottenIds],
+          previousRememberedCharacters: [...rememberedCharacters],
+          previousForgottenCharacters: [...forgottenCharacters],
         };
 
-        const { nextQueue, nextCursor } = advanceReviewQueue(
+        const { nextQueue, nextCursor } = reviewService.advanceQueue(
           queue,
           cursor,
           rating
         );
 
-        let nextRememberedIds = rememberedIds;
-        let nextForgottenIds = forgottenIds;
+        let nextRememberedCharacters = rememberedCharacters;
+        let nextForgottenCharacters = forgottenCharacters;
         if (!currentItem.isRetry) {
           if (rating === 'again') {
-            nextForgottenIds = forgottenIds.includes(currentItem.kanjiId)
-              ? forgottenIds
-              : [...forgottenIds, currentItem.kanjiId];
+            nextForgottenCharacters = forgottenCharacters.includes(currentItem.character)
+              ? forgottenCharacters
+              : [...forgottenCharacters, currentItem.character];
           } else {
-            nextRememberedIds = [...rememberedIds, currentItem.kanjiId];
+            nextRememberedCharacters = [...rememberedCharacters, currentItem.character];
           }
         }
 
@@ -215,18 +222,18 @@ export function ReviewPage() {
             setSearchParams({}, { replace: true });
           }
           setLastSessionRecap({
-            rememberedCount: nextRememberedIds.length,
-            forgottenIds: nextForgottenIds,
+            rememberedCount: nextRememberedCharacters.length,
+            forgottenCharacters: nextForgottenCharacters,
           });
           setQueue([]);
           setCursor(0);
-          setRememberedIds([]);
-          setForgottenIds([]);
+          setRememberedCharacters([]);
+          setForgottenCharacters([]);
           setUndoStack([]);
           setScreen('overview');
         } else {
-          setRememberedIds(nextRememberedIds);
-          setForgottenIds(nextForgottenIds);
+          setRememberedCharacters(nextRememberedCharacters);
+          setForgottenCharacters(nextForgottenCharacters);
           setUndoStack((prev) => [...prev, undoEntry]);
           setQueue(nextQueue);
           setCursor(nextCursor);
@@ -242,11 +249,11 @@ export function ReviewPage() {
       currentItem,
       queue,
       cursor,
-      rememberedIds,
-      forgottenIds,
+      rememberedCharacters,
+      forgottenCharacters,
       searchParams,
       setSearchParams,
-      advanceReviewQueue,
+      reviewService,
       submitReviewOutcome,
     ]
   );
@@ -263,8 +270,8 @@ export function ReviewPage() {
       setUndoStack((prev) => prev.slice(0, -1));
       setQueue(last.previousQueue);
       setCursor(last.previousCursor);
-      setRememberedIds(last.previousRememberedIds);
-      setForgottenIds(last.previousForgottenIds);
+      setRememberedCharacters(last.previousRememberedCharacters);
+      setForgottenCharacters(last.previousForgottenCharacters);
       setScreen('answer');
     } finally {
       actionLockRef.current = false;
@@ -302,22 +309,22 @@ export function ReviewPage() {
 
   const recapForgottenEntries = useMemo(
     () =>
-      (lastSessionRecap?.forgottenIds ?? [])
-        .map((id) => kanjiById.get(id))
+      (lastSessionRecap?.forgottenCharacters ?? [])
+        .map((ch) => kanjiByCharacter.get(ch))
         .filter((entry): entry is KanjiEntry => Boolean(entry)),
-    [lastSessionRecap, kanjiById]
+    [lastSessionRecap, kanjiByCharacter]
   );
 
   const ratingPreviews = useMemo(() => {
     if (!currentKanji) return null;
-    const record = currentRecord ?? getProgressRecord(currentKanji.id);
-    return previewReviewRatings(record, now);
-  }, [currentKanji, currentRecord, getProgressRecord, previewReviewRatings, now]);
+    const record = currentRecord ?? getProgressRecord(currentKanji.character);
+    return reviewService.previewRatings(record, now);
+  }, [currentKanji, currentRecord, getProgressRecord, reviewService, now]);
 
   const recapReviewedTotal = lastSessionRecap
-    ? lastSessionRecap.rememberedCount + lastSessionRecap.forgottenIds.length
+    ? lastSessionRecap.rememberedCount + lastSessionRecap.forgottenCharacters.length
     : 0;
-  const primaryExample = currentKanji?.examples[0] ?? null;
+  const primaryWord = currentKanji?.words[0] ?? null;
 
   if (!reviewState) {
     return (
@@ -336,7 +343,7 @@ export function ReviewPage() {
               Flashcard Review
             </h1>
             <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-              Spaced-repetition recall for kanji you have started studying.
+              Spaced-repetition recall for kanji in your Study List.
             </p>
           </header>
 
@@ -382,10 +389,10 @@ export function ReviewPage() {
                   </h3>
                   <ul className="divide-y divide-[#E5E1D8] dark:divide-[#2C2A25] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-xl overflow-hidden">
                     {recapForgottenEntries.map((entry) => {
-                      const inList = getProgressRecord(entry.id).inStudyList;
+                      const inList = getProgressRecord(entry.character).inStudyList;
                       return (
                         <li
-                          key={entry.id}
+                          key={entry.character}
                           className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#FAF8F4]/50 dark:bg-[#141311]/40"
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -400,7 +407,7 @@ export function ReviewPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              void toggleStudyList(entry.id);
+                              void toggleStudyList(entry.character);
                             }}
                             className={`min-h-[40px] px-3 rounded-[6px] border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                               inList
@@ -450,15 +457,15 @@ export function ReviewPage() {
                   Nothing to review yet
                 </h2>
                 <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                  Study a new kanji and mark it Learning to add it to today&apos;s
-                  review queue.
+                  Add kanji to your Study List to mark them Learning and queue
+                  them for review.
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
                 {reviewState.nextNewKanji && (
                   <Link
-                    to={`/kanji/${reviewState.nextNewKanji.id}`}
+                    to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
                     className="min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <span>Study a new kanji</span>
@@ -601,7 +608,7 @@ export function ReviewPage() {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
                 {reviewState.nextNewKanji && (
                   <Link
-                    to={`/kanji/${reviewState.nextNewKanji.id}`}
+                    to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
                     className="min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <span>Study a new kanji</span>
@@ -715,7 +722,7 @@ export function ReviewPage() {
             <AnimatePresence mode="wait">
               {effectiveScreen === 'question' ? (
               <motion.div
-                key={`question-${cursor}-${currentKanji.id}`}
+                key={`question-${cursor}-${currentKanji.character}`}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
@@ -760,7 +767,7 @@ export function ReviewPage() {
               </motion.div>
             ) : (
               <motion.div
-                key={`answer-${cursor}-${currentKanji.id}`}
+                key={`answer-${cursor}-${currentKanji.character}`}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
@@ -810,18 +817,23 @@ export function ReviewPage() {
                     <div className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
                       Example word
                     </div>
-                    {primaryExample ? (
+                    {primaryWord ? (
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="text-sm text-[#1F1D1B] dark:text-[#F3EFE6]">
                           <strong className="font-display text-base font-bold">
-                            {primaryExample.word}
+                            {primaryWord.word}
                           </strong>{' '}
                           <span className="text-[#5E5A52] dark:text-[#A39E93]">
-                            ({primaryExample.reading})
+                            ({primaryWord.reading})
                           </span>
+                          {primaryWord.romaji && (
+                            <span className="ml-1.5 font-mono text-xs text-[#7A746A] dark:text-[#8E887D]">
+                              {primaryWord.romaji}
+                            </span>
+                          )}
                         </span>
                         <span className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                          {primaryExample.meaning}
+                          {primaryWord.meanings.join(', ')}
                         </span>
                       </div>
                     ) : (

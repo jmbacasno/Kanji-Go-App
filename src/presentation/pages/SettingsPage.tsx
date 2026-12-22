@@ -14,7 +14,13 @@ import {
 } from 'lucide-react';
 import { toLocalDateKey } from '@/presentation/utils/dateKey';
 import type { GoalType } from '@/domain/entities/kanji';
-import { useAppServices } from '@/presentation/hooks/useAppServices';
+import {
+  useSettingsQuery,
+  useUpdateSettings,
+  useUpdateUser,
+  useUserQuery,
+} from '@/presentation/hooks/useAppData';
+import { useBackupActions } from '@/presentation/hooks/useStudyMutations';
 import { SETTINGS_GOAL_CHOICES } from '@/presentation/utils/goalUi';
 
 const DAILY_PRESETS = [5, 10, 15, 20] as const;
@@ -23,23 +29,62 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const { user } = useUserQuery();
+  const { settings } = useSettingsQuery();
+  const { mutateAsync: updateUser } = useUpdateUser();
+  const { mutateAsync: updateSettings } = useUpdateSettings();
   const {
-    settings,
-    updateSettings,
     exportBackupJson,
     markBackupExported,
     importBackupJson,
     resetAllData,
-  } = useAppServices();
+  } = useBackupActions();
 
+  const [profileDraft, setProfileDraft] = useState<{
+    displayName: string;
+    dateOfBirth: string;
+  } | null>(null);
+  const [profileMessage, setProfileMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const [backupMessage, setBackupMessage] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
   const [confirmingReset, setConfirmingReset] = useState<boolean>(false);
 
-  const handleExport = () => {
-    const json = exportBackupJson();
+  const displayNameValue = profileDraft?.displayName ?? user.displayName;
+  const dateOfBirthValue =
+    profileDraft?.dateOfBirth ?? user.dateOfBirth ?? '';
+  const maxBirthDate = toLocalDateKey();
+  const isProfileDirty =
+    profileDraft !== null &&
+    (profileDraft.displayName.trim() !== user.displayName ||
+      (profileDraft.dateOfBirth || null) !== user.dateOfBirth);
+
+  const handleSaveProfile = async () => {
+    const trimmed = displayNameValue.trim();
+    if (!trimmed) {
+      setProfileMessage({
+        type: 'error',
+        text: 'Display name cannot be empty.',
+      });
+      return;
+    }
+    await updateUser({
+      displayName: trimmed,
+      dateOfBirth: dateOfBirthValue || null,
+    });
+    setProfileDraft(null);
+    setProfileMessage({
+      type: 'success',
+      text: 'Profile saved.',
+    });
+  };
+
+  const handleExport = async () => {
+    const json = await exportBackupJson();
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -92,9 +137,92 @@ export function SettingsPage() {
       <header className="border-b border-[#E5E1D8] dark:border-[#2C2A25] pb-5 space-y-1.5">
         <h1 className="font-display text-3xl font-bold tracking-tight">Settings</h1>
         <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-          Configure your daily study target, appearance theme, and portable JSON backups.
+          Manage your profile, daily study target, appearance theme, and portable JSON backups.
         </p>
       </header>
+
+      <section className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 space-y-5">
+        <h2 className="font-display text-xl font-bold">Profile</h2>
+
+        <form
+          className="space-y-4 max-w-md"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSaveProfile();
+          }}
+          noValidate
+        >
+          <div className="space-y-1.5">
+            <label
+              htmlFor="settings-display-name"
+              className="block text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]"
+            >
+              Display Name
+            </label>
+            <input
+              id="settings-display-name"
+              type="text"
+              autoComplete="given-name"
+              maxLength={40}
+              value={displayNameValue}
+              onChange={(e) => {
+                setProfileMessage(null);
+                setProfileDraft({
+                  displayName: e.target.value,
+                  dateOfBirth: dateOfBirthValue,
+                });
+              }}
+              placeholder="Your name"
+              className="w-full h-11 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] text-sm"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="settings-dob"
+              className="block text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]"
+            >
+              Date of Birth (optional)
+            </label>
+            <input
+              id="settings-dob"
+              type="date"
+              max={maxBirthDate}
+              value={dateOfBirthValue}
+              onChange={(e) => {
+                setProfileMessage(null);
+                setProfileDraft({
+                  displayName: displayNameValue,
+                  dateOfBirth: e.target.value,
+                });
+              }}
+              className="w-full h-11 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] text-sm"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={!isProfileDirty}
+              className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-[#1C1B19] dark:bg-[#F3EFE6] text-white dark:text-[#1C1B19] text-xs font-medium disabled:opacity-40 transition-opacity"
+            >
+              Save Profile
+            </button>
+            {profileMessage && (
+              <span
+                role={profileMessage.type === 'error' ? 'alert' : 'status'}
+                className={`text-xs font-medium ${
+                  profileMessage.type === 'error'
+                    ? 'text-[#C83E3B] dark:text-[#F06B68]'
+                    : 'text-[#2E7D5B] dark:text-[#57B389]'
+                }`}
+              >
+                {profileMessage.text}
+              </span>
+            )}
+          </div>
+        </form>
+      </section>
 
       <section className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 space-y-5">
         <h2 className="font-display text-xl font-bold">
@@ -130,18 +258,18 @@ export function SettingsPage() {
               Daily Kanji Review Target
             </span>
             <span className="font-mono tabular-nums font-medium">
-              {settings.dailyTarget} / day
+              {settings.dailyReviewTarget} / day
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {DAILY_PRESETS.map((val) => {
-              const active = settings.dailyTarget === val;
+              const active = settings.dailyReviewTarget === val;
               return (
                 <button
                   key={val}
                   type="button"
                   onClick={() => {
-                    void updateSettings({ dailyTarget: val });
+                    void updateSettings({ dailyReviewTarget: val });
                   }}
                   aria-pressed={active}
                   className={`h-10 px-4 rounded-lg border font-mono text-sm tabular-nums transition-colors ${
@@ -158,12 +286,12 @@ export function SettingsPage() {
               type="number"
               min={1}
               max={50}
-              aria-label="Custom daily target"
-              value={settings.dailyTarget}
+              aria-label="Custom daily review target"
+              value={settings.dailyReviewTarget}
               onChange={(e) => {
                 const parsed = Number(e.target.value);
                 if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 50) {
-                  void updateSettings({ dailyTarget: parsed });
+                  void updateSettings({ dailyReviewTarget: parsed });
                 }
               }}
               className="w-24 h-10 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] font-mono text-sm tabular-nums"
@@ -332,7 +460,7 @@ export function SettingsPage() {
             Reset Progress
           </h2>
           <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-            Permanently clears all kanji statuses, review history, and settings from IndexedDB.
+            Permanently clears your profile, settings, kanji statuses, and review history from this device.
           </p>
         </div>
 

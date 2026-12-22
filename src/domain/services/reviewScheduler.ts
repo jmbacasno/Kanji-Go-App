@@ -1,7 +1,6 @@
 import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type { GoalType, KanjiEntry } from '@/domain/entities/kanji';
 import type {
-  DailyReviewTracker,
   KanjiProgressRecord,
   MasteryStatus,
   ReviewRating,
@@ -19,7 +18,7 @@ export const MASTERED_STREAK_THRESHOLD = 3;
 export const DEFAULT_REVIEW_DAILY_LIMIT = 20;
 
 export interface ReviewQueueItem {
-  kanjiId: string;
+  character: string;
   isRetry: boolean;
 }
 
@@ -90,71 +89,57 @@ export function addLocalDaysIso(now: Date, days: number): string {
 }
 
 export function getDailyReviewedIds(
-  tracker: DailyReviewTracker | null | undefined,
-  todayKey: string = toLocalDateKey()
+  activityLog: ActivityLogRecord | null | undefined
 ): string[] {
-  if (!tracker || tracker.dateKey !== todayKey) {
+  if (!activityLog?.reviewedCharacters) {
     return [];
   }
-  return Array.from(new Set(tracker.kanjiIds));
+  return Array.from(new Set(activityLog.reviewedCharacters));
 }
 
 export function getDailyExtraLimit(
-  tracker: DailyReviewTracker | null | undefined,
-  todayKey: string = toLocalDateKey()
+  activityLog: ActivityLogRecord | null | undefined
 ): number {
-  if (!tracker || tracker.dateKey !== todayKey) {
-    return 0;
-  }
-  const raw = tracker.extraLimit ?? 0;
+  const raw = activityLog?.extraReviewLimit ?? 0;
   return Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
 }
 
 export function increaseDailyReviewLimit(
-  tracker: DailyReviewTracker | null | undefined,
+  activityLog: ActivityLogRecord | null | undefined,
   amount: number,
   todayKey: string = toLocalDateKey()
-): DailyReviewTracker {
-  const currentIds = getDailyReviewedIds(tracker, todayKey);
-  const currentExtra = getDailyExtraLimit(tracker, todayKey);
+): ActivityLogRecord {
+  const currentExtra = getDailyExtraLimit(activityLog);
   const safeAmount = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
   return {
-    dateKey: todayKey,
-    kanjiIds: currentIds,
-    extraLimit: currentExtra + safeAmount,
+    dateKey: activityLog?.dateKey ?? todayKey,
+    reviewedCount: activityLog?.reviewedCount ?? 0,
+    learnedCount: activityLog?.learnedCount ?? 0,
+    reviewedCharacters: getDailyReviewedIds(activityLog),
+    extraReviewLimit: currentExtra + safeAmount,
+    dailyKanjiPick: activityLog?.dailyKanjiPick ?? null,
   };
 }
 
 export function recordDailyReviewedKanji(
-  tracker: DailyReviewTracker | null | undefined,
-  kanjiId: string,
+  activityLog: ActivityLogRecord | null | undefined,
+  character: string,
   todayKey: string = toLocalDateKey(),
   isRetry: boolean = false
-): DailyReviewTracker {
-  const currentIds = getDailyReviewedIds(tracker, todayKey);
-  const currentExtra = getDailyExtraLimit(tracker, todayKey);
-  const nextIds =
-    isRetry || currentIds.includes(kanjiId)
-      ? currentIds
-      : [...currentIds, kanjiId];
-
-  return currentExtra > 0
-    ? {
-        dateKey: todayKey,
-        kanjiIds: nextIds,
-        extraLimit: currentExtra,
-      }
-    : {
-        dateKey: todayKey,
-        kanjiIds: nextIds,
-      };
+): string[] {
+  void todayKey;
+  const current = getDailyReviewedIds(activityLog);
+  if (isRetry || current.includes(character)) {
+    return current;
+  }
+  return [...current, character];
 }
 
 export function isReviewDue(
   record: KanjiProgressRecord | undefined,
   now: Date = new Date()
 ): boolean {
-  if (!record || record.status === 'new') return false;
+  if (!record || !record.inStudyList) return false;
   if (!record.nextReviewAt) return true;
   const dueKey = toLocalDateKey(record.nextReviewAt);
   const todayKey = toLocalDateKey(now);
@@ -172,12 +157,12 @@ export function buildReviewQueue(
   const todayKey = toLocalDateKey(now);
 
   const dueEntries = allKanji.filter((k) =>
-    isReviewDue(progress[k.id], now)
+    isReviewDue(progress[k.character], now)
   );
 
   dueEntries.sort((a, b) => {
-    const recA = progress[a.id];
-    const recB = progress[b.id];
+    const recA = progress[a.character];
+    const recB = progress[b.character];
     const keyA = recA?.nextReviewAt ? toLocalDateKey(recA.nextReviewAt) : todayKey;
     const keyB = recB?.nextReviewAt ? toLocalDateKey(recB.nextReviewAt) : todayKey;
 
@@ -191,9 +176,18 @@ export function buildReviewQueue(
       return tsA - tsB;
     }
 
-    const orderA = a.learningOrder ?? Number.MAX_SAFE_INTEGER;
-    const orderB = b.learningOrder ?? Number.MAX_SAFE_INTEGER;
-    return orderA - orderB;
+    const freqA =
+      typeof a.frequency === 'number' && a.frequency > 0
+        ? a.frequency
+        : Number.MAX_SAFE_INTEGER;
+    const freqB =
+      typeof b.frequency === 'number' && b.frequency > 0
+        ? b.frequency
+        : Number.MAX_SAFE_INTEGER;
+    if (freqA !== freqB) return freqA - freqB;
+    if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+    if (a.grade !== b.grade) return a.grade - b.grade;
+    return a.unicode.localeCompare(b.unicode);
   });
 
   return dueEntries.slice(0, safeLimit);
@@ -204,15 +198,26 @@ export function selectNextNewKanji(
   goalType: GoalType,
   progress: Record<string, KanjiProgressRecord>
 ): KanjiEntry | null {
-  const sortByOrder = (a: KanjiEntry, b: KanjiEntry) =>
-    (a.learningOrder ?? Number.MAX_SAFE_INTEGER) -
-    (b.learningOrder ?? Number.MAX_SAFE_INTEGER);
+  const sortByOrder = (a: KanjiEntry, b: KanjiEntry) => {
+    const freqA =
+      typeof a.frequency === 'number' && a.frequency > 0
+        ? a.frequency
+        : Number.MAX_SAFE_INTEGER;
+    const freqB =
+      typeof b.frequency === 'number' && b.frequency > 0
+        ? b.frequency
+        : Number.MAX_SAFE_INTEGER;
+    if (freqA !== freqB) return freqA - freqB;
+    if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+    if (a.grade !== b.grade) return a.grade - b.grade;
+    return a.unicode.localeCompare(b.unicode);
+  };
 
   const studyListNew = [...allKanji]
     .filter(
       (k) =>
-        progress[k.id]?.inStudyList === true &&
-        (progress[k.id]?.status ?? 'new') === 'new'
+        progress[k.character]?.inStudyList === true &&
+        (progress[k.character]?.status ?? 'new') === 'new'
     )
     .sort(sortByOrder);
 
@@ -221,7 +226,7 @@ export function selectNextNewKanji(
   }
 
   const goalNew = getCumulativeKanjiForGoal(goalType, allKanji)
-    .filter((k) => (progress[k.id]?.status ?? 'new') === 'new')
+    .filter((k) => (progress[k.character]?.status ?? 'new') === 'new')
     .sort(sortByOrder);
 
   return goalNew[0] ?? null;
@@ -237,8 +242,8 @@ export function getNextReviewSummary(
   let earliestFuture: string | null = null;
 
   for (const k of allKanji) {
-    const rec = progress[k.id];
-    if (!rec || rec.status === 'new' || !rec.nextReviewAt) continue;
+    const rec = progress[k.character];
+    if (!rec || !rec.inStudyList || !rec.nextReviewAt) continue;
     const dateKey = toLocalDateKey(rec.nextReviewAt);
     if (dateKey > todayKey) {
       futureCounts.set(dateKey, (futureCounts.get(dateKey) ?? 0) + 1);
@@ -271,7 +276,6 @@ export function computeReviewDayState(params: {
   progress: Record<string, KanjiProgressRecord>;
   goalType: GoalType;
   dailyLimit?: number;
-  dailyReviewTracker?: DailyReviewTracker | null;
   activityLogs?: Record<string, ActivityLogRecord>;
   streakDays?: number;
   now?: Date;
@@ -281,23 +285,22 @@ export function computeReviewDayState(params: {
     progress,
     goalType,
     dailyLimit = DEFAULT_REVIEW_DAILY_LIMIT,
-    dailyReviewTracker,
     activityLogs,
     streakDays,
     now = new Date(),
   } = params;
 
   const todayKey = toLocalDateKey(now);
+  const todayLog = activityLogs?.[todayKey];
   const baseDailyLimit = Math.max(1, dailyLimit || DEFAULT_REVIEW_DAILY_LIMIT);
-  const extraLimit = getDailyExtraLimit(dailyReviewTracker, todayKey);
+  const extraLimit = getDailyExtraLimit(todayLog);
   const effectiveDailyLimit = baseDailyLimit + extraLimit;
-  const reviewedTodayIds = getDailyReviewedIds(dailyReviewTracker, todayKey);
+  const reviewedTodayIds = getDailyReviewedIds(todayLog);
   const reviewedTodayCount = reviewedTodayIds.length;
   const remainingLimit = Math.max(0, effectiveDailyLimit - reviewedTodayCount);
 
   const startedCount = allKanji.reduce((count, k) => {
-    const st = progress[k.id]?.status ?? 'new';
-    return st !== 'new' ? count + 1 : count;
+    return progress[k.character]?.inStudyList ? count + 1 : count;
   }, 0);
 
   const allDueEntries = buildReviewQueue(
@@ -429,11 +432,11 @@ export function advanceReviewQueue(
   if (rating === 'again' && !current.isRetry) {
     const alreadyQueuedRetry = queue
       .slice(cursor + 1)
-      .some((item) => item.kanjiId === current.kanjiId && item.isRetry);
+      .some((item) => item.character === current.character && item.isRetry);
 
     if (!alreadyQueuedRetry) {
       return {
-        nextQueue: [...queue, { kanjiId: current.kanjiId, isRetry: true }],
+        nextQueue: [...queue, { character: current.character, isRetry: true }],
         nextCursor: cursor + 1,
       };
     }

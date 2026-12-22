@@ -15,7 +15,7 @@ export interface FsrsCardState {
 }
 
 export interface KanjiProgressRecord {
-  kanjiId: string;
+  character: string;
   status: MasteryStatus;
   correctCount: number;
   attemptCount: number;
@@ -24,12 +24,6 @@ export interface KanjiProgressRecord {
   lastReviewedAt: string | null;
   inStudyList: boolean;
   fsrs?: FsrsCardState;
-}
-
-export interface DailyReviewTracker {
-  dateKey: string;
-  kanjiIds: string[];
-  extraLimit?: number;
 }
 
 export interface BoardSummary {
@@ -43,6 +37,6 @@ export interface BoardSummary {
 }
 
 export interface ProgressSnapshotEntry {
-  kanjiId: string;
+  character: string;
   previous: KanjiProgressRecord | null;
 }

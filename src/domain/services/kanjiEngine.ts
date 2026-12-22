@@ -17,9 +17,9 @@ export function getLocalDateKey(date: Date = new Date()): string {
   return toLocalDateKey(date);
 }
 
-export function createDefaultKanjiRecord(kanjiId: string): KanjiProgressRecord {
+export function createDefaultKanjiRecord(character: string): KanjiProgressRecord {
   return {
-    kanjiId,
+    character,
     status: 'new',
     correctCount: 0,
     attemptCount: 0,
@@ -32,9 +32,9 @@ export function createDefaultKanjiRecord(kanjiId: string): KanjiProgressRecord {
 
 export function getKanjiRecord(
   progress: Record<string, KanjiProgressRecord>,
-  kanjiId: string
+  character: string
 ): KanjiProgressRecord {
-  return progress[kanjiId] ?? createDefaultKanjiRecord(kanjiId);
+  return progress[character] ?? createDefaultKanjiRecord(character);
 }
 
 export function isKanjiDue(
@@ -56,7 +56,7 @@ export function computeBoardSummary(
   let studyListCount = 0;
 
   for (const item of kanjiList) {
-    const rec = getKanjiRecord(progress, item.id);
+    const rec = getKanjiRecord(progress, item.character);
     if (rec.status === 'mastered') mastered += 1;
     else if (rec.status === 'learning') learning += 1;
     else statusNew += 1;
@@ -76,31 +76,6 @@ export function computeBoardSummary(
     dueCount,
     studyListCount,
     masteryRate,
-  };
-}
-
-function getPreviousDateKey(dateKey: string): string {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() - 1);
-  return getLocalDateKey(dt);
-}
-
-export function computeNextStreak(
-  streakDays: number,
-  lastStudyDate: string | null,
-  todayKey: string = getLocalDateKey()
-): { streakDays: number; lastStudyDate: string } {
-  if (lastStudyDate === todayKey) {
-    return {
-      streakDays: Math.max(1, streakDays),
-      lastStudyDate: todayKey,
-    };
-  }
-  const yesterdayKey = getPreviousDateKey(todayKey);
-  return {
-    streakDays: lastStudyDate === yesterdayKey ? streakDays + 1 : 1,
-    lastStudyDate: todayKey,
   };
 }
 
@@ -136,17 +111,22 @@ export function computeManualStatusRecord(
   }
 
   if (status === 'learning') {
-    if (prev.status === 'learning' && prev.nextReviewAt) {
+    const nextReviewAt = prev.inStudyList
+      ? prev.status === 'learning' && prev.nextReviewAt
+        ? prev.nextReviewAt
+        : addLocalDaysIso(now, 0)
+      : null;
+    if (prev.status === 'learning' && prev.nextReviewAt === nextReviewAt) {
       return prev;
     }
     return {
       ...prev,
       status: 'learning',
-      correctCount: 0,
-      intervalDays: 0,
-      nextReviewAt: addLocalDaysIso(now, 0),
-      lastReviewedAt: nowIso,
-      fsrs: undefined,
+      correctCount: prev.status === 'learning' ? prev.correctCount : 0,
+      intervalDays: prev.status === 'learning' ? prev.intervalDays : 0,
+      nextReviewAt,
+      lastReviewedAt: prev.inStudyList ? nowIso : prev.lastReviewedAt,
+      fsrs: prev.inStudyList && prev.status === 'learning' ? prev.fsrs : undefined,
     };
   }
 

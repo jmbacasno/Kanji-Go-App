@@ -16,7 +16,7 @@ An interactive, local-first Japanese Jōyō kanji progress tracker featuring Kan
 ## Tech Stack
 
 - **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router v7, Motion, Lucide Icons
-- **Scheduling & Persistence**: `ts-fsrs` (FSRS spaced-repetition), Relaxed Clean Architecture (`domain`, `application`, `infrastructure`, `presentation`), `localStorage` (`SettingsRepository`), Dexie IndexedDB (`KanjiRepository`, `ProgressRepository`, `ActivityRepository`, `StrokeCacheRepository`), TanStack Query
+- **Scheduling & Persistence**: `ts-fsrs` (FSRS spaced-repetition), Relaxed Clean Architecture (`domain`, `application`, `infrastructure`, `presentation`), Dexie IndexedDB v1 (`Kanji`, `Progress`, `Activity`, `StrokeCache`, `User`, `Settings`, `meta` as single source of truth; `localStorage` mirrors only the `theme` boot hint for flash-free dark mode), TanStack Query
 - **Code Quality**: ESLint 9 (with presentation layer import boundary enforcement), TypeScript (`tsc --noEmit`)
 
 ## Getting Started

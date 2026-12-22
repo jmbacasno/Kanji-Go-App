@@ -11,6 +11,10 @@ import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { MasteryStatus } from '@/domain/entities/progress';
 import { GuidedStrokeDragPad } from '@/presentation/components/GuidedStrokeDragPad';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
+import {
+  useSettingsQuery,
+  useUpdateSettings,
+} from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useQuizSession } from '@/presentation/hooks/useQuizSession';
 import { QUIZ_TYPE_LABELS } from '@/presentation/utils/quizUi';
@@ -34,8 +38,9 @@ export function KanjiPracticePanel({
   onRecordPractice,
   onNextKanji,
 }: KanjiPracticePanelProps) {
-  const { settings, updateSettings, generateKanjiPracticeQuiz } =
-    useAppServices();
+  const { quizService } = useAppServices();
+  const { settings } = useSettingsQuery();
+  const { mutateAsync: updateSettings } = useUpdateSettings();
   const soundEnabled = settings.soundEnabled ?? true;
 
   const [guidedRoundKey, setGuidedRoundKey] = useState(0);
@@ -54,11 +59,13 @@ export function KanjiPracticePanel({
   const { startRound, resetSession } = session;
 
   const startQuizRound = useCallback(async () => {
-    const started = await startRound(() => generateKanjiPracticeQuiz(kanji.id));
+    const started = await startRound(() =>
+      quizService.generateKanjiPracticeQuiz(kanji.character)
+    );
     if (started) {
       setStage('quiz');
     }
-  }, [generateKanjiPracticeQuiz, kanji.id, startRound]);
+  }, [quizService, kanji.character, startRound]);
 
   const handlePracticeAgain = () => {
     setGuidedRoundKey((k) => k + 1);
@@ -139,7 +146,7 @@ export function KanjiPracticePanel({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 flex flex-col items-center">
             <GuidedStrokeDragPad
-              key={`${kanji.id}-guided-${guidedRoundKey}`}
+              key={`${kanji.character}-guided-${guidedRoundKey}`}
               character={kanji.character}
               onComplete={() => setGuidedDone(true)}
             />
@@ -152,10 +159,10 @@ export function KanjiPracticePanel({
                   className="w-3.5 h-3.5 text-[#C83E3B]"
                   aria-hidden="true"
                 />
-                <span>Warm-up · Guided Trace ({kanji.jlptLevel ?? 'Jōyō'})</span>
+                <span>Warm-up · Guided Trace ({kanji.level ?? `Grade ${kanji.grade}`})</span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold">
-                Drag Along {kanji.character} ({kanji.strokeCount} strokes)
+                Drag Along {kanji.character} ({kanji.strokes} strokes)
               </h2>
               <p className="text-sm text-[#5E5A52] dark:text-[#A39E93] leading-relaxed">
                 Grab the red arrow guide and drag it along each stroke in order. Next, test yourself with a 5-question quiz covering meaning, reading, words in context, and drawing strokes from memory.
@@ -242,7 +249,9 @@ export function KanjiPracticePanel({
               {kanji.meanings.join(' / ')} · On: {kanji.onyomi.join('、') || '—'} · Kun:{' '}
               {kanji.kunyomi.join('、') || '—'}
             </div>
-            <p className="text-xs leading-relaxed">{kanji.mnemonic}</p>
+            <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
+              Radical {kanji.radical} · {kanji.strokes} strokes
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">

@@ -1,4 +1,4 @@
-import type { KanjiExample } from '@/domain/entities/kanji';
+import type { KanjiWord } from '@/domain/entities/kanji';
 
 export type QuizQuestionType =
   | 'kanji-to-meaning'
@@ -21,7 +21,6 @@ export interface QuizOption {
 
 export interface QuizQuestion {
   id: string;
-  kanjiId: string;
   kanjiCharacter: string;
   type: QuizQuestionType;
   promptText: string;
@@ -30,5 +29,5 @@ export interface QuizQuestion {
   kanjiMeanings: string[];
   kanjiOnyomi: string[];
   kanjiKunyomi: string[];
-  contextExample?: KanjiExample;
+  contextWord?: KanjiWord;
 }

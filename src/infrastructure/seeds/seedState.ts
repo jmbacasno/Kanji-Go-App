@@ -1,23 +1,28 @@
-import type { LocalStorageClient } from '@/infrastructure/clients/LocalStorageClient';
+import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
 
-export const SEED_STATE_KEY = 'kanji-go-seed-state';
+export const SEED_STATE_KEY = 'seedState';
 
 export interface SeedState {
   kanjiVersion?: number;
-  strokeVersion?: number;
+  radicalsVersion?: number;
+  componentsVersion?: number;
 }
 
-export function readSeedState(client: LocalStorageClient): SeedState {
-  return client.getJson<SeedState>(SEED_STATE_KEY) ?? {};
+export async function readSeedState(db: DexieClient): Promise<SeedState> {
+  const row = await db.meta.get(SEED_STATE_KEY);
+  return (row?.value as SeedState | undefined) ?? {};
 }
 
-export function writeSeedState(
-  client: LocalStorageClient,
+export async function writeSeedState(
+  db: DexieClient,
   patch: Partial<SeedState>
-): void {
-  const current = readSeedState(client);
-  client.setJson<SeedState>(SEED_STATE_KEY, {
-    ...current,
-    ...patch,
+): Promise<void> {
+  const current = await readSeedState(db);
+  await db.meta.put({
+    key: SEED_STATE_KEY,
+    value: {
+      ...current,
+      ...patch,
+    },
   });
 }

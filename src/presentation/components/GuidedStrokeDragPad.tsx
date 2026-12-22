@@ -16,7 +16,7 @@ import {
   playCorrectSound,
   playStrokeMatchSound,
 } from '@/presentation/hooks/soundEffects';
-import { useAppServices } from '@/presentation/hooks/useAppServices';
+import { useSettingsQuery } from '@/presentation/hooks/useAppData';
 import { useStrokes } from '@/presentation/hooks/useStrokes';
 
 interface GuidedStrokeDragPadProps {
@@ -36,7 +36,7 @@ function InnerGuidedPad({
   onComplete,
 }: InnerGuidedPadProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const { settings } = useAppServices();
+  const { settings } = useSettingsQuery();
   const soundEnabled = settings.soundEnabled ?? true;
   const [completedStrokes, setCompletedStrokes] = useState<number>(0);
   const [sampleIndex, setSampleIndex] = useState<number>(0);

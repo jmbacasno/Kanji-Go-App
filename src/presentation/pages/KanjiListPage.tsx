@@ -8,8 +8,10 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpDown,
+  BookmarkPlus,
   Check,
   CheckSquare,
+  ChevronDown,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -20,16 +22,36 @@ import type {
   LibraryLevelFilter,
   LibrarySortOption,
   LibraryStatusFilter,
+  LibraryStudyListFilter,
 } from '@/domain/entities/kanji';
 import type {
   MasteryStatus,
   ProgressSnapshotEntry,
 } from '@/domain/entities/progress';
 import {
+  ComponentPickerPanel,
+  formatComponentChipLabel,
+} from '@/presentation/components/ComponentPickerPanel';
+import {
   LibraryFilterSheet,
   type FilterSheetTab,
 } from '@/presentation/components/LibraryFilterSheet';
+import {
+  RadicalPickerPanel,
+  formatRadicalDisplayLabel,
+} from '@/presentation/components/RadicalPickerPanel';
+import { queryKeys } from '@/presentation/hooks/queryKeys';
+import {
+  useAppBootstrap,
+  useProgressMapQuery,
+} from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import {
+  useBulkAddToStudyList,
+  useBulkSetStatus,
+  useRestoreProgressSnapshot,
+} from '@/presentation/hooks/useStudyMutations';
+import { useUiStore } from '@/presentation/stores/useUiStore';
 import {
   formatLevelFilterOptionLabel,
   getLevelFilterBaseLabel,
@@ -45,7 +67,6 @@ const STATUS_LABELS: Record<MasteryStatus, string> = {
 };
 
 const SORT_LABELS: Record<LibrarySortOption, string> = {
-  'learning-order': 'Learning order',
   frequency: 'Frequency',
   'stroke-count': 'Stroke count',
   'recently-updated': 'Recently updated',
@@ -65,24 +86,27 @@ interface UndoToastState {
 }
 
 export function KanjiListPage() {
-  const {
-    hydrated,
-    libraryView,
-    setLibraryView,
-    dataVersion,
-    getProgressRecord,
-    getKanjiWithFilters,
-    bulkSetStatus,
-    restoreProgressSnapshot,
-  } = useAppServices();
+  const { kanjiService } = useAppServices();
+  const { hydrated } = useAppBootstrap();
+  const { getProgressRecord } = useProgressMapQuery();
+  const libraryView = useUiStore((s) => s.libraryView);
+  const setLibraryView = useUiStore((s) => s.setLibraryView);
+  const { mutateAsync: bulkSetStatus } = useBulkSetStatus();
+  const { mutateAsync: bulkAddToStudyList } = useBulkAddToStudyList();
+  const { mutateAsync: restoreProgressSnapshot } =
+    useRestoreProgressSnapshot();
 
   const [multiSelectMode, setMultiSelectMode] = useState<boolean>(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [selectedCharacters, setSelectedCharacters] = useState<Set<string>>(() => new Set());
   const [sheetOpen, setSheetOpen] = useState<boolean>(false);
   const [sheetTab, setSheetTab] = useState<FilterSheetTab>('filter');
+  const [radicalMenuOpen, setRadicalMenuOpen] = useState<boolean>(false);
+  const [componentMenuOpen, setComponentMenuOpen] = useState<boolean>(false);
   const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const radicalMenuRef = useRef<HTMLDivElement | null>(null);
+  const componentMenuRef = useRef<HTMLDivElement | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
@@ -91,20 +115,90 @@ export function KanjiListPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const filterParam = searchParams.get('filter');
+  const radicalParam = searchParams.get('radical');
+  const componentParam = searchParams.get('component');
 
   useEffect(() => {
     if (filterParam === 'study-list') {
       setLibraryView({
-        studyListOnly: true,
+        studyList: 'in',
         level: 'all',
         status: 'all',
+        radical: null,
+        components: [],
+        levelInitialized: true,
+        renderedCount: BATCH_SIZE,
+        scrollY: 0,
+      });
+      setSearchParams({}, { replace: true });
+    } else if (radicalParam) {
+      setLibraryView({
+        radical: radicalParam,
+        components: [],
+        query: '',
+        levelInitialized: true,
+        renderedCount: BATCH_SIZE,
+        scrollY: 0,
+      });
+      setSearchParams({}, { replace: true });
+    } else if (componentParam) {
+      setLibraryView({
+        components: [componentParam],
+        radical: null,
+        query: '',
         levelInitialized: true,
         renderedCount: BATCH_SIZE,
         scrollY: 0,
       });
       setSearchParams({}, { replace: true });
     }
-  }, [filterParam, setLibraryView, setSearchParams]);
+  }, [filterParam, radicalParam, componentParam, setLibraryView, setSearchParams]);
+
+  useEffect(() => {
+    if (!radicalMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        radicalMenuRef.current &&
+        !radicalMenuRef.current.contains(e.target as Node)
+      ) {
+        setRadicalMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRadicalMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [radicalMenuOpen]);
+
+  useEffect(() => {
+    if (!componentMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        componentMenuRef.current &&
+        !componentMenuRef.current.contains(e.target as Node)
+      ) {
+        setComponentMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setComponentMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [componentMenuOpen]);
 
   const requestedLevel =
     filterParam === 'study-list'
@@ -115,23 +209,30 @@ export function KanjiListPage() {
 
   const kanjiQuery = useQuery({
     queryKey: [
-      'kanji-library',
-      dataVersion,
+      ...queryKeys.kanjiLibrary,
       libraryView.query,
       requestedLevel ?? 'goal-default',
       libraryView.status,
+      libraryView.studyList,
+      libraryView.radical ?? 'all-radicals',
+      libraryView.components.join('|'),
       libraryView.sortBy,
-      libraryView.studyListOnly,
     ],
     queryFn: () =>
-      getKanjiWithFilters({
+      kanjiService.getWithFilters({
         query: libraryView.query,
         level: requestedLevel,
         status: libraryView.status,
+        studyList: libraryView.studyList,
+        radical: libraryView.radical,
+        components: libraryView.components,
         sortBy: libraryView.sortBy,
-        studyListOnly: libraryView.studyListOnly,
       }),
-    enabled: hydrated && filterParam !== 'study-list',
+    enabled:
+      hydrated &&
+      filterParam !== 'study-list' &&
+      !radicalParam &&
+      !componentParam,
     placeholderData: keepPreviousData,
   });
 
@@ -139,17 +240,34 @@ export function KanjiListPage() {
     if (
       kanjiQuery.data &&
       !libraryView.levelInitialized &&
-      filterParam !== 'study-list'
+      filterParam !== 'study-list' &&
+      !radicalParam &&
+      !componentParam
     ) {
       setLibraryView({
         level: kanjiQuery.data.defaultLevel,
         levelInitialized: true,
       });
     }
-  }, [kanjiQuery.data, libraryView.levelInitialized, filterParam, setLibraryView]);
+  }, [
+    kanjiQuery.data,
+    libraryView.levelInitialized,
+    filterParam,
+    radicalParam,
+    componentParam,
+    setLibraryView,
+  ]);
 
   const levelOptions = useMemo(
     () => kanjiQuery.data?.levelOptions ?? [],
+    [kanjiQuery.data]
+  );
+  const radicalOptions = useMemo(
+    () => kanjiQuery.data?.radicalOptions ?? [],
+    [kanjiQuery.data]
+  );
+  const componentOptions = useMemo(
+    () => kanjiQuery.data?.componentOptions ?? [],
     [kanjiQuery.data]
   );
   const defaultLevel = kanjiQuery.data?.defaultLevel ?? 'all';
@@ -229,8 +347,10 @@ export function KanjiListPage() {
     query?: string;
     level?: LibraryLevelFilter;
     status?: LibraryStatusFilter;
+    studyList?: LibraryStudyListFilter;
+    radical?: string | null;
+    components?: string[];
     sortBy?: LibrarySortOption;
-    studyListOnly?: boolean;
   }) => {
     setLibraryView({
       ...partial,
@@ -240,35 +360,44 @@ export function KanjiListPage() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const handleToggleComponent = (component: string) => {
+    const next = libraryView.components.includes(component)
+      ? libraryView.components.filter((item) => item !== component)
+      : [...libraryView.components, component];
+    updateFilterState({ components: next });
+  };
+
   const handleClearFilters = () => {
     updateFilterState({
       query: '',
       level: 'all',
       status: 'all',
-      sortBy: 'learning-order',
-      studyListOnly: false,
+      studyList: 'all',
+      radical: null,
+      components: [],
+      sortBy: 'frequency',
     });
   };
 
-  const toggleSelection = (id: string) => {
-    setSelectedIds((prev) => {
+  const toggleSelection = (character: string) => {
+    setSelectedCharacters((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(character)) next.delete(character);
+      else next.add(character);
       return next;
     });
   };
 
   const exitMultiSelect = () => {
     setMultiSelectMode(false);
-    setSelectedIds(new Set());
+    setSelectedCharacters(new Set());
   };
 
   const handleBulkUpdate = async (status: MasteryStatus) => {
-    const ids = Array.from(selectedIds);
-    if (ids.length === 0) return;
+    const characters = Array.from(selectedCharacters);
+    if (characters.length === 0) return;
 
-    const snapshot = await bulkSetStatus(ids, status);
+    const snapshot = await bulkSetStatus({ characters, status });
     const label = STATUS_LABELS[status];
     const extra =
       status === 'mastered'
@@ -278,7 +407,24 @@ export function KanjiListPage() {
           : '';
 
     setUndoToast({
-      message: `${ids.length} kanji marked ${label}${extra}.`,
+      message: `${characters.length} kanji marked ${label}${extra}.`,
+      snapshot,
+    });
+    exitMultiSelect();
+  };
+
+  const handleBulkAddToStudyList = async () => {
+    const characters = Array.from(selectedCharacters);
+    if (characters.length === 0) return;
+
+    const snapshot = await bulkAddToStudyList(characters);
+    if (snapshot.length === 0) {
+      exitMultiSelect();
+      return;
+    }
+
+    setUndoToast({
+      message: `${snapshot.length} kanji added to Study List (marked Learning).`,
       snapshot,
     });
     exitMultiSelect();
@@ -299,7 +445,7 @@ export function KanjiListPage() {
   };
 
   const startLongPress = (
-    kanjiId: string,
+    character: string,
     clientX: number,
     clientY: number
   ) => {
@@ -309,14 +455,31 @@ export function KanjiListPage() {
     longPressTimerRef.current = window.setTimeout(() => {
       suppressNextClickRef.current = true;
       setMultiSelectMode(true);
-      setSelectedIds(new Set([kanjiId]));
+      setSelectedCharacters(new Set([character]));
       longPressTimerRef.current = null;
     }, LONG_PRESS_MS);
   };
 
   const activeLevelOption = levelOptions.find((o) => o.value === activeLevel);
+  const activeRadicalOption = libraryView.radical
+    ? radicalOptions.find((o) => o.radical === libraryView.radical) ?? null
+    : null;
+  const componentOptionsByKey = useMemo(
+    () => new Map(componentOptions.map((opt) => [opt.component, opt])),
+    [componentOptions]
+  );
+  const hasComponentFilter = libraryView.components.length > 0;
   const isSearchingAcrossAllLevels =
     libraryView.query.trim().length > 0 && activeLevel !== 'all';
+  const isFilteringRadicalAcrossAllLevels =
+    !isSearchingAcrossAllLevels &&
+    Boolean(libraryView.radical) &&
+    activeLevel !== 'all';
+  const isFilteringComponentsAcrossAllLevels =
+    !isSearchingAcrossAllLevels &&
+    !isFilteringRadicalAcrossAllLevels &&
+    hasComponentFilter &&
+    activeLevel !== 'all';
 
   const activeMobileChips: {
     key: string;
@@ -324,14 +487,39 @@ export function KanjiListPage() {
     onRemove: () => void;
   }[] = [];
 
-  if (libraryView.studyListOnly) {
+  if (libraryView.studyList !== 'all') {
     activeMobileChips.push({
       key: 'study-list',
-      label: 'Study List',
-      onRemove: () => updateFilterState({ studyListOnly: false }),
+      label:
+        libraryView.studyList === 'in'
+          ? 'In Study List'
+          : 'Not in Study List',
+      onRemove: () => updateFilterState({ studyList: 'all' }),
     });
   }
-  if (activeLevel !== 'all' && !libraryView.query.trim()) {
+  if (libraryView.radical) {
+    activeMobileChips.push({
+      key: 'radical',
+      label: activeRadicalOption
+        ? `Radical: ${formatRadicalDisplayLabel(activeRadicalOption)}`
+        : `Radical: ${libraryView.radical}`,
+      onRemove: () => updateFilterState({ radical: null }),
+    });
+  }
+  for (const key of libraryView.components) {
+    const opt = componentOptionsByKey.get(key);
+    activeMobileChips.push({
+      key: `component-${key}`,
+      label: opt ? `Part: ${formatComponentChipLabel(opt)}` : `Part: ${key}`,
+      onRemove: () => handleToggleComponent(key),
+    });
+  }
+  if (
+    activeLevel !== 'all' &&
+    !libraryView.query.trim() &&
+    !libraryView.radical &&
+    !hasComponentFilter
+  ) {
     activeMobileChips.push({
       key: 'level',
       label: activeLevelOption
@@ -347,11 +535,11 @@ export function KanjiListPage() {
       onRemove: () => updateFilterState({ status: 'all' }),
     });
   }
-  if (libraryView.sortBy !== 'learning-order') {
+  if (libraryView.sortBy !== 'frequency') {
     activeMobileChips.push({
       key: 'sort',
       label: `Sort: ${SORT_LABELS[libraryView.sortBy]}`,
-      onRemove: () => updateFilterState({ sortBy: 'learning-order' }),
+      onRemove: () => updateFilterState({ sortBy: 'frequency' }),
     });
   }
 
@@ -495,6 +683,150 @@ export function KanjiListPage() {
           </select>
 
           <select
+            aria-label="Filter by study list"
+            value={libraryView.studyList}
+            onChange={(e) =>
+              updateFilterState({
+                studyList: e.target.value as LibraryStudyListFilter,
+              })
+            }
+            className="h-10 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-xs font-medium text-[#1C1B19] dark:text-[#F3EFE6] shrink-0"
+          >
+            <option value="all">Study List: All</option>
+            <option value="in">In Study List</option>
+            <option value="not-in">Not in Study List</option>
+          </select>
+
+          <div ref={radicalMenuRef} className="relative shrink-0">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={radicalMenuOpen}
+              onClick={() => {
+                setComponentMenuOpen(false);
+                setRadicalMenuOpen((open) => !open);
+              }}
+              className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors ${
+                libraryView.radical
+                  ? 'border-[#C83E3B] bg-[#C83E3B]/10 text-[#C83E3B] dark:text-[#F06B68]'
+                  : 'border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-[#1C1B19] dark:text-[#F3EFE6] hover:border-[#23406B]'
+              }`}
+            >
+              <span>
+                {libraryView.radical
+                  ? `Radical: ${libraryView.radical}`
+                  : 'Radical'}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${
+                  radicalMenuOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {radicalMenuOpen && (
+              <div
+                role="dialog"
+                aria-label="Filter by radical"
+                className="absolute right-0 top-[calc(100%+8px)] z-40 w-[380px] rounded-2xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#1A1815] shadow-xl p-4"
+              >
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h2 className="font-display text-sm font-bold text-[#1C1B19] dark:text-[#F3EFE6]">
+                      Filter by radical
+                    </h2>
+                    <p className="text-[11px] text-[#5E5A52] dark:text-[#A39E93]">
+                      Primary Kangxi radicals grouped by stroke count
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRadicalMenuOpen(false)}
+                    aria-label="Close radical picker"
+                    className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#5E5A52] hover:bg-[#EAE3D3]/60 dark:hover:bg-[#2C2A25]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <RadicalPickerPanel
+                  options={radicalOptions}
+                  selectedRadical={libraryView.radical}
+                  compact
+                  onSelect={(nextRadical) => {
+                    updateFilterState({ radical: nextRadical });
+                    setRadicalMenuOpen(false);
+                  }}
+                />
+              </div>
+            )}
+          </div>
+
+          <div ref={componentMenuRef} className="relative shrink-0">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={componentMenuOpen}
+              onClick={() => {
+                setRadicalMenuOpen(false);
+                setComponentMenuOpen((open) => !open);
+              }}
+              className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors ${
+                hasComponentFilter
+                  ? 'border-[#C83E3B] bg-[#C83E3B]/10 text-[#C83E3B] dark:text-[#F06B68]'
+                  : 'border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-[#1C1B19] dark:text-[#F3EFE6] hover:border-[#23406B]'
+              }`}
+            >
+              <span>
+                {hasComponentFilter
+                  ? `Parts: ${libraryView.components.length}`
+                  : 'Components'}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${
+                  componentMenuOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {componentMenuOpen && (
+              <div
+                role="dialog"
+                aria-label="Filter by components"
+                className="absolute right-0 top-[calc(100%+8px)] z-40 w-[380px] rounded-2xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#1A1815] shadow-xl p-4"
+              >
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h2 className="font-display text-sm font-bold text-[#1C1B19] dark:text-[#F3EFE6]">
+                      Filter by components
+                    </h2>
+                    <p className="text-[11px] text-[#5E5A52] dark:text-[#A39E93]">
+                      Combine multiple parts to narrow kanji across all levels
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setComponentMenuOpen(false)}
+                    aria-label="Close component picker"
+                    className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#5E5A52] hover:bg-[#EAE3D3]/60 dark:hover:bg-[#2C2A25]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <ComponentPickerPanel
+                  options={componentOptions}
+                  selectedComponents={libraryView.components}
+                  matchCount={filteredKanji.length}
+                  compact
+                  onToggle={handleToggleComponent}
+                  onClear={() => updateFilterState({ components: [] })}
+                />
+              </div>
+            )}
+          </div>
+
+          <select
             aria-label="Sort kanji"
             value={libraryView.sortBy}
             onChange={(e) =>
@@ -502,7 +834,6 @@ export function KanjiListPage() {
             }
             className="h-10 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-xs font-medium text-[#1C1B19] dark:text-[#F3EFE6] shrink-0"
           >
-            <option value="learning-order">Sort: Learning order</option>
             <option value="frequency">Sort: Frequency</option>
             <option value="stroke-count">Sort: Stroke count</option>
             <option value="recently-updated">Sort: Recently updated</option>
@@ -528,18 +859,6 @@ export function KanjiListPage() {
       </header>
 
       <div className="space-y-2.5">
-        {libraryView.studyListOnly && (
-          <div className="hidden md:flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => updateFilterState({ studyListOnly: false })}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[#23406B]/40 bg-[#23406B]/10 text-xs font-medium text-[#23406B] dark:text-[#6D94CE]"
-            >
-              <span>Study List</span>
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
 
         {activeMobileChips.length > 0 && (
           <div
@@ -585,9 +904,15 @@ export function KanjiListPage() {
             </span>
           </div>
 
-          {isSearchingAcrossAllLevels && (
+          {(isSearchingAcrossAllLevels ||
+            isFilteringRadicalAcrossAllLevels ||
+            isFilteringComponentsAcrossAllLevels) && (
             <span className="text-[11px] text-[#23406B] dark:text-[#6D94CE]">
-              Searching across all levels
+              {isSearchingAcrossAllLevels
+                ? 'Searching across all levels'
+                : isFilteringRadicalAcrossAllLevels
+                  ? 'Filtering by radical across all levels'
+                  : 'Filtering by components across all levels'}
             </span>
           )}
         </div>
@@ -616,9 +941,9 @@ export function KanjiListPage() {
         <>
           <div className="grid grid-cols-5 md:grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2 sm:gap-3">
             {visibleKanji.map((kanji) => {
-              const rec = getProgressRecord(kanji.id);
+              const rec = getProgressRecord(kanji.character);
               const statusLabel = STATUS_LABELS[rec.status];
-              const isSelected = selectedIds.has(kanji.id);
+              const isSelected = selectedCharacters.has(kanji.character);
 
               const tileClass = `relative flex flex-col items-center justify-between rounded-lg p-2 sm:p-2.5 min-h-[72px] sm:min-h-[88px] select-none transition-colors ${
                 TILE_CLASSES_BY_STATUS[rec.status]
@@ -650,7 +975,7 @@ export function KanjiListPage() {
                   )}
 
                   <span className="hidden sm:block text-[10px] leading-none opacity-75 self-start font-mono tabular-nums">
-                    {kanji.jlptLevel ?? `G${kanji.grade}`}
+                    {kanji.level ?? `G${kanji.grade}`}
                   </span>
 
                   <span className="font-display text-2xl sm:text-3xl font-bold leading-none my-auto">
@@ -672,7 +997,7 @@ export function KanjiListPage() {
               if (multiSelectMode) {
                 return (
                   <button
-                    key={kanji.id}
+                    key={kanji.character}
                     type="button"
                     aria-label={accessibleLabel}
                     aria-pressed={isSelected}
@@ -681,7 +1006,7 @@ export function KanjiListPage() {
                         suppressNextClickRef.current = false;
                         return;
                       }
-                      toggleSelection(kanji.id);
+                      toggleSelection(kanji.character);
                     }}
                     className={tileClass}
                   >
@@ -692,12 +1017,12 @@ export function KanjiListPage() {
 
               return (
                 <Link
-                  key={kanji.id}
-                  to={`/kanji/${kanji.id}`}
+                  key={kanji.character}
+                  to={`/kanji/${encodeURIComponent(kanji.character)}`}
                   aria-label={accessibleLabel}
                   onPointerDown={(e) => {
                     if (e.pointerType === 'mouse' && e.button !== 0) return;
-                    startLongPress(kanji.id, e.clientX, e.clientY);
+                    startLongPress(kanji.character, e.clientX, e.clientY);
                   }}
                   onPointerMove={(e) => {
                     const origin = longPressOriginRef.current;
@@ -753,8 +1078,14 @@ export function KanjiListPage() {
           key={sheetTab}
           initialTab={sheetTab}
           levelOptions={levelOptions}
+          radicalOptions={radicalOptions}
+          componentOptions={componentOptions}
           currentLevel={activeLevel}
           currentStatus={libraryView.status}
+          currentStudyList={libraryView.studyList}
+          currentRadical={libraryView.radical}
+          currentComponents={libraryView.components}
+          currentQuery={libraryView.query}
           currentSort={libraryView.sortBy}
           defaultLevel={defaultLevel}
           onClose={() => setSheetOpen(false)}
@@ -800,25 +1131,25 @@ export function KanjiListPage() {
           <div className="mx-auto max-w-5xl flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="font-mono text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap mr-0.5">
-                {selectedIds.size} selected
+                {selectedCharacters.size} selected
               </span>
               <button
                 type="button"
                 disabled={
                   filteredKanji.length === 0 ||
-                  filteredKanji.every((k) => selectedIds.has(k.id))
+                  filteredKanji.every((k) => selectedCharacters.has(k.character))
                 }
                 onClick={() => {
-                  setSelectedIds(new Set(filteredKanji.map((k) => k.id)));
+                  setSelectedCharacters(new Set(filteredKanji.map((k) => k.character)));
                 }}
                 className="min-h-[40px] px-2.5 sm:px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#22201D] text-xs font-medium disabled:opacity-40 hover:border-[#23406B] transition-colors whitespace-nowrap"
               >
                 Select all
               </button>
-              {selectedIds.size > 0 && (
+              {selectedCharacters.size > 0 && (
                 <button
                   type="button"
-                  onClick={() => setSelectedIds(new Set())}
+                  onClick={() => setSelectedCharacters(new Set())}
                   className="min-h-[40px] px-2.5 sm:px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#22201D] text-xs font-medium hover:border-[#1C1B19] transition-colors whitespace-nowrap"
                 >
                   Clear
@@ -833,10 +1164,21 @@ export function KanjiListPage() {
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
-                disabled={selectedIds.size === 0}
+                disabled={selectedCharacters.size === 0}
+                onClick={() => {
+                  void handleBulkAddToStudyList();
+                }}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg border border-[#23406B]/40 bg-[#23406B]/10 text-[#23406B] dark:text-[#6D94CE] text-xs font-semibold disabled:opacity-40 hover:bg-[#23406B]/15 transition-colors whitespace-nowrap"
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Add to Study List</span>
+              </button>
+              <button
+                type="button"
+                disabled={selectedCharacters.size === 0}
                 onClick={() => {
                   void handleBulkUpdate('new');
                 }}
@@ -846,7 +1188,7 @@ export function KanjiListPage() {
               </button>
               <button
                 type="button"
-                disabled={selectedIds.size === 0}
+                disabled={selectedCharacters.size === 0}
                 onClick={() => {
                   void handleBulkUpdate('learning');
                 }}
@@ -856,7 +1198,7 @@ export function KanjiListPage() {
               </button>
               <button
                 type="button"
-                disabled={selectedIds.size === 0}
+                disabled={selectedCharacters.size === 0}
                 onClick={() => {
                   void handleBulkUpdate('mastered');
                 }}

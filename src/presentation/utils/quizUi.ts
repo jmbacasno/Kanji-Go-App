@@ -42,9 +42,9 @@ export function areQuizOptionsJapanese(type: QuizQuestionType): boolean {
 export function formatQuizExplanation(question: QuizQuestion): string {
   if (
     (question.type === 'word-meaning' || question.type === 'word-reading') &&
-    question.contextExample
+    question.contextWord
   ) {
-    return `${question.contextExample.word} (${question.contextExample.reading}) — ${question.contextExample.meaning}`;
+    return `${question.contextWord.word} (${question.contextWord.reading}) — ${question.contextWord.meanings.join(' / ')}`;
   }
   return `${question.kanjiCharacter} (${question.kanjiMeanings.join(' / ')}) · On: ${question.kanjiOnyomi.join('、') || '—'} · Kun: ${question.kanjiKunyomi.join('、') || '—'}`;
 }

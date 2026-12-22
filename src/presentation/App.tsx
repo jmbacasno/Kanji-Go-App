@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/presentation/components/AppShell';
-import { useAppServices } from '@/presentation/hooks/useAppServices';
+import { useSettingsQuery, useUserQuery } from '@/presentation/hooks/useAppData';
+import { writeThemeHint } from '@/presentation/utils/themeHint';
 import { HomePage } from '@/presentation/pages/HomePage';
 import { KanjiDetailPage } from '@/presentation/pages/KanjiDetailPage';
 import { KanjiListPage } from '@/presentation/pages/KanjiListPage';
@@ -13,10 +13,8 @@ import { ScannerPage } from '@/presentation/pages/ScannerPage';
 import { SettingsPage } from '@/presentation/pages/SettingsPage';
 import { CreditsPage } from '@/presentation/pages/CreditsPage';
 
-const queryClient = new QueryClient();
-
 function RootRoute() {
-  const { hydrated, settings } = useAppServices();
+  const { hydrated, user } = useUserQuery();
 
   if (!hydrated) {
     return (
@@ -26,7 +24,7 @@ function RootRoute() {
     );
   }
 
-  if (!settings.onboardingCompleted) {
+  if (!user.onboardingCompletedAt) {
     return <Navigate to="/onboarding" replace />;
   }
 
@@ -38,7 +36,7 @@ function RootRoute() {
 }
 
 function OnboardingRoute() {
-  const { hydrated, settings } = useAppServices();
+  const { hydrated, user } = useUserQuery();
 
   if (!hydrated) {
     return (
@@ -48,7 +46,7 @@ function OnboardingRoute() {
     );
   }
 
-  if (settings.onboardingCompleted) {
+  if (user.onboardingCompletedAt) {
     return <Navigate to="/" replace />;
   }
 
@@ -56,15 +54,16 @@ function OnboardingRoute() {
 }
 
 export function App() {
-  const { settings } = useAppServices();
+  const { hydrated, settings } = useSettingsQuery();
 
   useEffect(() => {
+    if (!hydrated) return;
     document.documentElement.classList.toggle('dark', settings.theme === 'dark');
-  }, [settings.theme]);
+    writeThemeHint(settings.theme);
+  }, [hydrated, settings.theme]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+    <BrowserRouter>
         <Routes>
           <Route path="/onboarding" element={<OnboardingRoute />} />
           <Route path="/" element={<RootRoute />} />
@@ -77,7 +76,7 @@ export function App() {
             }
           />
           <Route
-            path="/kanji/:id"
+            path="/kanji/:character"
             element={
               <AppShell>
                 <KanjiDetailPage />
@@ -126,7 +125,6 @@ export function App() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
-    </QueryClientProvider>
+    </BrowserRouter>
   );
 }

@@ -1,0 +1,2216 @@
+[
+  {
+    "radical": "一",
+    "radical_number": 1,
+    "strokes": 1,
+    "meanings": [
+      "one"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "丨",
+    "radical_number": 2,
+    "strokes": 1,
+    "meanings": [
+      "line",
+      "number one"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "丶",
+    "radical_number": 3,
+    "strokes": 1,
+    "meanings": [
+      "dot"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "丿",
+    "radical_number": 4,
+    "strokes": 1,
+    "meanings": [
+      "slash"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "乙",
+    "radical_number": 5,
+    "strokes": 1,
+    "meanings": [
+      "second",
+      "the latter",
+      "duplicate"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "亅",
+    "radical_number": 6,
+    "strokes": 1,
+    "meanings": [
+      "hook",
+      "feathered stick"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "二",
+    "radical_number": 7,
+    "strokes": 2,
+    "meanings": [
+      "two"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "亠",
+    "radical_number": 8,
+    "strokes": 2,
+    "meanings": [
+      "lid"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "人",
+    "radical_number": 9,
+    "strokes": 2,
+    "meanings": [
+      "person"
+    ],
+    "variants": [
+      "亻"
+    ]
+  },
+  {
+    "radical": "儿",
+    "radical_number": 10,
+    "strokes": 2,
+    "meanings": [
+      "legs"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "入",
+    "radical_number": 11,
+    "strokes": 2,
+    "meanings": [
+      "enter",
+      "insert"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "八",
+    "radical_number": 12,
+    "strokes": 2,
+    "meanings": [
+      "eight"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "冂",
+    "radical_number": 13,
+    "strokes": 2,
+    "meanings": [
+      "down box"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "冖",
+    "radical_number": 14,
+    "strokes": 2,
+    "meanings": [
+      "cover"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "冫",
+    "radical_number": 15,
+    "strokes": 2,
+    "meanings": [
+      "ice"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "几",
+    "radical_number": 16,
+    "strokes": 2,
+    "meanings": [
+      "table",
+      "table enclosure"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "凵",
+    "radical_number": 17,
+    "strokes": 2,
+    "meanings": [
+      "open box",
+      "open box enclosure"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "刀",
+    "radical_number": 18,
+    "strokes": 2,
+    "meanings": [
+      "knife",
+      "sword",
+      "saber"
+    ],
+    "variants": [
+      "刂"
+    ]
+  },
+  {
+    "radical": "力",
+    "radical_number": 19,
+    "strokes": 2,
+    "meanings": [
+      "power",
+      "strength",
+      "strong"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "勹",
+    "radical_number": 20,
+    "strokes": 2,
+    "meanings": [
+      "wrap",
+      "wrapping enclosure"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "匕",
+    "radical_number": 21,
+    "strokes": 2,
+    "meanings": [
+      "spoon"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "匚",
+    "radical_number": 22,
+    "strokes": 2,
+    "meanings": [
+      "right open box"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "匸",
+    "radical_number": 23,
+    "strokes": 2,
+    "meanings": [
+      "hiding enclosure"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "十",
+    "radical_number": 24,
+    "strokes": 2,
+    "meanings": [
+      "ten"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "卜",
+    "radical_number": 25,
+    "strokes": 2,
+    "meanings": [
+      "divination",
+      "divining",
+      "fortune-telling"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "卩",
+    "radical_number": 26,
+    "strokes": 2,
+    "meanings": [
+      "seal"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "厂",
+    "radical_number": 27,
+    "strokes": 2,
+    "meanings": [
+      "cliff",
+      "wild goose"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "厶",
+    "radical_number": 28,
+    "strokes": 2,
+    "meanings": [
+      "private",
+      "I",
+      "myself"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "又",
+    "radical_number": 29,
+    "strokes": 2,
+    "meanings": [
+      "again",
+      "or again",
+      "furthermore"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "口",
+    "radical_number": 30,
+    "strokes": 3,
+    "meanings": [
+      "mouth"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "囗",
+    "radical_number": 31,
+    "strokes": 3,
+    "meanings": [
+      "enclosure",
+      "box"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "土",
+    "radical_number": 32,
+    "strokes": 3,
+    "meanings": [
+      "earth",
+      "soil",
+      "ground"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "士",
+    "radical_number": 33,
+    "strokes": 3,
+    "meanings": [
+      "scholar",
+      "gentleman",
+      "samurai"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "夂",
+    "radical_number": 34,
+    "strokes": 3,
+    "meanings": [
+      "go",
+      "late",
+      "delayed"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "夊",
+    "radical_number": 35,
+    "strokes": 3,
+    "meanings": [
+      "go slowly"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "夕",
+    "radical_number": 36,
+    "strokes": 3,
+    "meanings": [
+      "evening"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "大",
+    "radical_number": 37,
+    "strokes": 3,
+    "meanings": [
+      "big",
+      "large"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "女",
+    "radical_number": 38,
+    "strokes": 3,
+    "meanings": [
+      "woman",
+      "female"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "子",
+    "radical_number": 39,
+    "strokes": 3,
+    "meanings": [
+      "child"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "宀",
+    "radical_number": 40,
+    "strokes": 3,
+    "meanings": [
+      "roof",
+      "shaped crown"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "寸",
+    "radical_number": 41,
+    "strokes": 3,
+    "meanings": [
+      "inch",
+      "measurement",
+      "tenth of a shaku"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "小",
+    "radical_number": 42,
+    "strokes": 3,
+    "meanings": [
+      "small",
+      "little"
+    ],
+    "variants": [
+      "⺌"
+    ]
+  },
+  {
+    "radical": "尢",
+    "radical_number": 43,
+    "strokes": 3,
+    "meanings": [
+      "lame"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "尸",
+    "radical_number": 44,
+    "strokes": 3,
+    "meanings": [
+      "corpse",
+      "remains"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "屮",
+    "radical_number": 45,
+    "strokes": 3,
+    "meanings": [
+      "sprout",
+      "left hand"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "山",
+    "radical_number": 46,
+    "strokes": 3,
+    "meanings": [
+      "mountain"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "巛",
+    "radical_number": 47,
+    "strokes": 3,
+    "meanings": [
+      "river"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "工",
+    "radical_number": 48,
+    "strokes": 3,
+    "meanings": [
+      "work",
+      "craft",
+      "construction"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "己",
+    "radical_number": 49,
+    "strokes": 3,
+    "meanings": [
+      "oneself",
+      "self"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "巾",
+    "radical_number": 50,
+    "strokes": 3,
+    "meanings": [
+      "turban",
+      "towel",
+      "hanging scroll"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "干",
+    "radical_number": 51,
+    "strokes": 3,
+    "meanings": [
+      "dry",
+      "parch",
+      "ebb"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "幺",
+    "radical_number": 52,
+    "strokes": 3,
+    "meanings": [
+      "short thread"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "广",
+    "radical_number": 53,
+    "strokes": 3,
+    "meanings": [
+      "dotted cliff"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "廴",
+    "radical_number": 54,
+    "strokes": 3,
+    "meanings": [
+      "long stride"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "廾",
+    "radical_number": 55,
+    "strokes": 3,
+    "meanings": [
+      "two hands",
+      "twenty"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "弋",
+    "radical_number": 56,
+    "strokes": 3,
+    "meanings": [
+      "shoot",
+      "piling"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "弓",
+    "radical_number": 57,
+    "strokes": 3,
+    "meanings": [
+      "bow",
+      "bow (archery, violin)"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "彐",
+    "radical_number": 58,
+    "strokes": 3,
+    "meanings": [
+      "snout"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "彡",
+    "radical_number": 59,
+    "strokes": 3,
+    "meanings": [
+      "bristle",
+      "three",
+      "hair ornament"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "彳",
+    "radical_number": 60,
+    "strokes": 3,
+    "meanings": [
+      "step",
+      "stop",
+      "linger"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "心",
+    "radical_number": 61,
+    "strokes": 4,
+    "meanings": [
+      "heart",
+      "mind",
+      "spirit"
+    ],
+    "variants": [
+      "忄"
+    ]
+  },
+  {
+    "radical": "戈",
+    "radical_number": 62,
+    "strokes": 4,
+    "meanings": [
+      "halberd",
+      "arms",
+      "festival car"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "戶",
+    "radical_number": 63,
+    "strokes": 4,
+    "meanings": [
+      "door"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "手",
+    "radical_number": 64,
+    "strokes": 4,
+    "meanings": [
+      "hand"
+    ],
+    "variants": [
+      "扌"
+    ]
+  },
+  {
+    "radical": "支",
+    "radical_number": 65,
+    "strokes": 4,
+    "meanings": [
+      "branch",
+      "support",
+      "sustain"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "攴",
+    "radical_number": 66,
+    "strokes": 4,
+    "meanings": [
+      "rap",
+      "strike",
+      "hit"
+    ],
+    "variants": [
+      "攵"
+    ]
+  },
+  {
+    "radical": "文",
+    "radical_number": 67,
+    "strokes": 4,
+    "meanings": [
+      "script",
+      "sentence",
+      "literature"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "斗",
+    "radical_number": 68,
+    "strokes": 4,
+    "meanings": [
+      "dipper",
+      "Big Dipper",
+      "ten sho (vol)"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "斤",
+    "radical_number": 69,
+    "strokes": 4,
+    "meanings": [
+      "axe",
+      "1.32 lb",
+      "catty"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "方",
+    "radical_number": 70,
+    "strokes": 4,
+    "meanings": [
+      "square",
+      "direction",
+      "person"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "无",
+    "radical_number": 71,
+    "strokes": 4,
+    "meanings": [
+      "not",
+      "nothing",
+      "not exist"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "日",
+    "radical_number": 72,
+    "strokes": 4,
+    "meanings": [
+      "sun",
+      "day",
+      "Japan"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "曰",
+    "radical_number": 73,
+    "strokes": 4,
+    "meanings": [
+      "say",
+      "reason",
+      "pretext"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "月",
+    "radical_number": 74,
+    "strokes": 4,
+    "meanings": [
+      "moon",
+      "month"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "木",
+    "radical_number": 75,
+    "strokes": 4,
+    "meanings": [
+      "tree",
+      "wood"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "欠",
+    "radical_number": 76,
+    "strokes": 4,
+    "meanings": [
+      "lack",
+      "gap",
+      "fail"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "止",
+    "radical_number": 77,
+    "strokes": 4,
+    "meanings": [
+      "stop",
+      "halt"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "歹",
+    "radical_number": 78,
+    "strokes": 4,
+    "meanings": [
+      "death",
+      "bare bone",
+      "bad"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "殳",
+    "radical_number": 79,
+    "strokes": 4,
+    "meanings": [
+      "weapon",
+      "pike"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "毋",
+    "radical_number": 80,
+    "strokes": 4,
+    "meanings": [
+      "do not",
+      "must not",
+      "be not"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "比",
+    "radical_number": 81,
+    "strokes": 4,
+    "meanings": [
+      "compare",
+      "race",
+      "ratio"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "毛",
+    "radical_number": 82,
+    "strokes": 4,
+    "meanings": [
+      "fur",
+      "hair",
+      "feather"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "氏",
+    "radical_number": 83,
+    "strokes": 4,
+    "meanings": [
+      "clan",
+      "family name",
+      "surname"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "气",
+    "radical_number": 84,
+    "strokes": 4,
+    "meanings": [
+      "steam",
+      "spirit"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "水",
+    "radical_number": 85,
+    "strokes": 4,
+    "meanings": [
+      "water"
+    ],
+    "variants": [
+      "氵",
+      "氺"
+    ]
+  },
+  {
+    "radical": "火",
+    "radical_number": 86,
+    "strokes": 4,
+    "meanings": [
+      "fire"
+    ],
+    "variants": [
+      "灬"
+    ]
+  },
+  {
+    "radical": "爪",
+    "radical_number": 87,
+    "strokes": 4,
+    "meanings": [
+      "claw",
+      "nail",
+      "talon"
+    ],
+    "variants": [
+      "爫"
+    ]
+  },
+  {
+    "radical": "父",
+    "radical_number": 88,
+    "strokes": 4,
+    "meanings": [
+      "father"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "爻",
+    "radical_number": 89,
+    "strokes": 4,
+    "meanings": [
+      "double x",
+      "to mix with",
+      "to associate with"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "爿",
+    "radical_number": 90,
+    "strokes": 4,
+    "meanings": [
+      "half tree trunk"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "片",
+    "radical_number": 91,
+    "strokes": 4,
+    "meanings": [
+      "slice",
+      "one-sided",
+      "leaf"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "牙",
+    "radical_number": 92,
+    "strokes": 4,
+    "meanings": [
+      "fang",
+      "tusk"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "牛",
+    "radical_number": 93,
+    "strokes": 4,
+    "meanings": [
+      "cow"
+    ],
+    "variants": [
+      "牜"
+    ]
+  },
+  {
+    "radical": "犬",
+    "radical_number": 94,
+    "strokes": 4,
+    "meanings": [
+      "dog"
+    ],
+    "variants": [
+      "犭"
+    ]
+  },
+  {
+    "radical": "玄",
+    "radical_number": 95,
+    "strokes": 5,
+    "meanings": [
+      "profound",
+      "mysterious",
+      "occultness"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "玉",
+    "radical_number": 96,
+    "strokes": 5,
+    "meanings": [
+      "jade",
+      "jewel",
+      "ball"
+    ],
+    "variants": [
+      "王"
+    ]
+  },
+  {
+    "radical": "瓜",
+    "radical_number": 97,
+    "strokes": 6,
+    "meanings": [
+      "melon"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "瓦",
+    "radical_number": 98,
+    "strokes": 5,
+    "meanings": [
+      "tile",
+      "gram"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "甘",
+    "radical_number": 99,
+    "strokes": 5,
+    "meanings": [
+      "sweet",
+      "coax",
+      "pamper"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "生",
+    "radical_number": 100,
+    "strokes": 5,
+    "meanings": [
+      "life",
+      "genuine",
+      "birth"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "用",
+    "radical_number": 101,
+    "strokes": 5,
+    "meanings": [
+      "use",
+      "utilize",
+      "business"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "田",
+    "radical_number": 102,
+    "strokes": 5,
+    "meanings": [
+      "field",
+      "rice field",
+      "rice paddy"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "疋",
+    "radical_number": 103,
+    "strokes": 5,
+    "meanings": [
+      "bolt of cloth",
+      "head",
+      "counter for animals"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "疒",
+    "radical_number": 104,
+    "strokes": 5,
+    "meanings": [
+      "sickness",
+      "trailing sickness"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "癶",
+    "radical_number": 105,
+    "strokes": 5,
+    "meanings": [
+      "dotted tent"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "白",
+    "radical_number": 106,
+    "strokes": 5,
+    "meanings": [
+      "white"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "皮",
+    "radical_number": 107,
+    "strokes": 5,
+    "meanings": [
+      "skin",
+      "pelt",
+      "hide"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "皿",
+    "radical_number": 108,
+    "strokes": 5,
+    "meanings": [
+      "dish",
+      "a helping",
+      "plate"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "目",
+    "radical_number": 109,
+    "strokes": 5,
+    "meanings": [
+      "eye",
+      "class",
+      "look"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "矛",
+    "radical_number": 110,
+    "strokes": 5,
+    "meanings": [
+      "spear",
+      "halberd",
+      "arms"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "矢",
+    "radical_number": 111,
+    "strokes": 5,
+    "meanings": [
+      "arrow",
+      "dart"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "石",
+    "radical_number": 112,
+    "strokes": 5,
+    "meanings": [
+      "stone"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "示",
+    "radical_number": 113,
+    "strokes": 5,
+    "meanings": [
+      "spirit",
+      "show",
+      "indicate"
+    ],
+    "variants": [
+      "礻"
+    ]
+  },
+  {
+    "radical": "禸",
+    "radical_number": 114,
+    "strokes": 5,
+    "meanings": [
+      "track",
+      "rump"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "禾",
+    "radical_number": 115,
+    "strokes": 5,
+    "meanings": [
+      "grain"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "穴",
+    "radical_number": 116,
+    "strokes": 5,
+    "meanings": [
+      "cave",
+      "hole",
+      "aperture"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "立",
+    "radical_number": 117,
+    "strokes": 5,
+    "meanings": [
+      "stand",
+      "stand up",
+      "rise"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "竹",
+    "radical_number": 118,
+    "strokes": 6,
+    "meanings": [
+      "bamboo"
+    ],
+    "variants": [
+      "⺮"
+    ]
+  },
+  {
+    "radical": "米",
+    "radical_number": 119,
+    "strokes": 6,
+    "meanings": [
+      "rice",
+      "USA",
+      "metre"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "糸",
+    "radical_number": 120,
+    "strokes": 6,
+    "meanings": [
+      "silk",
+      "thread"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "缶",
+    "radical_number": 121,
+    "strokes": 6,
+    "meanings": [
+      "jar",
+      "tin can",
+      "container"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "网",
+    "radical_number": 122,
+    "strokes": 6,
+    "meanings": [
+      "net"
+    ],
+    "variants": [
+      "罒"
+    ]
+  },
+  {
+    "radical": "羊",
+    "radical_number": 123,
+    "strokes": 6,
+    "meanings": [
+      "sheep"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "羽",
+    "radical_number": 124,
+    "strokes": 6,
+    "meanings": [
+      "feather",
+      "feathers",
+      "counter for birds, rabbits"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "老",
+    "radical_number": 125,
+    "strokes": 6,
+    "meanings": [
+      "old",
+      "old man",
+      "old age"
+    ],
+    "variants": [
+      "耂"
+    ]
+  },
+  {
+    "radical": "而",
+    "radical_number": 126,
+    "strokes": 6,
+    "meanings": [
+      "and",
+      "and yet",
+      "and then"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "耒",
+    "radical_number": 127,
+    "strokes": 6,
+    "meanings": [
+      "plow",
+      "come",
+      "plough"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "耳",
+    "radical_number": 128,
+    "strokes": 6,
+    "meanings": [
+      "ear"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "聿",
+    "radical_number": 129,
+    "strokes": 6,
+    "meanings": [
+      "brush",
+      "finally",
+      "self"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "肉",
+    "radical_number": 130,
+    "strokes": 6,
+    "meanings": [
+      "meat"
+    ],
+    "variants": [
+      "⺼"
+    ]
+  },
+  {
+    "radical": "臣",
+    "radical_number": 131,
+    "strokes": 7,
+    "meanings": [
+      "minister",
+      "retainer",
+      "subject"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "自",
+    "radical_number": 132,
+    "strokes": 6,
+    "meanings": [
+      "self",
+      "oneself"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "至",
+    "radical_number": 133,
+    "strokes": 6,
+    "meanings": [
+      "arrive",
+      "climax",
+      "proceed"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "臼",
+    "radical_number": 134,
+    "strokes": 6,
+    "meanings": [
+      "mortar"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "舌",
+    "radical_number": 135,
+    "strokes": 6,
+    "meanings": [
+      "tongue",
+      "reed",
+      "clapper"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "舛",
+    "radical_number": 136,
+    "strokes": 6,
+    "meanings": [
+      "oppose"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "舟",
+    "radical_number": 137,
+    "strokes": 6,
+    "meanings": [
+      "boat",
+      "ship"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "艮",
+    "radical_number": 138,
+    "strokes": 6,
+    "meanings": [
+      "stopping"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "色",
+    "radical_number": 139,
+    "strokes": 6,
+    "meanings": [
+      "color"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "艸",
+    "radical_number": 140,
+    "strokes": 6,
+    "meanings": [
+      "grass",
+      "plants"
+    ],
+    "variants": [
+      "艹"
+    ]
+  },
+  {
+    "radical": "虍",
+    "radical_number": 141,
+    "strokes": 6,
+    "meanings": [
+      "tiger",
+      "tiger spots",
+      "mottled"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "虫",
+    "radical_number": 142,
+    "strokes": 6,
+    "meanings": [
+      "insect",
+      "bug",
+      "temper"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "血",
+    "radical_number": 143,
+    "strokes": 6,
+    "meanings": [
+      "blood"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "行",
+    "radical_number": 144,
+    "strokes": 6,
+    "meanings": [
+      "walk",
+      "going",
+      "journey"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "衣",
+    "radical_number": 145,
+    "strokes": 6,
+    "meanings": [
+      "clothes",
+      "garment",
+      "dressing"
+    ],
+    "variants": [
+      "衤"
+    ]
+  },
+  {
+    "radical": "襾",
+    "radical_number": 146,
+    "strokes": 6,
+    "meanings": [
+      "cover",
+      "place on top of"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "見",
+    "radical_number": 147,
+    "strokes": 7,
+    "meanings": [
+      "see",
+      "hopes",
+      "chances"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "角",
+    "radical_number": 148,
+    "strokes": 7,
+    "meanings": [
+      "horn",
+      "angle",
+      "corner"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "言",
+    "radical_number": 149,
+    "strokes": 7,
+    "meanings": [
+      "speech",
+      "say",
+      "word"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "谷",
+    "radical_number": 150,
+    "strokes": 7,
+    "meanings": [
+      "valley"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "豆",
+    "radical_number": 151,
+    "strokes": 7,
+    "meanings": [
+      "bean",
+      "beans",
+      "pea"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "豕",
+    "radical_number": 152,
+    "strokes": 7,
+    "meanings": [
+      "pig",
+      "hog"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "豸",
+    "radical_number": 153,
+    "strokes": 7,
+    "meanings": [
+      "badger",
+      "snake",
+      "legless insect"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "貝",
+    "radical_number": 154,
+    "strokes": 7,
+    "meanings": [
+      "shell",
+      "shellfish"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "赤",
+    "radical_number": 155,
+    "strokes": 7,
+    "meanings": [
+      "red"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "走",
+    "radical_number": 156,
+    "strokes": 7,
+    "meanings": [
+      "run"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "足",
+    "radical_number": 157,
+    "strokes": 7,
+    "meanings": [
+      "foot",
+      "leg",
+      "be sufficient"
+    ],
+    "variants": [
+      "⻊"
+    ]
+  },
+  {
+    "radical": "身",
+    "radical_number": 158,
+    "strokes": 7,
+    "meanings": [
+      "body",
+      "somebody",
+      "person"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "車",
+    "radical_number": 159,
+    "strokes": 7,
+    "meanings": [
+      "cart",
+      "car"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "辛",
+    "radical_number": 160,
+    "strokes": 7,
+    "meanings": [
+      "bitter",
+      "spicy",
+      "hot"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "辰",
+    "radical_number": 161,
+    "strokes": 7,
+    "meanings": [
+      "morning"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "辵",
+    "radical_number": 162,
+    "strokes": 7,
+    "meanings": [
+      "walk",
+      "walking"
+    ],
+    "variants": [
+      "辶",
+      "⻌"
+    ]
+  },
+  {
+    "radical": "邑",
+    "radical_number": 163,
+    "strokes": 7,
+    "meanings": [
+      "city",
+      "village",
+      "rural community"
+    ],
+    "variants": [
+      "阝"
+    ]
+  },
+  {
+    "radical": "酉",
+    "radical_number": 164,
+    "strokes": 7,
+    "meanings": [
+      "wine",
+      "west",
+      "bird"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "釆",
+    "radical_number": 165,
+    "strokes": 7,
+    "meanings": [
+      "distinguish",
+      "separate",
+      "divide"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "里",
+    "radical_number": 166,
+    "strokes": 7,
+    "meanings": [
+      "village",
+      "ri",
+      "parent's home"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "金",
+    "radical_number": 167,
+    "strokes": 8,
+    "meanings": [
+      "gold"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "長",
+    "radical_number": 168,
+    "strokes": 8,
+    "meanings": [
+      "long",
+      "leader",
+      "superior"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "門",
+    "radical_number": 169,
+    "strokes": 8,
+    "meanings": [
+      "gate",
+      "counter for cannons"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "阜",
+    "radical_number": 170,
+    "strokes": 8,
+    "meanings": [
+      "mound",
+      "hill"
+    ],
+    "variants": [
+      "阝"
+    ]
+  },
+  {
+    "radical": "隶",
+    "radical_number": 171,
+    "strokes": 8,
+    "meanings": [
+      "slave",
+      "extend",
+      "give"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "隹",
+    "radical_number": 172,
+    "strokes": 8,
+    "meanings": [
+      "short-tailed bird",
+      "bird"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "雨",
+    "radical_number": 173,
+    "strokes": 8,
+    "meanings": [
+      "rain"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "靑",
+    "radical_number": 174,
+    "strokes": 8,
+    "meanings": [
+      "blue"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "非",
+    "radical_number": 175,
+    "strokes": 8,
+    "meanings": [
+      "wrong",
+      "un-",
+      "mistake"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "面",
+    "radical_number": 176,
+    "strokes": 9,
+    "meanings": [
+      "face",
+      "mask",
+      "features"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "革",
+    "radical_number": 177,
+    "strokes": 9,
+    "meanings": [
+      "leather",
+      "skin",
+      "reform"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "韋",
+    "radical_number": 178,
+    "strokes": 10,
+    "meanings": [
+      "tanned leather"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "韭",
+    "radical_number": 179,
+    "strokes": 9,
+    "meanings": [
+      "leek"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "音",
+    "radical_number": 180,
+    "strokes": 9,
+    "meanings": [
+      "sound",
+      "noise"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "頁",
+    "radical_number": 181,
+    "strokes": 9,
+    "meanings": [
+      "leaf",
+      "page"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "風",
+    "radical_number": 182,
+    "strokes": 9,
+    "meanings": [
+      "wind",
+      "air",
+      "style"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "飛",
+    "radical_number": 183,
+    "strokes": 9,
+    "meanings": [
+      "fly",
+      "skip (pages)",
+      "scatter"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "食",
+    "radical_number": 184,
+    "strokes": 9,
+    "meanings": [
+      "eat",
+      "food"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "首",
+    "radical_number": 185,
+    "strokes": 9,
+    "meanings": [
+      "head",
+      "neck",
+      "counter for songs and poems"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "香",
+    "radical_number": 186,
+    "strokes": 9,
+    "meanings": [
+      "fragrant",
+      "incense",
+      "smell"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "馬",
+    "radical_number": 187,
+    "strokes": 10,
+    "meanings": [
+      "horse"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "骨",
+    "radical_number": 188,
+    "strokes": 10,
+    "meanings": [
+      "bone",
+      "skeleton",
+      "remains"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "高",
+    "radical_number": 189,
+    "strokes": 10,
+    "meanings": [
+      "tall",
+      "high",
+      "expensive"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "髟",
+    "radical_number": 190,
+    "strokes": 10,
+    "meanings": [
+      "hair",
+      "hair hanging long",
+      "mane"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鬥",
+    "radical_number": 191,
+    "strokes": 10,
+    "meanings": [
+      "fight"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鬯",
+    "radical_number": 192,
+    "strokes": 10,
+    "meanings": [
+      "sacrificial wine",
+      "fragrant herbs",
+      "spiced liqueur"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鬲",
+    "radical_number": 193,
+    "strokes": 10,
+    "meanings": [
+      "cauldron",
+      "tripod"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鬼",
+    "radical_number": 194,
+    "strokes": 10,
+    "meanings": [
+      "ghost",
+      "devil"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "魚",
+    "radical_number": 195,
+    "strokes": 11,
+    "meanings": [
+      "fish"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鳥",
+    "radical_number": 196,
+    "strokes": 11,
+    "meanings": [
+      "bird",
+      "chicken"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鹵",
+    "radical_number": 197,
+    "strokes": 11,
+    "meanings": [
+      "salt"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鹿",
+    "radical_number": 198,
+    "strokes": 11,
+    "meanings": [
+      "deer"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "麥",
+    "radical_number": 199,
+    "strokes": 11,
+    "meanings": [
+      "wheat"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "麻",
+    "radical_number": 200,
+    "strokes": 11,
+    "meanings": [
+      "hemp",
+      "flax",
+      "numb"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "黃",
+    "radical_number": 201,
+    "strokes": 12,
+    "meanings": [
+      "yellow",
+      "surname"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "黍",
+    "radical_number": 202,
+    "strokes": 12,
+    "meanings": [
+      "millet"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "黑",
+    "radical_number": 203,
+    "strokes": 12,
+    "meanings": [
+      "black",
+      "dark",
+      "evil"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "黹",
+    "radical_number": 204,
+    "strokes": 12,
+    "meanings": [
+      "embroidery"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "黽",
+    "radical_number": 205,
+    "strokes": 13,
+    "meanings": [
+      "frog",
+      "green frog",
+      "industry"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鼎",
+    "radical_number": 206,
+    "strokes": 13,
+    "meanings": [
+      "tripod",
+      "three legged kettle"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鼓",
+    "radical_number": 207,
+    "strokes": 13,
+    "meanings": [
+      "drum",
+      "beat",
+      "rouse"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鼠",
+    "radical_number": 208,
+    "strokes": 13,
+    "meanings": [
+      "rat",
+      "mouse",
+      "dark gray"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "鼻",
+    "radical_number": 209,
+    "strokes": 14,
+    "meanings": [
+      "nose",
+      "snout"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "齊",
+    "radical_number": 210,
+    "strokes": 14,
+    "meanings": [
+      "even",
+      "alike",
+      "equal"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "齒",
+    "radical_number": 211,
+    "strokes": 15,
+    "meanings": [
+      "tooth",
+      "cog"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "龍",
+    "radical_number": 212,
+    "strokes": 16,
+    "meanings": [
+      "dragon",
+      "imperial"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "龜",
+    "radical_number": 213,
+    "strokes": 16,
+    "meanings": [
+      "turtle",
+      "tortoise"
+    ],
+    "variants": []
+  },
+  {
+    "radical": "龠",
+    "radical_number": 214,
+    "strokes": 17,
+    "meanings": [
+      "flute"
+    ],
+    "variants": []
+  }
+]

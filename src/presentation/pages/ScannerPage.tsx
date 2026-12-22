@@ -10,7 +10,10 @@ import {
 } from 'lucide-react';
 import { KanjiStrokePlayer } from '@/presentation/components/KanjiStrokePlayer';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
+import { queryKeys } from '@/presentation/hooks/queryKeys';
+import { useAppBootstrap } from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import { useAddManyToStudyList } from '@/presentation/hooks/useStudyMutations';
 
 const SAMPLE_PASSAGES = [
   {
@@ -24,16 +27,17 @@ const SAMPLE_PASSAGES = [
 ];
 
 export function ScannerPage() {
-  const { hydrated, dataVersion, analyzeScannedText, addManyToStudyList } =
-    useAppServices();
+  const { scannerService } = useAppServices();
+  const { hydrated } = useAppBootstrap();
+  const { mutateAsync: addManyToStudyList } = useAddManyToStudyList();
 
   const [inputText, setInputText] = useState<string>(SAMPLE_PASSAGES[0].text);
   const [addedNotice, setAddedNotice] = useState<number | null>(null);
   const [previewChar, setPreviewChar] = useState<string | null>(null);
 
   const scanQuery = useQuery({
-    queryKey: ['scanner-analysis', dataVersion, inputText],
-    queryFn: () => analyzeScannedText(inputText),
+    queryKey: [...queryKeys.scanner, inputText],
+    queryFn: () => scannerService.analyzeText(inputText),
     enabled: hydrated,
     placeholderData: keepPreviousData,
   });
@@ -44,15 +48,15 @@ export function ScannerPage() {
     outsideLibrary: [],
     masteredEntries: [],
     unknownItems: [],
-    notInStudyListIds: [],
+    notInStudyListCharacters: [],
     knownPct: 0,
     deckSize: 0,
   };
 
   const handleAddUnknown = async () => {
-    if (analysis.notInStudyListIds.length === 0) return;
-    const count = analysis.notInStudyListIds.length;
-    await addManyToStudyList(analysis.notInStudyListIds);
+    if (analysis.notInStudyListCharacters.length === 0) return;
+    const count = analysis.notInStudyListCharacters.length;
+    await addManyToStudyList(analysis.notInStudyListCharacters);
     setAddedNotice(count);
   };
 
@@ -183,7 +187,7 @@ export function ScannerPage() {
 
               <button
                 type="button"
-                disabled={analysis.notInStudyListIds.length === 0}
+                disabled={analysis.notInStudyListCharacters.length === 0}
                 onClick={() => {
                   void handleAddUnknown();
                 }}
@@ -191,8 +195,8 @@ export function ScannerPage() {
               >
                 <BookmarkPlus className="w-4 h-4" aria-hidden="true" />
                 <span>
-                  {analysis.notInStudyListIds.length > 0
-                    ? `Add ${analysis.notInStudyListIds.length} to Study List`
+                  {analysis.notInStudyListCharacters.length > 0
+                    ? `Add ${analysis.notInStudyListCharacters.length} to Study List`
                     : 'All Queued in Study List'}
                 </span>
               </button>
@@ -213,8 +217,8 @@ export function ScannerPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {analysis.unknownItems.map(({ kanji, status }) => (
                   <Link
-                    key={kanji.id}
-                    to={`/kanji/${kanji.id}`}
+                    key={kanji.character}
+                    to={`/kanji/${encodeURIComponent(kanji.character)}`}
                     className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] hover:border-[#2B4C7E] transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -252,8 +256,8 @@ export function ScannerPage() {
                 <div className="flex flex-wrap gap-2">
                   {analysis.masteredEntries.map((kanji) => (
                     <Link
-                      key={kanji.id}
-                      to={`/kanji/${kanji.id}`}
+                      key={kanji.character}
+                      to={`/kanji/${encodeURIComponent(kanji.character)}`}
                       className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#2E7D5B]/40 bg-[#2E7D5B]/10 text-sm font-medium hover:border-[#2E7D5B] transition-colors"
                     >
                       <span className="font-display text-lg font-bold">

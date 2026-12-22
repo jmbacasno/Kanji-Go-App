@@ -32,7 +32,7 @@ import {
   playIncorrectSound,
   playStrokeMatchSound,
 } from '@/presentation/hooks/soundEffects';
-import { useAppServices } from '@/presentation/hooks/useAppServices';
+import { useSettingsQuery } from '@/presentation/hooks/useAppData';
 import { useStrokes } from '@/presentation/hooks/useStrokes';
 
 export interface StrokeRecallResult {
@@ -77,7 +77,7 @@ function InnerRecallPad({
   onComplete,
 }: InnerRecallPadProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const { settings } = useAppServices();
+  const { settings } = useSettingsQuery();
   const soundEnabled = settings.soundEnabled ?? true;
   const [matchedCount, setMatchedCount] = useState<number>(0);
   const [strokeMistakes, setStrokeMistakes] = useState<number>(0);

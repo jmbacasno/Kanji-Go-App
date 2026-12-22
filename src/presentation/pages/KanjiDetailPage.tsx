@@ -12,10 +12,21 @@ import {
 } from 'lucide-react';
 import { toLocalDateKey } from '@/presentation/utils/dateKey';
 import type { MasteryStatus } from '@/domain/entities/progress';
+import { useQuery } from '@tanstack/react-query';
 import { KanjiPracticePanel } from '@/presentation/components/KanjiPracticePanel';
 import { KanjiStrokePlayer } from '@/presentation/components/KanjiStrokePlayer';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
+import { queryKeys } from '@/presentation/hooks/queryKeys';
+import {
+  useKanjiListQuery,
+  useProgressMapQuery,
+} from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
+import {
+  useRecordQuizCompletion,
+  useSetStatus,
+  useToggleStudyList,
+} from '@/presentation/hooks/useStudyMutations';
 import { formatReviewDateLabel } from '@/presentation/utils/studyFormatters';
 
 const STATUS_ACTIONS: {
@@ -29,21 +40,28 @@ const STATUS_ACTIONS: {
 ];
 
 export function KanjiDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  const { character: rawCharacter } = useParams<{ character: string }>();
+  const character = rawCharacter ? decodeURIComponent(rawCharacter) : '';
   const navigate = useNavigate();
 
   const [viewMode, setViewMode] = useState<'study' | 'practice'>('study');
 
-  const {
-    kanjiList,
-    getProgressRecord,
-    setStatus,
-    toggleStudyList,
-    recordQuizCompletion,
-  } = useAppServices();
+  const { kanjiService } = useAppServices();
+  const { kanjiList } = useKanjiListQuery();
+  const { getProgressRecord } = useProgressMapQuery();
+  const { mutateAsync: setStatus } = useSetStatus();
+  const { mutateAsync: toggleStudyList } = useToggleStudyList();
+  const { mutateAsync: recordQuizCompletion } = useRecordQuizCompletion();
 
-  const index = kanjiList.findIndex((item) => item.id === id);
+  const index = kanjiList.findIndex((item) => item.character === character);
   const kanji = index >= 0 ? kanjiList[index] : null;
+
+  const componentsQuery = useQuery({
+    queryKey: [...queryKeys.kanjiLibrary, 'detail-components', character],
+    queryFn: () => kanjiService.getComponentsForKanji(character),
+    enabled: Boolean(kanji),
+  });
+  const kanjiComponents = componentsQuery.data ?? [];
 
   if (!kanji) {
     return (
@@ -63,11 +81,14 @@ export function KanjiDetailPage() {
   const prevKanji =
     kanjiList[(index - 1 + kanjiList.length) % kanjiList.length];
   const nextKanji = kanjiList[(index + 1) % kanjiList.length];
-  const record = getProgressRecord(kanji.id);
+  const record = getProgressRecord(kanji.character);
 
-  const nextReviewLabel = record.nextReviewAt
-    ? formatReviewDateLabel(toLocalDateKey(record.nextReviewAt)) ?? 'Not scheduled'
-    : 'Not scheduled';
+  const nextReviewLabel = !record.inStudyList
+    ? 'Not queued'
+    : record.nextReviewAt
+      ? formatReviewDateLabel(toLocalDateKey(record.nextReviewAt)) ??
+        'Not scheduled'
+      : 'Today';
 
   return (
     <div className="space-y-6">
@@ -85,7 +106,7 @@ export function KanjiDetailPage() {
           <div className="flex items-center gap-1 ml-2">
             <button
               type="button"
-              onClick={() => navigate(`/kanji/${prevKanji.id}`)}
+              onClick={() => navigate(`/kanji/${encodeURIComponent(prevKanji.character)}`)}
               aria-label={`Previous kanji ${prevKanji.character}`}
               className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] hover:bg-[#F3EFE6] dark:hover:bg-[#22201D] transition-colors"
             >
@@ -93,7 +114,7 @@ export function KanjiDetailPage() {
             </button>
             <button
               type="button"
-              onClick={() => navigate(`/kanji/${nextKanji.id}`)}
+              onClick={() => navigate(`/kanji/${encodeURIComponent(nextKanji.character)}`)}
               aria-label={`Next kanji ${nextKanji.character}`}
               className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] hover:bg-[#F3EFE6] dark:hover:bg-[#22201D] transition-colors"
             >
@@ -142,18 +163,22 @@ export function KanjiDetailPage() {
 
       {viewMode === 'practice' ? (
         <KanjiPracticePanel
-          key={`practice-${kanji.id}`}
+          key={`practice-${kanji.character}`}
           kanji={kanji}
           currentStatus={record.status}
-          onSetStatus={(status) => setStatus(kanji.id, status)}
-          onRecordPractice={recordQuizCompletion}
-          onNextKanji={() => navigate(`/kanji/${nextKanji.id}`)}
+          onSetStatus={async (status) => {
+            await setStatus({ character: kanji.character, status });
+          }}
+          onRecordPractice={async (answeredCount) => {
+            await recordQuizCompletion({ answeredCount });
+          }}
+          onNextKanji={() => navigate(`/kanji/${encodeURIComponent(nextKanji.character)}`)}
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-8">
           <div className="lg:col-span-5 flex flex-col items-center gap-4">
             <KanjiStrokePlayer
-              key={kanji.id}
+              key={kanji.character}
               character={kanji.character}
               autoPlay={true}
             />
@@ -161,7 +186,7 @@ export function KanjiDetailPage() {
             <button
               type="button"
               onClick={() => {
-                void toggleStudyList(kanji.id);
+                void toggleStudyList(kanji.character);
               }}
               aria-pressed={record.inStudyList}
               className={`w-full max-w-[300px] inline-flex items-center justify-center gap-2 h-11 px-4 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
@@ -188,13 +213,31 @@ export function KanjiDetailPage() {
             <div className="space-y-5">
               <div>
                 <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                  {kanji.jlptLevel} <span aria-hidden="true">·</span> Grade{' '}
-                  {kanji.grade} <span aria-hidden="true">·</span>{' '}
+                  {kanji.level ? (
+                    <>
+                      {kanji.level} <span aria-hidden="true">·</span>{' '}
+                    </>
+                  ) : null}
+                  Grade {kanji.grade} <span aria-hidden="true">·</span>{' '}
                   <span className="font-mono tabular-nums">
-                    {kanji.strokeCount}
+                    {kanji.strokes}
                   </span>{' '}
-                  strokes <span aria-hidden="true">·</span> Radical{' '}
-                  {kanji.radical}
+                  strokes <span aria-hidden="true">·</span>{' '}
+                  <Link
+                    to={`/library?radical=${encodeURIComponent(kanji.radical)}`}
+                    className="underline decoration-[#D8D2C5] dark:decoration-[#3A3731] underline-offset-2 hover:text-[#23406B] dark:hover:text-[#6D94CE]"
+                  >
+                    Radical {kanji.radical}
+                  </Link>
+                  {kanji.frequency ? (
+                    <>
+                      {' '}
+                      <span aria-hidden="true">·</span>{' '}
+                      <span className="font-mono tabular-nums">
+                        #{kanji.frequency}
+                      </span>
+                    </>
+                  ) : null}
                 </p>
                 <h1 className="mt-1.5 font-display text-3xl sm:text-4xl font-bold tracking-tight">
                   {kanji.character} — {kanji.meanings.join(', ')}
@@ -218,53 +261,95 @@ export function KanjiDetailPage() {
                     {kanji.kunyomi.join('、') || '—'}
                   </div>
                 </div>
+                {kanji.nanori.length > 0 && (
+                  <div className="sm:col-span-2 pt-2 border-t border-[#E5E1D8]/70 dark:border-[#2C2A25]">
+                    <div className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
+                      Nanori (Name Readings)
+                    </div>
+                    <div className="mt-1 font-display text-base font-medium">
+                      {kanji.nanori.join('、')}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="rounded-xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] p-4 space-y-1">
-                <div className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-                  Memory Mnemonic
+              {kanjiComponents.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
+                    Components
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {kanjiComponents.map((comp) => (
+                      <Link
+                        key={comp.component}
+                        to={`/library?component=${encodeURIComponent(comp.component)}`}
+                        title={
+                          comp.meanings.length > 0
+                            ? `${comp.display} — ${comp.meanings.join(', ')}`
+                            : comp.display
+                        }
+                        className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#DDD6C6] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] text-sm hover:border-[#23406B] transition-colors"
+                      >
+                        <span className="font-display font-bold leading-none">
+                          {comp.display}
+                        </span>
+                        {comp.position && (
+                          <span className="font-mono text-[10px] text-[#5E5A52] dark:text-[#A39E93]">
+                            {comp.position}
+                          </span>
+                        )}
+                        {comp.meanings[0] && (
+                          <span className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
+                            {comp.meanings[0]}
+                          </span>
+                        )}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-                <p className="text-sm leading-relaxed">{kanji.mnemonic}</p>
-              </div>
+              )}
 
               <div>
                 <h2 className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93] mb-2">
-                  Vocabulary Examples
+                  Vocabulary Words
                 </h2>
-                <div className="divide-y divide-[#E5E1D8] dark:divide-[#2C2A25] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-xl overflow-hidden">
-                  {kanji.examples.map((ex) => (
-                    <div
-                      key={ex.word}
-                      className="flex items-center justify-between gap-4 px-4 py-3 bg-white dark:bg-[#1D1B18]"
-                    >
-                      <div className="flex items-baseline gap-3 min-w-0">
-                        <span className="font-display text-lg font-bold shrink-0">
-                          {ex.word}
-                        </span>
-                        <span className="text-xs text-[#5E5A52] dark:text-[#A39E93] truncate">
-                          {ex.reading}
+                {kanji.words.length > 0 ? (
+                  <div className="divide-y divide-[#E5E1D8] dark:divide-[#2C2A25] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-xl overflow-hidden">
+                    {kanji.words.map((entry) => (
+                      <div
+                        key={entry.word}
+                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 px-4 py-3 bg-white dark:bg-[#1D1B18]"
+                      >
+                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+                          <span className="font-display text-lg font-bold shrink-0">
+                            {entry.word}
+                          </span>
+                          <span className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
+                            {entry.reading}
+                          </span>
+                          {entry.romaji && (
+                            <span className="font-mono text-[11px] text-[#7A746A] dark:text-[#8E887D]">
+                              {entry.romaji}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-sm sm:text-right">
+                          {entry.meanings.join(', ')}
                         </span>
                       </div>
-                      <span className="text-sm text-right shrink-0">
-                        {ex.meaning}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] px-4 py-3 text-xs text-[#5E5A52] dark:text-[#A39E93]">
+                    No linked vocabulary words for this kanji.
+                  </div>
+                )}
               </div>
             </div>
 
             <div className="pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                <span className="font-medium">
-                  Update Mastery Status
-                  {record.status === 'new' && (
-                    <span className="font-normal">
-                      {' '}
-                      (due today when marked Learning)
-                    </span>
-                  )}
-                </span>
+                <span className="font-medium">Update Mastery Status</span>
                 <span className="font-mono tabular-nums">
                   {record.correctCount} / {record.attemptCount} correct{' '}
                   <span aria-hidden="true">·</span> Next review:{' '}
@@ -288,7 +373,7 @@ export function KanjiDetailPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => {
-                        void setStatus(kanji.id, status);
+                        void setStatus({ character: kanji.character, status });
                       }}
                       className={`inline-flex items-center justify-center gap-1.5 h-11 px-3 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         active
