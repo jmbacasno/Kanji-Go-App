@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, CheckCircle2, PenLine, XCircle } from 'lucide-react';
 import type { QuizQuestion } from '@/domain/entities/quiz';
-import { KanjiStrokePlayer } from '@/presentation/components/KanjiStrokePlayer';
+import { KanjiStrokePlayer } from '@/presentation/components/stroke/KanjiStrokePlayer';
 import {
   StrokeRecallQuizPad,
   type StrokeRecallResult,
-} from '@/presentation/components/StrokeRecallQuizPad';
+} from '@/presentation/components/stroke/StrokeRecallQuizPad';
 import { Button } from '@/presentation/components/ui/primitives';
 import {
   areQuizOptionsJapanese,

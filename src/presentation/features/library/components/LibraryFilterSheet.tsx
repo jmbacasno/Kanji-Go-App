@@ -16,12 +16,19 @@ import type {
   LibraryStatusFilter,
   LibraryStudyListFilter,
 } from '@/domain/entities/kanji';
-import { ComponentPickerPanel } from '@/presentation/components/ComponentPickerPanel';
-import { Button } from '@/presentation/components/ui/primitives';
+import { ComponentPickerPanel } from '@/presentation/features/library/components/ComponentPickerPanel';
+import {
+  Button,
+  DrawerBody,
+  DrawerContent,
+  DrawerFooter,
+  DrawerHeader,
+  ScrollArea,
+} from '@/presentation/components/ui/primitives';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { formatLevelFilterOptionLabel } from '@/presentation/utils/goalUi';
-import { LIBRARY_GROUP_OPTIONS } from '@/presentation/utils/libraryGrouping';
+import { LIBRARY_GROUP_OPTIONS } from '@/presentation/features/library/utils/libraryGrouping';
 
 export type FilterSheetTab = 'filter' | 'components' | 'sort';
 
@@ -199,30 +206,29 @@ export function LibraryFilterSheet({
     SORT_OPTIONS.find((opt) => opt.value === draftSort) ?? SORT_OPTIONS[0];
 
   return (
-    <div
-      className="md:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end"
-      onClick={onClose}
+    <DrawerContent
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      direction="bottom"
+      className="md:hidden"
+      contentClassName="max-h-[84vh] rounded-t-3xl"
+      aria-label={
+        activeTab === 'filter'
+          ? 'Filter kanji'
+          : activeTab === 'components'
+            ? 'Filter by components'
+            : 'Sort kanji'
+      }
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={
-          activeTab === 'filter'
-            ? 'Filter kanji'
-            : activeTab === 'components'
-              ? 'Filter by components'
-              : 'Sort kanji'
-        }
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-h-[84vh] flex flex-col rounded-t-3xl bg-popover text-popover-foreground border-t border-border"
-      >
-        <div className="pt-3 pb-2 px-4 shrink-0 space-y-3 border-b border-border">
-          <div className="w-10 h-1.5 bg-muted rounded-full mx-auto" />
-          <div className="flex items-center justify-between gap-2">
+      <DrawerHeader className="pt-2 pb-2 space-y-3 border-b border-border">
+        <div className="flex items-center justify-between gap-2">
+          <ScrollArea orientation="horizontal" showScrollBar={false} className="min-w-0">
             <div
               role="group"
               aria-label="Filter, parts, or sort"
-              className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-muted overflow-x-auto"
+              className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-muted"
             >
               <Button
                 type="button"
@@ -264,6 +270,7 @@ export function LibraryFilterSheet({
                 Sort
               </Button>
             </div>
+          </ScrollArea>
 
             <Button
               type="button"
@@ -276,9 +283,9 @@ export function LibraryFilterSheet({
               <X className="size-5" />
             </Button>
           </div>
-        </div>
+        </DrawerHeader>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
+        <DrawerBody className="py-4 space-y-6">
           {activeTab === 'filter' ? (
             <>
               <div className="space-y-2.5">
@@ -484,9 +491,9 @@ export function LibraryFilterSheet({
               </div>
             </div>
           )}
-        </div>
+        </DrawerBody>
 
-        <div className="shrink-0 px-4 py-3 border-t border-border bg-popover grid grid-cols-2 gap-3">
+        <DrawerFooter className="border-t border-border bg-popover grid grid-cols-2 gap-3">
           <Button
             type="button"
             variant="outline"
@@ -504,8 +511,7 @@ export function LibraryFilterSheet({
           >
             Apply
           </Button>
-        </div>
-      </div>
-    </div>
+        </DrawerFooter>
+    </DrawerContent>
   );
 }

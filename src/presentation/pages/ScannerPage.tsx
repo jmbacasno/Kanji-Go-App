@@ -8,7 +8,7 @@ import {
   ScanText,
   X,
 } from 'lucide-react';
-import { KanjiStrokePlayer } from '@/presentation/components/KanjiStrokePlayer';
+import { KanjiStrokePlayer } from '@/presentation/components/stroke/KanjiStrokePlayer';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {
   Button,
@@ -16,8 +16,7 @@ import {
   CardContent,
   Field,
   FieldLabel,
-  InputGroup,
-  InputGroupTextarea,
+  Textarea,
 } from '@/presentation/components/ui/primitives';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useAppBootstrap } from '@/presentation/hooks/useAppData';
@@ -124,19 +123,17 @@ export function ScannerPage() {
               </div>
             </div>
 
-            <InputGroup className="h-auto bg-muted/40">
-              <InputGroupTextarea
-                id="scanner-textarea"
-                rows={4}
-                value={inputText}
-                onChange={(e) => {
-                  setInputText(e.target.value);
-                  setAddedNotice(null);
-                }}
-                placeholder="ここに日本語の文章を貼り付けてください..."
-                className="p-4 text-base leading-relaxed"
-              />
-            </InputGroup>
+            <Textarea
+              id="scanner-textarea"
+              rows={4}
+              value={inputText}
+              onChange={(e) => {
+                setInputText(e.target.value);
+                setAddedNotice(null);
+              }}
+              placeholder="ここに日本語の文章を貼り付けてください..."
+              className="bg-muted/40 p-4 text-base leading-relaxed resize-none"
+            />
           </Field>
         </CardContent>
       </Card>

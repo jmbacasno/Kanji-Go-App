@@ -11,7 +11,7 @@ import {
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { MasteryStatus } from '@/domain/entities/progress';
 import type { QuizHistoryRecord } from '@/domain/entities/quiz';
-import { GuidedStrokeDragPad } from '@/presentation/components/GuidedStrokeDragPad';
+import { GuidedStrokeDragPad } from '@/presentation/features/kanji-detail/components/GuidedStrokeDragPad';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
 import {
   Button,

@@ -16,6 +16,7 @@ import {
   FieldError,
   FieldLabel,
   Input,
+  ScrollArea,
 } from '@/presentation/components/ui/primitives';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useAppBootstrap } from '@/presentation/hooks/useAppData';
@@ -92,12 +93,14 @@ function VirtualizedOnboardingKanjiGrid({
   });
 
   return (
-    <div
-      ref={scrollRef}
-      id="onboarding-kanji-panel"
-      role="region"
-      aria-labelledby={`onboarding-tab-${level}`}
-      className="max-h-[400px] overflow-y-auto pr-1"
+    <ScrollArea
+      viewportRef={scrollRef}
+      viewportClassName="max-h-[400px] pr-2.5"
+      viewportProps={{
+        id: 'onboarding-kanji-panel',
+        role: 'region',
+        'aria-labelledby': `onboarding-tab-${level}`,
+      }}
     >
       <div
         className="relative w-full"
@@ -120,7 +123,7 @@ function VirtualizedOnboardingKanjiGrid({
           );
         })}
       </div>
-    </div>
+    </ScrollArea>
   );
 }
 

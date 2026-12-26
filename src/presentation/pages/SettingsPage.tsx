@@ -1,9 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertCircle,
   ArrowRight,
-  CheckCircle2,
   Download,
   Moon,
   Sun,
@@ -39,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
   buttonVariants,
+  toast,
 } from '@/presentation/components/ui/primitives';
 import {
   useUpdateUser,
@@ -64,14 +63,7 @@ export function SettingsPage() {
   } = useBackupActions();
 
   const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
-  const [profileMessage, setProfileMessage] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
-  const [backupMessage, setBackupMessage] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState<boolean>(false);
 
   const displayNameValue = displayNameDraft ?? user.displayName;
@@ -82,20 +74,15 @@ export function SettingsPage() {
   const handleSaveProfile = async () => {
     const trimmed = displayNameValue.trim();
     if (!trimmed) {
-      setProfileMessage({
-        type: 'error',
-        text: 'Display name cannot be empty.',
-      });
+      setProfileError('Display name cannot be empty.');
       return;
     }
     await updateUser({
       displayName: trimmed,
     });
+    setProfileError(null);
     setDisplayNameDraft(null);
-    setProfileMessage({
-      type: 'success',
-      text: 'Profile saved.',
-    });
+    toast.success('Profile saved.');
   };
 
   const handleExport = async () => {
@@ -110,34 +97,24 @@ export function SettingsPage() {
     link.remove();
     URL.revokeObjectURL(url);
     void markBackupExported();
-    setBackupMessage({
-      type: 'success',
-      text: 'Backup JSON downloaded successfully.',
-    });
+    toast.success('Backup JSON downloaded successfully.');
   };
 
   const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setBackupMessage(null);
 
     try {
       const text = await file.text();
       const result = await importBackupJson(text);
       if (!result.ok) {
-        setBackupMessage({ type: 'error', text: result.error });
+        toast.error(result.error);
         return;
       }
-      setBackupMessage({
-        type: 'success',
-        text: 'Backup validated and restored to IndexedDB.',
-      });
+      toast.success('Backup validated and restored to IndexedDB.');
     } catch {
-      setBackupMessage({
-        type: 'error',
-        text: 'Could not read the selected file.',
-      });
+      toast.error('Could not read the selected file.');
     }
   };
 
@@ -176,7 +153,7 @@ export function SettingsPage() {
             }}
             noValidate
           >
-            <Field data-invalid={profileMessage?.type === 'error' || undefined}>
+            <Field data-invalid={Boolean(profileError) || undefined}>
               <FieldLabel htmlFor="settings-display-name">
                 Display Name
               </FieldLabel>
@@ -186,31 +163,21 @@ export function SettingsPage() {
                 autoComplete="given-name"
                 maxLength={40}
                 value={displayNameValue}
-                aria-invalid={profileMessage?.type === 'error' || undefined}
+                aria-invalid={Boolean(profileError) || undefined}
                 onChange={(e) => {
-                  setProfileMessage(null);
+                  setProfileError(null);
                   setDisplayNameDraft(e.target.value);
                 }}
                 placeholder="Your name"
                 className="h-10"
               />
-              {profileMessage?.type === 'error' && (
-                <FieldError>{profileMessage.text}</FieldError>
-              )}
+              {profileError && <FieldError>{profileError}</FieldError>}
             </Field>
 
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" isDisabled={!isProfileDirty}>
                 Save Profile
               </Button>
-              {profileMessage?.type === 'success' && (
-                <span
-                  role="status"
-                  className="text-xs font-medium text-[#2E7D5B] dark:text-[#57B389]"
-                >
-                  {profileMessage.text}
-                </span>
-              )}
             </div>
           </form>
         </CardContent>
@@ -425,24 +392,6 @@ export function SettingsPage() {
               <span>Import JSON Backup</span>
             </Button>
           </div>
-
-          {backupMessage && (
-            <div
-              role={backupMessage.type === 'error' ? 'alert' : 'status'}
-              className={`flex items-center gap-2 text-xs font-medium ${
-                backupMessage.type === 'error'
-                  ? 'text-destructive'
-                  : 'text-[#2E7D5B] dark:text-[#57B389]'
-              }`}
-            >
-              {backupMessage.type === 'error' ? (
-                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>{backupMessage.text}</span>
-            </div>
-          )}
         </CardContent>
       </Card>
 

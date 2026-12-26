@@ -1,8 +1,8 @@
-import type { StrokePoint } from '@/presentation/utils/geometry';
+import type { StrokePoint } from '@/presentation/utils/stroke/geometry';
 import {
   prepareTarget,
   type SampledStroke,
-} from '@/presentation/utils/strokeMatcher';
+} from '@/presentation/utils/stroke/strokeMatcher';
 
 export function sampleSvgPath(
   d: string,

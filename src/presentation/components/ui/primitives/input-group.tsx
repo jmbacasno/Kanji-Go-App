@@ -2,7 +2,6 @@ import type { ComponentProps } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import {
   Group as AriaGroup,
-  TextArea as AriaTextArea,
   composeRenderProps,
   type GroupProps as AriaGroupProps,
   type InputProps as AriaInputProps,
@@ -13,6 +12,7 @@ import {
   type ButtonProps,
 } from '@/presentation/components/ui/primitives/button';
 import { Input } from '@/presentation/components/ui/primitives/input';
+import { Textarea } from '@/presentation/components/ui/primitives/textarea';
 import { cn } from '@/presentation/utils/cn';
 
 function InputGroup({ className, ...props }: AriaGroupProps) {
@@ -154,11 +154,11 @@ function InputGroupInput({ className, ...props }: AriaInputProps) {
 
 function InputGroupTextarea({ className, ...props }: AriaTextAreaProps) {
   return (
-    <AriaTextArea
+    <Textarea
       data-slot="input-group-control"
       className={composeRenderProps(className, (className) =>
         cn(
-          'placeholder:text-muted-foreground flex-1 resize-none rounded-none border-0 bg-transparent px-3 py-3 text-base shadow-none outline-none focus-visible:ring-0 data-focused:ring-0 md:text-sm dark:bg-transparent',
+          'flex-1 resize-none rounded-none border-0 bg-transparent px-3 py-3 shadow-none focus-visible:ring-0 data-focused:ring-0 dark:bg-transparent',
           className
         )
       )}

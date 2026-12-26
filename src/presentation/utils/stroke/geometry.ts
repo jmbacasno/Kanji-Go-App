@@ -82,3 +82,19 @@ export function meanDistance(
   }
   return sum / a.length;
 }
+
+export function clientPointToSvgCoords(
+  svg: SVGSVGElement | null,
+  clientX: number,
+  clientY: number,
+  viewBoxSize: number = 109
+): StrokePoint | null {
+  if (!svg) return null;
+  const rect = svg.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return null;
+  return {
+    x: Math.max(0, Math.min(viewBoxSize, ((clientX - rect.left) / rect.width) * viewBoxSize)),
+    y: Math.max(0, Math.min(viewBoxSize, ((clientY - rect.top) / rect.height) * viewBoxSize)),
+  };
+}
+

@@ -7,14 +7,30 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  AlertCircle,
   CheckCircle2,
   HelpCircle,
   Lightbulb,
   RotateCcw,
 } from 'lucide-react';
-import type { KanjiStrokeData, KanjiStrokeGroup } from '@/domain/entities/stroke';
-import { StrokeArrowBadge } from '@/presentation/components/StrokeArrowBadge';
+import type { KanjiStrokeData } from '@/domain/entities/stroke';
+import { StrokeArrowBadge } from '@/presentation/components/stroke/StrokeArrowBadge';
+import {
+  STROKE_VIEWBOX_SIZE,
+  StrokePadError,
+  StrokePadFrame,
+  StrokePadLoading,
+  type StrokePadSize,
+} from '@/presentation/components/stroke/StrokePadFrame';
+import {
+  STROKE_PATH_PROPS,
+  STROKE_WIDTH,
+  StrokePaths,
+} from '@/presentation/components/stroke/StrokePaths';
+import {
+  formatGroupPositionLabel,
+  getMismatchMessage,
+  selectMissingComponentGroup,
+} from '@/presentation/components/stroke/strokeRecallHelpers';
 import { Button } from '@/presentation/components/ui/primitives';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useUserQuery } from '@/presentation/hooks/useAppData';
@@ -26,19 +42,19 @@ import {
   playStrokeMatchSound,
 } from '@/presentation/hooks/soundEffects';
 import {
+  clientPointToSvgCoords,
   getAngleAtSampleIndex,
   polylineLength,
   type StrokePoint,
-} from '@/presentation/utils/geometry';
+} from '@/presentation/utils/stroke/geometry';
 import {
   matchExpectedStroke,
-  type MatchFailure,
   type SampledStroke,
-} from '@/presentation/utils/strokeMatcher';
+} from '@/presentation/utils/stroke/strokeMatcher';
 import {
   pointsToSvgPath,
   sampleSvgPath,
-} from '@/presentation/utils/svgPathSampler';
+} from '@/presentation/utils/stroke/svgPathSampler';
 
 export interface StrokeRecallResult {
   totalStrokes: number;
@@ -54,6 +70,10 @@ interface StrokeRecallQuizPadProps {
   missingComponentMode?: boolean;
   targetGroupIndex?: number;
   selectionSeed?: string;
+  showGrid?: boolean;
+  size?: StrokePadSize;
+  className?: string;
+  canvasClassName?: string;
   onComplete?: (result: StrokeRecallResult) => void;
 }
 
@@ -63,79 +83,11 @@ interface InnerRecallPadProps {
   missingComponentMode: boolean;
   targetGroupIndex?: number;
   selectionSeed: string;
+  showGrid: boolean;
+  size: StrokePadSize;
+  className?: string;
+  canvasClassName?: string;
   onComplete?: (result: StrokeRecallResult) => void;
-}
-
-function hashSeed(input: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return Math.abs(hash);
-}
-
-function selectMissingComponentGroup(
-  groups: readonly KanjiStrokeGroup[] | undefined,
-  totalStrokes: number,
-  seedKey: string
-): KanjiStrokeGroup | null {
-  if (!groups || groups.length < 2 || totalStrokes < 3) {
-    return null;
-  }
-
-  const valid = groups.filter(
-    (g) =>
-      g.strokeIndices.length >= 1 &&
-      g.strokeIndices.length < totalStrokes &&
-      totalStrokes - g.strokeIndices.length >= 1
-  );
-  if (valid.length === 0) return null;
-
-  const multiStroke = valid.filter((g) => g.strokeIndices.length >= 2);
-  const candidates = multiStroke.length > 0 ? multiStroke : valid;
-  return candidates[hashSeed(seedKey) % candidates.length];
-}
-
-const POSITION_LABELS: Record<string, string> = {
-  kamae: 'enclosure',
-  kamae1: 'enclosure',
-  kamae2: 'enclosure',
-  tare: 'top-left',
-  nyo: 'bottom-left',
-  nyoc: 'bottom-left',
-};
-
-function formatGroupPositionLabel(position?: string): string {
-  if (!position) return 'part';
-  const normalized = position.replace(/\d+$/, '').trim();
-  const mapped = POSITION_LABELS[position] ?? POSITION_LABELS[normalized];
-  if (mapped) return `${mapped} part`;
-  return `${normalized.replace(/-/g, ' ')} part`;
-}
-
-function getMismatchMessage(
-  stepNumber: number,
-  isMissingMode: boolean,
-  reason?: MatchFailure
-): string {
-  const label = isMissingMode ? `missing stroke ${stepNumber}` : `stroke ${stepNumber}`;
-  switch (reason) {
-    case 'wrong-order':
-      return `That looks like a later stroke — draw ${label} first`;
-    case 'wrong-direction':
-      return `Right shape, wrong direction for ${label}`;
-    case 'too-short':
-      return `${label[0].toUpperCase()}${label.slice(1)} was too short`;
-    case 'wrong-start':
-      return `Start closer to where ${label} begins`;
-    case 'wrong-end':
-      return `End closer to where ${label} finishes`;
-    case 'wrong-angle':
-      return `Check the angle of ${label}`;
-    default:
-      return `Not quite ${label}`;
-  }
 }
 
 function InnerRecallPad({
@@ -144,6 +96,10 @@ function InnerRecallPad({
   missingComponentMode,
   targetGroupIndex,
   selectionSeed,
+  showGrid,
+  size,
+  className,
+  canvasClassName,
   onComplete,
 }: InnerRecallPadProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -273,16 +229,8 @@ function InnerRecallPad({
   const isComplete = matchedCount >= totalTargetStrokes && totalTargetStrokes > 0;
   const showStartGuide = !isComplete && matchedCount === 0 && !showHint;
 
-  const toSvgCoords = (e: ReactPointerEvent<SVGSVGElement>): StrokePoint | null => {
-    const svg = svgRef.current;
-    if (!svg) return null;
-    const rect = svg.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return null;
-    return {
-      x: Math.max(0, Math.min(109, ((e.clientX - rect.left) / rect.width) * 109)),
-      y: Math.max(0, Math.min(109, ((e.clientY - rect.top) / rect.height) * 109)),
-    };
-  };
+  const toSvgCoords = (e: ReactPointerEvent<SVGSVGElement>): StrokePoint | null =>
+    clientPointToSvgCoords(svgRef.current, e.clientX, e.clientY, STROKE_VIEWBOX_SIZE);
 
   const handlePointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (isComplete) return;
@@ -401,157 +349,10 @@ function InnerRecallPad({
     ? getAngleAtSampleIndex(activeSampled.points, 0)
     : 0;
 
-  return (
-    <div className="flex flex-col items-center gap-3 w-full">
-      <div className="relative w-full max-w-[300px] aspect-square bg-white border border-[#D8D2C5] dark:border-[#2C2A25] rounded-xl overflow-hidden">
-        <svg
-          ref={svgRef}
-          viewBox="0 0 109 109"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={finishStroke}
-          onPointerCancel={finishStroke}
-          className="w-full h-full touch-none select-none cursor-crosshair"
-          role="img"
-          aria-label={
-            isMissingMode
-              ? `Draw the missing component for ${character}`
-              : `Stroke recall drawing pad for ${character}`
-          }
-        >
-          <g stroke="#EAE5DB" strokeWidth="0.6" strokeDasharray="2.5 2.5" fill="none">
-            <line x1="54.5" y1="0" x2="54.5" y2="109" />
-            <line x1="0" y1="54.5" x2="109" y2="54.5" />
-          </g>
-          <g stroke="#F1EDE4" strokeWidth="0.45" fill="none">
-            <line x1="0" y1="0" x2="109" y2="109" />
-            <line x1="109" y1="0" x2="0" y2="109" />
-          </g>
-
-          {missingBounds && !isComplete && (
-            <rect
-              x={missingBounds.x}
-              y={missingBounds.y}
-              width={missingBounds.width}
-              height={missingBounds.height}
-              rx={3}
-              fill="#C83E3B"
-              fillOpacity="0.035"
-              stroke="#C83E3B"
-              strokeOpacity="0.32"
-              strokeWidth="0.8"
-              strokeDasharray="2.5 2"
-              className="pointer-events-none"
-            />
-          )}
-
-          {anchorIndices.length > 0 && (
-            <g
-              fill="none"
-              stroke={isComplete ? '#1C1B19' : '#4A4640'}
-              strokeWidth="4.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="pointer-events-none"
-            >
-              {anchorIndices.map((idx) => (
-                <path
-                  key={`recall-anchor-${strokeData.paths[idx].id}`}
-                  d={strokeData.paths[idx].d}
-                />
-              ))}
-            </g>
-          )}
-
-          <AnimatePresence>
-            {showStartGuide && startGuidePos && (
-              <motion.g
-                key="first-stroke-start-guide"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.25 }}
-                className="pointer-events-none"
-              >
-                <StrokeArrowBadge
-                  x={startGuidePos.x}
-                  y={startGuidePos.y}
-                  angle={startGuideAngle}
-                  color="#C83E3B"
-                  radius={5.5}
-                />
-              </motion.g>
-            )}
-          </AnimatePresence>
-
-          {showHint && !isComplete && targetPaths[matchedCount] && (
-            <g className="pointer-events-none">
-              <path
-                d={targetPaths[matchedCount].d}
-                fill="none"
-                stroke="#2B4C7E"
-                strokeOpacity="0.48"
-                strokeWidth="4.6"
-                strokeDasharray="2.8 2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {startGuidePos && (
-                <StrokeArrowBadge
-                  x={startGuidePos.x}
-                  y={startGuidePos.y}
-                  angle={startGuideAngle}
-                  color="#2B4C7E"
-                  radius={5.5}
-                />
-              )}
-            </g>
-          )}
-
-          <g
-            fill="none"
-            stroke="#1C1B19"
-            strokeWidth="4.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {targetPaths.slice(0, matchedCount).map((stroke) => (
-              <path key={`recall-matched-${stroke.id}`} d={stroke.d} />
-            ))}
-          </g>
-
-          {lastMissedPath && (
-            <path
-              d={lastMissedPath}
-              fill="none"
-              stroke="#C83E3B"
-              strokeOpacity="0.38"
-              strokeWidth="4.2"
-              strokeDasharray="2 2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )}
-
-          {activeDraw && (
-            <path
-              d={pointsToSvgPath(activeDraw)}
-              fill="none"
-              stroke="#1C1B19"
-              strokeWidth="4.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )}
-        </svg>
-
-        <div className="absolute bottom-2.5 right-3 font-mono text-xs tabular-nums text-[#5E5A52] bg-[#FAF8F4]/90 px-2 py-0.5 rounded border border-[#E5E1D8] pointer-events-none">
-          {matchedCount} / {totalTargetStrokes}
-        </div>
-      </div>
-
+  const footer = (
+    <>
       {isMissingMode && showPartClue && missingGroup?.element && (
-        <div className="w-full max-w-[300px] px-3 py-1.5 rounded-lg border border-[#2B4C7E]/30 bg-[#2B4C7E]/8 text-xs text-center text-[#2B4C7E] dark:text-[#6D94CE]">
+        <div className="w-full px-3 py-1.5 rounded-lg border border-stroke-hint/30 bg-stroke-hint/10 text-xs text-center text-stroke-hint">
           Missing {formatGroupPositionLabel(missingGroup.position)}:{' '}
           <span className="font-display font-bold">{missingGroup.element}</span>
           {clueQuery.data?.meanings?.[0]
@@ -560,16 +361,52 @@ function InnerRecallPad({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 w-full max-w-[300px]">
+      <div className="flex flex-col gap-2 w-full">
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className="font-mono text-xs tabular-nums text-muted-foreground"
+            aria-live="polite"
+          >
+            {matchedCount} / {totalTargetStrokes} strokes
+          </span>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isMissingMode && !isComplete && missingGroup?.element && (
+              <Button
+                type="button"
+                variant={showPartClue ? 'secondary' : 'outline'}
+                size="sm"
+                onPress={() => setShowPartClue((v) => !v)}
+                aria-pressed={showPartClue}
+                className="text-xs"
+              >
+                <HelpCircle className="size-3.5" aria-hidden="true" />
+                <span>{showPartClue ? 'Hide' : 'Clue'}</span>
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onPress={handleReset}
+              className="text-xs"
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <span>Reset</span>
+            </Button>
+          </div>
+        </div>
+
         <div
           className={`text-xs flex items-center gap-1.5 min-w-0 ${
             feedback.tone === 'success'
-              ? 'text-[#2E7D5B] dark:text-[#57B389] font-medium'
+              ? 'text-stroke-success font-medium'
               : feedback.tone === 'error'
-                ? 'text-[#C83E3B] dark:text-[#F06B68]'
+                ? 'text-stroke-active'
                 : feedback.tone === 'hint'
-                  ? 'text-[#2B4C7E] dark:text-[#6D94CE] font-medium'
-                  : 'text-[#5E5A52] dark:text-[#A39E93]'
+                  ? 'text-stroke-hint font-medium'
+                  : 'text-muted-foreground'
           }`}
         >
           {feedback.tone === 'success' && isComplete && (
@@ -580,35 +417,126 @@ function InnerRecallPad({
           )}
           <span>{feedback.text}</span>
         </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {isMissingMode && !isComplete && missingGroup?.element && (
-            <Button
-              type="button"
-              variant={showPartClue ? 'secondary' : 'outline'}
-              size="sm"
-              onPress={() => setShowPartClue((v) => !v)}
-              aria-pressed={showPartClue}
-              className="text-xs"
-            >
-              <HelpCircle className="size-3.5" aria-hidden="true" />
-              <span>{showPartClue ? 'Hide' : 'Clue'}</span>
-            </Button>
-          )}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onPress={handleReset}
-            className="text-xs"
-          >
-            <RotateCcw className="size-3.5" aria-hidden="true" />
-            <span>Reset</span>
-          </Button>
-        </div>
       </div>
-    </div>
+    </>
+  );
+
+  return (
+    <StrokePadFrame
+      svgRef={svgRef}
+      mode="draw"
+      size={size}
+      ariaLabel={
+        isMissingMode
+          ? `Draw the missing component for ${character}`
+          : `Stroke recall drawing pad for ${character}`
+      }
+      showGrid={showGrid}
+      className={className}
+      canvasClassName={canvasClassName}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishStroke}
+      onPointerCancel={finishStroke}
+      footer={footer}
+    >
+      {missingBounds && !isComplete && (
+        <rect
+          x={missingBounds.x}
+          y={missingBounds.y}
+          width={missingBounds.width}
+          height={missingBounds.height}
+          rx={3}
+          fill="var(--stroke-active)"
+          fillOpacity="0.045"
+          stroke="var(--stroke-active)"
+          strokeOpacity="0.35"
+          strokeWidth="0.8"
+          strokeDasharray="2.5 2"
+          className="pointer-events-none"
+        />
+      )}
+
+      {anchorIndices.length > 0 && (
+        <StrokePaths
+          paths={anchorIndices.map((idx) => strokeData.paths[idx])}
+          keyPrefix="recall-anchor"
+          stroke={isComplete ? 'var(--stroke-ink)' : 'var(--stroke-anchor)'}
+          strokeWidth={STROKE_WIDTH.base}
+          className="pointer-events-none"
+        />
+      )}
+
+      <AnimatePresence>
+        {showStartGuide && startGuidePos && (
+          <motion.g
+            key="first-stroke-start-guide"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="pointer-events-none"
+          >
+            <StrokeArrowBadge
+              x={startGuidePos.x}
+              y={startGuidePos.y}
+              angle={startGuideAngle}
+              color="var(--stroke-active)"
+              radius={5.5}
+            />
+          </motion.g>
+        )}
+      </AnimatePresence>
+
+      {showHint && !isComplete && targetPaths[matchedCount] && (
+        <g className="pointer-events-none">
+          <path
+            d={targetPaths[matchedCount].d}
+            {...STROKE_PATH_PROPS}
+            stroke="var(--stroke-hint)"
+            strokeOpacity="0.52"
+            strokeWidth={STROKE_WIDTH.base}
+            strokeDasharray="2.8 2.2"
+          />
+          {startGuidePos && (
+            <StrokeArrowBadge
+              x={startGuidePos.x}
+              y={startGuidePos.y}
+              angle={startGuideAngle}
+              color="var(--stroke-hint)"
+              radius={5.5}
+            />
+          )}
+        </g>
+      )}
+
+      <StrokePaths
+        paths={targetPaths.slice(0, matchedCount)}
+        keyPrefix="recall-matched"
+        stroke="var(--stroke-ink)"
+        strokeWidth={STROKE_WIDTH.base}
+      />
+
+      {lastMissedPath && (
+        <path
+          d={lastMissedPath}
+          {...STROKE_PATH_PROPS}
+          stroke="var(--stroke-active)"
+          strokeOpacity="0.42"
+          strokeWidth={STROKE_WIDTH.missed}
+          strokeDasharray="2 2"
+        />
+      )}
+
+      {activeDraw && (
+        <path
+          d={pointsToSvgPath(activeDraw)}
+          {...STROKE_PATH_PROPS}
+          stroke="var(--stroke-ink)"
+          strokeWidth={STROKE_WIDTH.base}
+        />
+      )}
+    </StrokePadFrame>
   );
 }
 
@@ -617,34 +545,35 @@ export function StrokeRecallQuizPad({
   missingComponentMode = false,
   targetGroupIndex,
   selectionSeed,
+  showGrid = true,
+  size = 'md',
+  className,
+  canvasClassName,
   onComplete,
 }: StrokeRecallQuizPadProps) {
   const { data: strokeData, isPending, isError, refetch } = useStrokes(character);
 
   if (isPending) {
     return (
-      <div className="mx-auto w-full max-w-[300px] aspect-square bg-white dark:bg-[#141311] border border-[#D8D2C5] dark:border-[#2C2A25] rounded-xl flex items-center justify-center text-xs text-[#6E695F] dark:text-[#A39E93]">
-        Loading stroke quiz...
-      </div>
+      <StrokePadLoading
+        character={character}
+        message="Loading stroke quiz..."
+        size={size}
+        className={className}
+        canvasClassName={canvasClassName}
+      />
     );
   }
 
   if (isError || !strokeData) {
     return (
-      <div className="mx-auto w-full max-w-[300px] aspect-square bg-white dark:bg-[#141311] border border-[#D8D2C5] dark:border-[#2C2A25] rounded-xl flex flex-col items-center justify-center gap-2 p-4 text-center">
-        <AlertCircle className="w-5 h-5 text-[#C83E3B]" aria-hidden="true" />
-        <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-          Stroke recall unavailable for {character}.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onPress={() => void refetch()}
-        >
-          Retry
-        </Button>
-      </div>
+      <StrokePadError
+        message={`Stroke recall unavailable for ${character}.`}
+        onRetry={() => void refetch()}
+        size={size}
+        className={className}
+        canvasClassName={canvasClassName}
+      />
     );
   }
 
@@ -656,6 +585,10 @@ export function StrokeRecallQuizPad({
       missingComponentMode={missingComponentMode}
       targetGroupIndex={targetGroupIndex}
       selectionSeed={selectionSeed ?? character}
+      showGrid={showGrid}
+      size={size}
+      className={className}
+      canvasClassName={canvasClassName}
       onComplete={onComplete}
     />
   );

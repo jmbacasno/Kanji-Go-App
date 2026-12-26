@@ -12,7 +12,7 @@ export function StrokeArrowBadge({
   x,
   y,
   angle,
-  color = '#C83E3B',
+  color = 'var(--stroke-active)',
   radius = 5.5,
 }: StrokeArrowBadgeProps) {
   const rawId = useId();
@@ -32,8 +32,8 @@ export function StrokeArrowBadge({
             dx="0"
             dy="0.9"
             stdDeviation="0.95"
-            floodColor="#1C1B19"
-            floodOpacity="0.28"
+            floodColor="var(--stroke-shadow)"
+            floodOpacity="1"
           />
         </filter>
       </defs>
@@ -47,7 +47,7 @@ export function StrokeArrowBadge({
           <path
             d="M -2.2 0 L 2.1 0 M 0.3 -2.0 L 2.3 0 L 0.3 2.0"
             fill="none"
-            stroke="#FFFFFF"
+            stroke="var(--stroke-badge-fg)"
             strokeWidth="1.35"
             strokeLinecap="round"
             strokeLinejoin="round"

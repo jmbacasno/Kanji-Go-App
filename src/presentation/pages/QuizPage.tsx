@@ -21,7 +21,7 @@ import type {
   QuizPoolFilter,
   QuizSource,
 } from '@/domain/entities/quiz';
-import { QuizHistorySection } from '@/presentation/components/QuizHistorySection';
+import { QuizHistorySection } from '@/presentation/features/quiz/components/QuizHistorySection';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {

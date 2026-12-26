@@ -12,7 +12,28 @@ import {
   Settings,
   X,
 } from 'lucide-react';
-import { Button } from '@/presentation/components/ui/primitives';
+import {
+  Button,
+  DrawerBody,
+  DrawerClose,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  sidebarMenuButtonVariants,
+  useSidebar,
+} from '@/presentation/components/ui/primitives';
+import { cn } from '@/presentation/utils/cn';
 
 interface AppShellProps {
   children: ReactNode;
@@ -47,6 +68,79 @@ const MOBILE_MORE_NAV: NavItem[] = [
   { to: '/onboarding', label: 'Setup & Onboarding', Icon: Compass },
 ];
 
+function DesktopSidebar() {
+  const { state } = useSidebar();
+  const isCollapsed = state === 'collapsed';
+
+  return (
+    <Sidebar>
+      <SidebarHeader
+        className={cn(
+          'h-16 gap-2',
+          isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+        )}
+      >
+        {!isCollapsed && (
+          <NavLink
+            to="/"
+            className="font-display text-xl font-bold tracking-tight text-sidebar-foreground whitespace-nowrap shrink-0 pl-1"
+          >
+            Kanji Go
+          </NavLink>
+        )}
+        <SidebarTrigger />
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <nav aria-label="Main navigation">
+              <SidebarMenu>
+                {DESKTOP_NAV.map(({ to, label, Icon }) => (
+                  <SidebarMenuItem key={to}>
+                    <NavLink
+                      to={to}
+                      end={to === '/'}
+                      title={isCollapsed ? label : undefined}
+                      aria-label={isCollapsed ? label : undefined}
+                      className={({ isActive }) =>
+                        cn(
+                          sidebarMenuButtonVariants({ isActive }),
+                          isCollapsed && 'justify-center px-0'
+                        )
+                      }
+                    >
+                      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      {!isCollapsed && <span>{label}</span>}
+                    </NavLink>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </nav>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="p-2.5">
+        <NavLink
+          to="/credits"
+          title={isCollapsed ? 'Credits & Attributions' : undefined}
+          aria-label={isCollapsed ? 'Credits & Attributions' : undefined}
+          className={({ isActive }) =>
+            cn(
+              sidebarMenuButtonVariants({ isActive, size: 'sm' }),
+              isCollapsed && 'justify-center px-0'
+            )
+          }
+        >
+          <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          {!isCollapsed && <span>Credits &amp; Attributions</span>}
+        </NavLink>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
 export function AppShell({ children }: AppShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
@@ -56,59 +150,14 @@ export function AppShell({ children }: AppShellProps) {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row">
-      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
-        <div className="flex h-16 items-center px-6 border-b border-sidebar-border">
-          <NavLink
-            to="/"
-            className="font-display text-xl font-bold tracking-tight text-sidebar-foreground whitespace-nowrap shrink-0"
-          >
-            Kanji Go
-          </NavLink>
-        </div>
+    <SidebarProvider>
+      <DesktopSidebar />
 
-        <nav aria-label="Main navigation" className="flex-1 px-3 py-5 space-y-1">
-          {DESKTOP_NAV.map(({ to, label, Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                    : 'text-muted-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent/70'
-                }`
-              }
-            >
-              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="px-4 py-3 border-t border-sidebar-border">
-          <NavLink
-            to="/credits"
-            className={({ isActive }) =>
-              `flex items-center gap-2.5 px-2 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                isActive
-                  ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                  : 'text-muted-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent/70'
-              }`
-            }
-          >
-            <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Credits &amp; Attributions</span>
-          </NavLink>
-        </div>
-      </aside>
-
-      <div className="flex-1 md:pl-60 flex flex-col min-h-screen pb-20 md:pb-0">
+      <SidebarInset className="pb-20 md:pb-0">
         <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
           {children}
         </main>
-      </div>
+      </SidebarInset>
 
       <nav
         aria-label="Mobile navigation"
@@ -145,52 +194,45 @@ export function AppShell({ children }: AppShellProps) {
         </Button>
       </nav>
 
-      {moreOpen && (
-        <div
-          className="md:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end"
-          onClick={() => setMoreOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="More navigation options"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full rounded-t-2xl bg-background border-t border-border px-4 pt-3 pb-8 space-y-3"
+      <DrawerContent
+        isOpen={moreOpen}
+        onOpenChange={setMoreOpen}
+        direction="bottom"
+        className="md:hidden"
+        aria-label="More navigation options"
+      >
+        <DrawerHeader className="flex-row items-center justify-between pt-2 pb-3">
+          <DrawerTitle className="font-display text-base font-bold">
+            More
+          </DrawerTitle>
+          <DrawerClose
+            aria-label="Close menu"
+            className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
-            <div className="w-10 h-1.5 bg-muted rounded-full mx-auto" />
-            <div className="flex items-center justify-between px-2">
-              <span className="font-display text-base font-bold">More</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-lg"
-                onPress={() => setMoreOpen(false)}
-                aria-label="Close menu"
-                className="text-muted-foreground"
+            <X className="size-5" aria-hidden="true" />
+          </DrawerClose>
+        </DrawerHeader>
+
+        <DrawerBody className="pb-8">
+          <div className="divide-y divide-border border border-border rounded-xl bg-card">
+            {MOBILE_MORE_NAV.map(({ to, label, Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={() => setMoreOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-4 min-h-[52px] text-sm font-medium transition-colors ${
+                    isActive ? 'text-primary' : 'text-card-foreground'
+                  }`
+                }
               >
-                <X className="size-5" />
-              </Button>
-            </div>
-            <div className="divide-y divide-border border border-border rounded-xl bg-card">
-              {MOBILE_MORE_NAV.map(({ to, label, Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  onClick={() => setMoreOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-4 min-h-[52px] text-sm font-medium transition-colors ${
-                      isActive ? 'text-primary' : 'text-card-foreground'
-                    }`
-                  }
-                >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{label}</span>
-                </NavLink>
-              ))}
-            </div>
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
+              </NavLink>
+            ))}
           </div>
-        </div>
-      )}
-    </div>
+        </DrawerBody>
+      </DrawerContent>
+    </SidebarProvider>
   );
 }

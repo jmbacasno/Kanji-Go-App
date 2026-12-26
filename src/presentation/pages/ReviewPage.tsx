@@ -26,7 +26,7 @@ import {
   ReviewForecastCard,
   ReviewQueuePreviewCard,
   StudyListBreakdownCard,
-} from '@/presentation/components/ReviewOverviewPanels';
+} from '@/presentation/features/review/components/ReviewOverviewPanels';
 import {
   Button,
   Card,

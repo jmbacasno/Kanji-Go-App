@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/presentation/components/AppShell';
+import { Toaster } from '@/presentation/components/ui/primitives';
 import { useUserQuery } from '@/presentation/hooks/useAppData';
 import { writeThemeHint } from '@/presentation/utils/themeHint';
 import { HomePage } from '@/presentation/pages/HomePage';
@@ -125,6 +126,7 @@ export function App() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <Toaster />
     </BrowserRouter>
   );
 }

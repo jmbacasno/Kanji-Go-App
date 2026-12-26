@@ -8,18 +8,28 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowDownWideNarrow,
-  ArrowUpDown,
   ArrowUpNarrowWide,
   BookmarkPlus,
   Check,
   CheckSquare,
   ChevronDown,
   ChevronRight,
-  RotateCcw,
+  Component,
+  MoreVertical,
   Search,
-  SlidersHorizontal,
   X,
 } from 'lucide-react';
+import {
+  Dialog,
+  DialogTrigger,
+  Header,
+  Menu,
+  MenuItem,
+  MenuSection,
+  MenuTrigger,
+  Popover,
+  Separator,
+} from 'react-aria-components';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import type {
@@ -31,19 +41,13 @@ import type {
   LibraryStatusFilter,
   LibraryStudyListFilter,
 } from '@/domain/entities/kanji';
-import type {
-  MasteryStatus,
-  ProgressSnapshotEntry,
-} from '@/domain/entities/progress';
+import type { MasteryStatus } from '@/domain/entities/progress';
 import {
   ComponentPickerPanel,
   formatComponentChipLabel,
-} from '@/presentation/components/ComponentPickerPanel';
+} from '@/presentation/features/library/components/ComponentPickerPanel';
 import {
-  LibraryFilterSheet,
-  type FilterSheetTab,
-} from '@/presentation/components/LibraryFilterSheet';
-import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -57,6 +61,7 @@ import {
   SelectPopover,
   SelectTrigger,
   SelectValue,
+  toast,
 } from '@/presentation/components/ui/primitives';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import {
@@ -64,22 +69,18 @@ import {
   useProgressMapQuery,
 } from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
-import { useResponsiveGridMetrics } from '@/presentation/hooks/useResponsiveGridMetrics';
+import { useResponsiveGridMetrics } from '@/presentation/features/library/hooks/useResponsiveGridMetrics';
 import {
   useBulkAddToStudyList,
   useBulkSetStatus,
   useRestoreProgressSnapshot,
 } from '@/presentation/hooks/useStudyMutations';
 import { useUiStore } from '@/presentation/stores/useUiStore';
-import {
-  formatLevelFilterOptionLabel,
-  getLevelFilterBaseLabel,
-} from '@/presentation/utils/goalUi';
+import { formatLevelFilterOptionLabel } from '@/presentation/utils/goalUi';
 import {
   groupKanjiEntries,
-  LIBRARY_GROUP_LABELS,
   LIBRARY_GROUP_OPTIONS,
-} from '@/presentation/utils/libraryGrouping';
+} from '@/presentation/features/library/utils/libraryGrouping';
 
 const LONG_PRESS_MS = 450;
 
@@ -106,12 +107,6 @@ const STATUS_LABELS: Record<MasteryStatus, string> = {
   mastered: 'Mastered',
 };
 
-const SORT_LABELS: Record<LibrarySortOption, string> = {
-  frequency: 'Frequency',
-  'stroke-count': 'Stroke count',
-  'recently-updated': 'Recently updated',
-};
-
 function getDefaultSortDirection(
   sortBy: LibrarySortOption
 ): LibrarySortDirection {
@@ -122,14 +117,9 @@ const TILE_CLASSES_BY_STATUS: Record<MasteryStatus, string> = {
   mastered:
     'border border-[#4C6632] bg-[#4C6632] text-white hover:bg-[#3F5628]',
   learning:
-    'border-2 border-dashed border-[#23406B] dark:border-[#6D94CE] bg-[#23406B]/[0.05] dark:bg-[#23406B]/15 text-foreground hover:bg-[#23406B]/10',
+    'border border-[#23406B]/30 dark:border-[#6D94CE]/40 bg-[#23406B]/[0.11] dark:bg-[#6D94CE]/[0.18] text-[#23406B] dark:text-[#A9C4EC] hover:bg-[#23406B]/[0.16] dark:hover:bg-[#6D94CE]/[0.24]',
   new: 'border border-border bg-card text-card-foreground hover:border-[#23406B]',
 };
-
-interface UndoToastState {
-  message: string;
-  snapshot: ProgressSnapshotEntry[];
-}
 
 export function KanjiListPage() {
   const { kanjiService } = useAppServices();
@@ -144,13 +134,8 @@ export function KanjiListPage() {
 
   const [multiSelectMode, setMultiSelectMode] = useState<boolean>(false);
   const [selectedCharacters, setSelectedCharacters] = useState<Set<string>>(() => new Set());
-  const [sheetOpen, setSheetOpen] = useState<boolean>(false);
-  const [sheetTab, setSheetTab] = useState<FilterSheetTab>('filter');
-  const [componentMenuOpen, setComponentMenuOpen] = useState<boolean>(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
-  const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
 
-  const componentMenuRef = useRef<HTMLDivElement | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
@@ -182,29 +167,6 @@ export function KanjiListPage() {
       setSearchParams({}, { replace: true });
     }
   }, [filterParam, componentParam, setLibraryView, setSearchParams]);
-
-  useEffect(() => {
-    if (!componentMenuOpen) return;
-    const handlePointerDown = (e: MouseEvent) => {
-      if (
-        componentMenuRef.current &&
-        !componentMenuRef.current.contains(e.target as Node)
-      ) {
-        setComponentMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setComponentMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [componentMenuOpen]);
 
   const requestedLevel =
     filterParam === 'study-list'
@@ -480,9 +442,13 @@ export function KanjiListPage() {
           ? ' (removed from reviews)'
           : '';
 
-    setUndoToast({
-      message: `${characters.length} kanji marked ${label}${extra}.`,
-      snapshot,
+    toast.success(`${characters.length} kanji marked ${label}${extra}.`, {
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          void restoreProgressSnapshot(snapshot);
+        },
+      },
     });
     exitMultiSelect();
   };
@@ -497,17 +463,15 @@ export function KanjiListPage() {
       return;
     }
 
-    setUndoToast({
-      message: `${snapshot.length} kanji added to Study List (marked Learning).`,
-      snapshot,
+    toast.success(`${snapshot.length} kanji added to Study List (marked Learning).`, {
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          void restoreProgressSnapshot(snapshot);
+        },
+      },
     });
     exitMultiSelect();
-  };
-
-  const handleUndo = async () => {
-    if (!undoToast) return;
-    await restoreProgressSnapshot(undoToast.snapshot);
-    setUndoToast(null);
   };
 
   const cancelLongPress = () => {
@@ -534,7 +498,6 @@ export function KanjiListPage() {
     }, LONG_PRESS_MS);
   };
 
-  const activeLevelOption = levelOptions.find((o) => o.value === activeLevel);
   const componentOptionsByKey = useMemo(
     () => new Map(componentOptions.map((opt) => [opt.component, opt])),
     [componentOptions]
@@ -547,79 +510,47 @@ export function KanjiListPage() {
     hasComponentFilter &&
     activeLevel !== 'all';
 
-  const activeMobileChips: {
-    key: string;
-    label: string;
-    onRemove: () => void;
-  }[] = [];
-
-  if (libraryView.studyList !== 'all') {
-    activeMobileChips.push({
-      key: 'study-list',
-      label:
-        libraryView.studyList === 'in'
-          ? 'In Study List'
-          : 'Not in Study List',
-      onRemove: () => updateFilterState({ studyList: 'all' }),
-    });
-  }
-  for (const key of libraryView.components) {
-    const opt = componentOptionsByKey.get(key);
-    activeMobileChips.push({
-      key: `component-${key}`,
-      label: opt ? `Part: ${formatComponentChipLabel(opt)}` : `Part: ${key}`,
-      onRemove: () => handleToggleComponent(key),
-    });
-  }
-  if (
-    activeLevel !== 'all' &&
-    !libraryView.query.trim() &&
-    !hasComponentFilter
-  ) {
-    activeMobileChips.push({
-      key: 'level',
-      label: activeLevelOption
-        ? getLevelFilterBaseLabel(activeLevelOption.value)
-        : activeLevel,
-      onRemove: () => updateFilterState({ level: 'all' }),
-    });
-  }
-  if (libraryView.status !== 'all') {
-    activeMobileChips.push({
-      key: 'status',
-      label: `Status: ${STATUS_LABELS[libraryView.status]}`,
-      onRemove: () => updateFilterState({ status: 'all' }),
-    });
-  }
-  if (libraryView.sortBy !== 'frequency' || libraryView.sortDirection !== 'asc') {
-    const dirLabel = libraryView.sortDirection === 'asc' ? 'Asc' : 'Desc';
-    activeMobileChips.push({
-      key: 'sort',
-      label: `Sort: ${SORT_LABELS[libraryView.sortBy]} (${dirLabel})`,
-      onRemove: () =>
-        updateFilterState({ sortBy: 'frequency', sortDirection: 'asc' }),
-    });
-  }
-  if (libraryView.groupBy !== 'none') {
-    activeMobileChips.push({
-      key: 'group',
-      label: `Group: ${LIBRARY_GROUP_LABELS[libraryView.groupBy]}`,
-      onRemove: () => updateFilterState({ groupBy: 'none' }),
-    });
-  }
+  const handleMenuAction = (key: string | number) => {
+    const id = String(key);
+    if (id === 'toggle-select') {
+      if (multiSelectMode) exitMultiSelect();
+      else setMultiSelectMode(true);
+      return;
+    }
+    if (id === 'sort-direction') {
+      updateFilterState({
+        sortDirection: libraryView.sortDirection === 'asc' ? 'desc' : 'asc',
+      });
+      return;
+    }
+    if (id.startsWith('sort:')) {
+      const nextSort = id.slice(5) as LibrarySortOption;
+      updateFilterState({
+        sortBy: nextSort,
+        sortDirection: getDefaultSortDirection(nextSort),
+      });
+      return;
+    }
+    if (id.startsWith('group:')) {
+      const nextGroup = id.slice(6) as LibraryGroupBy;
+      updateFilterState({ groupBy: nextGroup });
+    }
+  };
 
   const renderKanjiTile = (kanji: KanjiEntry) => {
     const rec = getProgressRecord(kanji.character);
     const statusLabel = STATUS_LABELS[rec.status];
     const isSelected = selectedCharacters.has(kanji.character);
 
-    const tileClass = `relative flex flex-col items-center justify-between rounded-lg p-2 sm:p-2.5 h-[72px] sm:h-[88px] select-none transition-colors ${
+    const tileClass = `relative flex flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 sm:px-2 sm:py-2.5 select-none transition-colors ${
       TILE_CLASSES_BY_STATUS[rec.status]
     } ${
       isSelected
-        ? 'ring-2 ring-[#C83E3B] ring-offset-1 ring-offset-[#FAF8F4] dark:ring-offset-[#141311]'
+        ? 'ring-2 ring-[#C83E3B] ring-offset-1 ring-offset-background'
         : ''
     }`;
+
+    const tileStyle = { height: `${tileHeight}px` };
 
     const accessibleLabel = `${kanji.character}, ${
       kanji.meanings[0] ?? ''
@@ -630,31 +561,27 @@ export function KanjiListPage() {
         {multiSelectMode && (
           <span
             aria-hidden="true"
-            className={`absolute top-1 right-1 w-4 h-4 rounded flex items-center justify-center border ${
+            className={`absolute top-1.5 right-1.5 w-4 h-4 rounded flex items-center justify-center border ${
               isSelected
                 ? 'border-[#C83E3B] bg-[#C83E3B] text-white'
                 : rec.status === 'mastered'
                   ? 'border-white/70 bg-black/15'
-                  : 'border-[#B8B0A0] bg-white/80 dark:bg-[#141311]/70'
+                  : 'border-border bg-background/85'
             }`}
           >
             {isSelected && <Check className="w-3 h-3" strokeWidth={3} />}
           </span>
         )}
 
-        <span className="hidden sm:block text-[10px] leading-none opacity-75 self-start font-mono tabular-nums">
-          {kanji.level ?? `G${kanji.grade}`}
-        </span>
-
-        <span className="font-display text-2xl sm:text-3xl font-bold leading-none my-auto">
+        <span className="font-display text-3xl sm:text-4xl font-bold leading-none">
           {kanji.character}
         </span>
 
         <span
-          className={`text-[10px] sm:text-[11px] leading-tight truncate max-w-full ${
+          className={`text-[10px] sm:text-xs leading-tight truncate max-w-full ${
             rec.status === 'mastered'
               ? 'text-white/90'
-              : 'text-[#5E5A52] dark:text-[#A39E93]'
+              : 'text-muted-foreground'
           }`}
         >
           {kanji.meanings[0] ?? ''}
@@ -676,6 +603,7 @@ export function KanjiListPage() {
             }
             toggleSelection(kanji.character);
           }}
+          style={tileStyle}
           className={tileClass}
         >
           {tileBody}
@@ -712,6 +640,7 @@ export function KanjiListPage() {
           }
           setLibraryView({ scrollY: window.scrollY });
         }}
+        style={tileStyle}
         className={tileClass}
       >
         {tileBody}
@@ -720,96 +649,21 @@ export function KanjiListPage() {
   };
 
   return (
-    <div className={multiSelectMode || undoToast ? 'pb-24 md:pb-20 space-y-4' : 'space-y-4'}>
+    <div className={multiSelectMode ? 'pb-24 md:pb-20 space-y-4' : 'space-y-4'}>
       <header className="sticky top-0 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 pt-2 pb-3 bg-background/95 backdrop-blur-md border-b border-border space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2.5 min-w-0">
-            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight whitespace-nowrap">
-              漢字一覧
-            </h1>
-            <span className="font-mono text-xs tabular-nums text-muted-foreground whitespace-nowrap">
-              {isInitialLoading
-                ? '...'
-                : `${filteredKanji.length}${filteredKanji.length !== totalCount ? ` / ${totalCount}` : ''}`}
-            </span>
-          </div>
-
-          <div className="flex md:hidden items-center gap-1.5 shrink-0">
-            <Button
-              variant="outline"
-              size="sm"
-              onPress={() => {
-                setSheetTab('filter');
-                setSheetOpen(true);
-              }}
-              className="min-h-[40px] px-3 text-xs whitespace-nowrap"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Filter</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onPress={() => {
-                setSheetTab('sort');
-                setSheetOpen(true);
-              }}
-              className="min-h-[40px] px-3 text-xs whitespace-nowrap"
-            >
-              <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Sort</span>
-            </Button>
-
-            <Button
-              variant={multiSelectMode ? 'default' : 'outline'}
-              size="sm"
-              aria-pressed={multiSelectMode}
-              onPress={() => {
-                if (multiSelectMode) exitMultiSelect();
-                else setMultiSelectMode(true);
-              }}
-              className={`min-h-[40px] px-3 text-xs whitespace-nowrap ${
-                multiSelectMode
-                  ? 'border-[#C83E3B] bg-[#C83E3B] text-white hover:bg-[#AE322F]'
-                  : ''
-              }`}
-            >
-              <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{multiSelectMode ? 'Done' : 'Select'}</span>
-            </Button>
-          </div>
+        <div className="flex items-baseline gap-2.5 min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight whitespace-nowrap">
+            漢字一覧
+          </h1>
+          <span className="font-mono text-xs tabular-nums text-muted-foreground whitespace-nowrap">
+            {isInitialLoading
+              ? '...'
+              : `${filteredKanji.length}${filteredKanji.length !== totalCount ? ` / ${totalCount}` : ''}`}
+          </span>
         </div>
 
-        <div className="md:hidden">
-          <InputGroup className="h-10 bg-card">
-            <InputGroupAddon align="inline-start">
-              <Search className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
-            </InputGroupAddon>
-            <InputGroupInput
-              type="text"
-              value={libraryView.query}
-              onChange={(e) => updateFilterState({ query: e.target.value })}
-              placeholder="Search kanji, meaning, kana or romaji..."
-              aria-label="Search kanji, meaning, kana or romaji"
-              className="text-sm"
-            />
-            {libraryView.query && (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  size="icon-xs"
-                  onPress={() => updateFilterState({ query: '' })}
-                  aria-label="Clear search"
-                >
-                  <X className="w-4 h-4" />
-                </InputGroupButton>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
-        </div>
-
-        <div className="hidden md:flex flex-wrap items-center gap-2">
-          <div className="flex-1 min-w-[180px]">
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0">
             <InputGroup className="h-10 bg-card">
               <InputGroupAddon align="inline-start">
                 <Search className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
@@ -836,290 +690,288 @@ export function KanjiListPage() {
             </InputGroup>
           </div>
 
-          <Select
-            aria-label="Filter by level"
-            selectedKey={activeLevel}
-            onSelectionChange={(key) => {
-              if (key != null) {
-                updateFilterState({ level: String(key) as LibraryLevelFilter });
-              }
-            }}
-            className="w-auto shrink-0"
-          >
-            <SelectTrigger className="h-10 px-3 text-xs font-medium bg-card">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopover className="min-w-[180px]">
-              <SelectListBox>
-                {levelOptions.map((opt) => (
-                  <SelectItem
-                    key={opt.value}
-                    id={opt.value}
-                    textValue={formatLevelFilterOptionLabel(opt)}
-                  >
-                    {formatLevelFilterOptionLabel(opt)}
-                  </SelectItem>
-                ))}
-              </SelectListBox>
-            </SelectPopover>
-          </Select>
-
-          <Select
-            aria-label="Filter by status"
-            selectedKey={libraryView.status}
-            onSelectionChange={(key) => {
-              if (key != null) {
-                updateFilterState({ status: String(key) as LibraryStatusFilter });
-              }
-            }}
-            className="w-auto shrink-0"
-          >
-            <SelectTrigger className="h-10 px-3 text-xs font-medium bg-card">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopover className="min-w-[160px]">
-              <SelectListBox>
-                <SelectItem id="all" textValue="Status: All">
-                  Status: All
-                </SelectItem>
-                <SelectItem id="new" textValue="New">
-                  New
-                </SelectItem>
-                <SelectItem id="learning" textValue="Learning">
-                  Learning
-                </SelectItem>
-                <SelectItem id="mastered" textValue="Mastered">
-                  Mastered
-                </SelectItem>
-              </SelectListBox>
-            </SelectPopover>
-          </Select>
-
-          <Select
-            aria-label="Filter by study list"
-            selectedKey={libraryView.studyList}
-            onSelectionChange={(key) => {
-              if (key != null) {
-                updateFilterState({
-                  studyList: String(key) as LibraryStudyListFilter,
-                });
-              }
-            }}
-            className="w-auto shrink-0"
-          >
-            <SelectTrigger className="h-10 px-3 text-xs font-medium bg-card">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopover className="min-w-[180px]">
-              <SelectListBox>
-                <SelectItem id="all" textValue="Study List: All">
-                  Study List: All
-                </SelectItem>
-                <SelectItem id="in" textValue="In Study List">
-                  In Study List
-                </SelectItem>
-                <SelectItem id="not-in" textValue="Not in Study List">
-                  Not in Study List
-                </SelectItem>
-              </SelectListBox>
-            </SelectPopover>
-          </Select>
-
-          <div ref={componentMenuRef} className="relative shrink-0">
+          <DialogTrigger>
             <Button
               variant="outline"
-              aria-haspopup="dialog"
-              aria-expanded={componentMenuOpen}
-              onPress={() => {
-                setComponentMenuOpen((open) => !open);
-              }}
-              className={`h-10 px-3 text-xs font-medium whitespace-nowrap ${
+              size="icon"
+              aria-label={
+                hasComponentFilter
+                  ? `Filter by components (${libraryView.components.length} active)`
+                  : 'Filter by components'
+              }
+              className={`relative size-10 shrink-0 ${
                 hasComponentFilter
                   ? 'border-[#C83E3B] bg-[#C83E3B]/10 text-[#C83E3B] dark:text-[#F06B68] hover:bg-[#C83E3B]/15 hover:text-[#C83E3B] dark:hover:text-[#F06B68]'
                   : 'bg-card hover:border-[#23406B]'
               }`}
             >
-              <span>
-                {hasComponentFilter
-                  ? `Parts: ${libraryView.components.length}`
-                  : 'Components'}
-              </span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform ${
-                  componentMenuOpen ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </Button>
-
-            {componentMenuOpen && (
-              <div
-                role="dialog"
-                aria-label="Filter by components"
-                className="absolute right-0 top-[calc(100%+8px)] z-40 w-[380px] rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl p-4"
-              >
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div>
-                    <h2 className="font-display text-sm font-bold text-popover-foreground">
-                      Filter by components
-                    </h2>
-                    <p className="text-[11px] text-muted-foreground">
-                      Combine multiple parts to narrow kanji across all levels
-                    </p>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onPress={() => setComponentMenuOpen(false)}
-                    aria-label="Close component picker"
-                    className="text-muted-foreground"
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-                <ComponentPickerPanel
-                  options={componentOptions}
-                  selectedComponents={libraryView.components}
-                  matchCount={filteredKanji.length}
-                  compact
-                  onToggle={handleToggleComponent}
-                  onClear={() => updateFilterState({ components: [] })}
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="inline-flex items-center shrink-0">
-            <Select
-              aria-label="Sort kanji"
-              selectedKey={libraryView.sortBy}
-              onSelectionChange={(key) => {
-                if (key != null) {
-                  const nextSort = String(key) as LibrarySortOption;
-                  updateFilterState({
-                    sortBy: nextSort,
-                    sortDirection: getDefaultSortDirection(nextSort),
-                  });
-                }
-              }}
-              className="w-auto"
-            >
-              <SelectTrigger className="h-10 pl-3 pr-2 rounded-r-none text-xs font-medium bg-card">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopover className="min-w-[190px]">
-                <SelectListBox>
-                  <SelectItem id="frequency" textValue="Sort: Frequency">
-                    Sort: Frequency
-                  </SelectItem>
-                  <SelectItem id="stroke-count" textValue="Sort: Stroke count">
-                    Sort: Stroke count
-                  </SelectItem>
-                  <SelectItem
-                    id="recently-updated"
-                    textValue="Sort: Recently updated"
-                  >
-                    Sort: Recently updated
-                  </SelectItem>
-                </SelectListBox>
-              </SelectPopover>
-            </Select>
-            <Button
-              variant="outline"
-              size="icon"
-              onPress={() =>
-                updateFilterState({
-                  sortDirection:
-                    libraryView.sortDirection === 'asc' ? 'desc' : 'asc',
-                })
-              }
-              aria-label={
-                libraryView.sortDirection === 'asc'
-                  ? 'Sort ascending — switch to descending'
-                  : 'Sort descending — switch to ascending'
-              }
-              className="w-10 h-10 rounded-l-none border-l-0 bg-card"
-            >
-              {libraryView.sortDirection === 'asc' ? (
-                <ArrowUpNarrowWide className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <ArrowDownWideNarrow className="w-4 h-4" aria-hidden="true" />
+              <Component className="w-4 h-4" aria-hidden="true" />
+              {hasComponentFilter && (
+                <Badge
+                  variant="destructive"
+                  aria-hidden="true"
+                  className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full font-mono text-[10px] font-semibold leading-none tabular-nums bg-[#C83E3B] text-white"
+                >
+                  {libraryView.components.length}
+                </Badge>
               )}
             </Button>
-          </div>
+            <Popover
+              placement="bottom end"
+              offset={8}
+              className="z-50 w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl p-4 outline-none"
+            >
+              <Dialog aria-label="Filter by components" className="outline-none">
+                {({ close }) => (
+                  <>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div>
+                        <h2 className="font-display text-sm font-bold text-popover-foreground">
+                          Filter by components
+                        </h2>
+                        <p className="text-[11px] text-muted-foreground">
+                          Combine multiple parts to narrow kanji across all levels
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onPress={close}
+                        aria-label="Close component picker"
+                        className="text-muted-foreground"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    <ComponentPickerPanel
+                      options={componentOptions}
+                      selectedComponents={libraryView.components}
+                      matchCount={filteredKanji.length}
+                      compact
+                      onToggle={handleToggleComponent}
+                      onClear={() => updateFilterState({ components: [] })}
+                    />
+                  </>
+                )}
+              </Dialog>
+            </Popover>
+          </DialogTrigger>
 
-          <Select
-            aria-label="Group kanji"
-            selectedKey={libraryView.groupBy}
-            onSelectionChange={(key) => {
-              if (key != null) {
-                updateFilterState({
-                  groupBy: String(key) as LibraryGroupBy,
-                });
-              }
-            }}
-            className="w-auto shrink-0"
-          >
-            <SelectTrigger className="h-10 px-3 text-xs font-medium bg-card">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopover className="min-w-[180px]">
-              <SelectListBox>
-                {LIBRARY_GROUP_OPTIONS.map((opt) => (
-                  <SelectItem
-                    key={opt.value}
-                    id={opt.value}
-                    textValue={`Group: ${opt.label}`}
+          <MenuTrigger>
+            <Button
+              variant={multiSelectMode ? 'default' : 'outline'}
+              size="icon"
+              aria-label="Library actions"
+              className={`size-10 shrink-0 ${
+                multiSelectMode
+                  ? 'border-[#C83E3B] bg-[#C83E3B] text-white hover:bg-[#AE322F]'
+                  : 'bg-card hover:border-[#23406B]'
+              }`}
+            >
+              <MoreVertical className="w-4 h-4" aria-hidden="true" />
+            </Button>
+            <Popover
+              placement="bottom end"
+              offset={8}
+              className="z-50 min-w-[230px] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none"
+            >
+              <Menu
+                aria-label="Library options"
+                onAction={handleMenuAction}
+                className="max-h-[75vh] overflow-y-auto p-1 outline-none"
+              >
+                <MenuItem
+                  id="toggle-select"
+                  textValue={multiSelectMode ? 'Exit select' : 'Select'}
+                  className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-2 pr-8 pl-2 text-sm outline-none select-none data-focused:bg-accent data-focused:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground"
+                >
+                  <CheckSquare className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="flex-1 truncate">
+                    {multiSelectMode ? 'Done selecting' : 'Select'}
+                  </span>
+                </MenuItem>
+
+                <Separator className="bg-border pointer-events-none -mx-1 my-1 h-px" />
+
+                <MenuSection>
+                  <Header className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
+                    Sort by
+                  </Header>
+                  {(
+                    [
+                      { id: 'frequency', label: 'Frequency' },
+                      { id: 'stroke-count', label: 'Stroke count' },
+                      { id: 'recently-updated', label: 'Recently updated' },
+                    ] as const
+                  ).map((item) => {
+                    const isSelected = libraryView.sortBy === item.id;
+                    return (
+                      <MenuItem
+                        key={item.id}
+                        id={`sort:${item.id}`}
+                        textValue={item.label}
+                        className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none data-focused:bg-accent data-focused:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground"
+                      >
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {isSelected && (
+                          <Check
+                            className="absolute right-2 size-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </MenuItem>
+                    );
+                  })}
+                  <MenuItem
+                    id="sort-direction"
+                    textValue={
+                      libraryView.sortDirection === 'asc'
+                        ? 'Order: Ascending'
+                        : 'Order: Descending'
+                    }
+                    className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-3 pl-2 text-xs text-muted-foreground outline-none select-none data-focused:bg-accent data-focused:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground"
                   >
-                    Group: {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectListBox>
-            </SelectPopover>
-          </Select>
+                    {libraryView.sortDirection === 'asc' ? (
+                      <ArrowUpNarrowWide className="size-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ArrowDownWideNarrow className="size-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="flex-1 truncate">
+                      {libraryView.sortDirection === 'asc'
+                        ? 'Ascending (tap to reverse)'
+                        : 'Descending (tap to reverse)'}
+                    </span>
+                  </MenuItem>
+                </MenuSection>
 
-          <Button
-            variant={multiSelectMode ? 'default' : 'outline'}
-            aria-pressed={multiSelectMode}
-            onPress={() => {
-              if (multiSelectMode) exitMultiSelect();
-              else setMultiSelectMode(true);
-            }}
-            className={`h-10 px-4 text-xs font-medium whitespace-nowrap shrink-0 ${
-              multiSelectMode
-                ? 'border-[#C83E3B] bg-[#C83E3B] text-white hover:bg-[#AE322F]'
-                : 'bg-card hover:border-[#23406B]'
-            }`}
-          >
-            <CheckSquare className="w-4 h-4" aria-hidden="true" />
-            <span>{multiSelectMode ? 'Cancel' : 'Select'}</span>
-          </Button>
+                <Separator className="bg-border pointer-events-none -mx-1 my-1 h-px" />
+
+                <MenuSection>
+                  <Header className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
+                    Group by
+                  </Header>
+                  {LIBRARY_GROUP_OPTIONS.map((opt) => {
+                    const isSelected = libraryView.groupBy === opt.value;
+                    return (
+                      <MenuItem
+                        key={opt.value}
+                        id={`group:${opt.value}`}
+                        textValue={opt.label}
+                        className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none data-focused:bg-accent data-focused:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground"
+                      >
+                        <span className="flex-1 truncate">{opt.label}</span>
+                        {isSelected && (
+                          <Check
+                            className="absolute right-2 size-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </MenuItem>
+                    );
+                  })}
+                </MenuSection>
+              </Menu>
+            </Popover>
+          </MenuTrigger>
         </div>
       </header>
 
       <div className="space-y-2.5">
-        {activeMobileChips.length > 0 && (
-          <div
-            className="flex md:hidden flex-wrap items-center gap-2"
-            aria-label="Active filters"
-          >
-            {activeMobileChips.map((chip) => (
-              <Button
-                key={chip.key}
-                variant="outline"
-                size="sm"
-                onPress={chip.onRemove}
-                className="min-h-[36px] px-2.5 py-1 text-xs font-medium bg-card"
-              >
-                <span>{chip.label}</span>
-                <X className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-              </Button>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label="Filter by level"
+              selectedKey={activeLevel}
+              onSelectionChange={(key) => {
+                if (key != null) {
+                  updateFilterState({ level: String(key) as LibraryLevelFilter });
+                }
+              }}
+              className="w-auto shrink-0"
+            >
+              <SelectTrigger className="h-9 px-3 text-xs font-medium bg-card">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopover className="min-w-[180px]">
+                <SelectListBox>
+                  {levelOptions.map((opt) => (
+                    <SelectItem
+                      key={opt.value}
+                      id={opt.value}
+                      textValue={formatLevelFilterOptionLabel(opt)}
+                    >
+                      {formatLevelFilterOptionLabel(opt)}
+                    </SelectItem>
+                  ))}
+                </SelectListBox>
+              </SelectPopover>
+            </Select>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-          <div className="flex flex-wrap items-center gap-4">
+            <Select
+              aria-label="Filter by status"
+              selectedKey={libraryView.status}
+              onSelectionChange={(key) => {
+                if (key != null) {
+                  updateFilterState({
+                    status: String(key) as LibraryStatusFilter,
+                  });
+                }
+              }}
+              className="w-auto shrink-0"
+            >
+              <SelectTrigger className="h-9 px-3 text-xs font-medium bg-card">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopover className="min-w-[160px]">
+                <SelectListBox>
+                  <SelectItem id="all" textValue="Status: All">
+                    Status: All
+                  </SelectItem>
+                  <SelectItem id="new" textValue="New">
+                    New
+                  </SelectItem>
+                  <SelectItem id="learning" textValue="Learning">
+                    Learning
+                  </SelectItem>
+                  <SelectItem id="mastered" textValue="Mastered">
+                    Mastered
+                  </SelectItem>
+                </SelectListBox>
+              </SelectPopover>
+            </Select>
+
+            <Select
+              aria-label="Filter by study list"
+              selectedKey={libraryView.studyList}
+              onSelectionChange={(key) => {
+                if (key != null) {
+                  updateFilterState({
+                    studyList: String(key) as LibraryStudyListFilter,
+                  });
+                }
+              }}
+              className="w-auto shrink-0"
+            >
+              <SelectTrigger className="h-9 px-3 text-xs font-medium bg-card">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopover className="min-w-[180px]">
+                <SelectListBox>
+                  <SelectItem id="all" textValue="Study List: All">
+                    Study List: All
+                  </SelectItem>
+                  <SelectItem id="in" textValue="In Study List">
+                    In Study List
+                  </SelectItem>
+                  <SelectItem id="not-in" textValue="Not in Study List">
+                    Not in Study List
+                  </SelectItem>
+                </SelectListBox>
+              </SelectPopover>
+            </Select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground ml-auto">
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
@@ -1130,7 +982,7 @@ export function KanjiListPage() {
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="w-3.5 h-3.5 rounded-[4px] border-2 border-dashed border-[#23406B] dark:border-[#6D94CE] bg-[#23406B]/[0.05] inline-block"
+                className="w-3.5 h-3.5 rounded-[4px] border border-[#23406B]/30 dark:border-[#6D94CE]/40 bg-[#23406B]/[0.12] dark:bg-[#6D94CE]/[0.2] inline-block"
               />
               <span>Learning</span>
             </span>
@@ -1142,16 +994,47 @@ export function KanjiListPage() {
               <span>New</span>
             </span>
           </div>
-
-          {(isSearchingAcrossAllLevels ||
-            isFilteringComponentsAcrossAllLevels) && (
-            <span className="text-[11px] text-[#23406B] dark:text-[#6D94CE]">
-              {isSearchingAcrossAllLevels
-                ? 'Searching across all levels'
-                : 'Filtering by components across all levels'}
-            </span>
-          )}
         </div>
+
+        {(hasComponentFilter ||
+          isSearchingAcrossAllLevels ||
+          isFilteringComponentsAcrossAllLevels) && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {hasComponentFilter && (
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                aria-label="Selected component filters"
+              >
+                {libraryView.components.map((key) => {
+                  const opt = componentOptionsByKey.get(key);
+                  return (
+                    <Button
+                      key={key}
+                      variant="outline"
+                      size="sm"
+                      onPress={() => handleToggleComponent(key)}
+                      className="min-h-[32px] px-2.5 py-1 text-xs font-medium bg-card border-[#C83E3B]/40 text-[#C83E3B] dark:text-[#F06B68]"
+                    >
+                      <span>
+                        {opt ? `Part: ${formatComponentChipLabel(opt)}` : `Part: ${key}`}
+                      </span>
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
+
+            {(isSearchingAcrossAllLevels ||
+              isFilteringComponentsAcrossAllLevels) && (
+              <span className="text-[11px] text-[#23406B] dark:text-[#6D94CE] ml-auto">
+                {isSearchingAcrossAllLevels
+                  ? 'Searching across all levels'
+                  : 'Filtering by components across all levels'}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {isInitialLoading ? (
@@ -1264,61 +1147,11 @@ export function KanjiListPage() {
         </div>
       )}
 
-      {sheetOpen && (
-        <LibraryFilterSheet
-          key={sheetTab}
-          initialTab={sheetTab}
-          levelOptions={levelOptions}
-          componentOptions={componentOptions}
-          currentLevel={activeLevel}
-          currentStatus={libraryView.status}
-          currentStudyList={libraryView.studyList}
-          currentComponents={libraryView.components}
-          currentQuery={libraryView.query}
-          currentSort={libraryView.sortBy}
-          currentSortDirection={libraryView.sortDirection}
-          currentGroupBy={libraryView.groupBy}
-          defaultLevel={defaultLevel}
-          onClose={() => setSheetOpen(false)}
-          onApply={(next) => updateFilterState(next)}
-        />
-      )}
-
-      {undoToast && !multiSelectMode && (
-        <div
-          role="status"
-          className="fixed left-4 right-4 bottom-20 md:bottom-5 md:left-[264px] md:right-8 z-40 mx-auto max-w-xl rounded-xl border border-border/20 bg-primary text-primary-foreground px-4 py-2.5 shadow-lg flex items-center justify-between gap-3"
-        >
-          <span className="text-xs font-medium">{undoToast.message}</span>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <Button
-              size="sm"
-              onPress={() => {
-                void handleUndo();
-              }}
-              className="min-h-[36px] px-3 bg-[#C83E3B] hover:bg-[#AE322F] text-white text-xs font-semibold"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Undo</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onPress={() => setUndoToast(null)}
-              aria-label="Dismiss"
-              className="text-primary-foreground opacity-75 hover:opacity-100 hover:bg-white/10"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-
       {multiSelectMode && (
         <div
           role="region"
           aria-label="Bulk selection actions"
-          className="fixed left-0 right-0 bottom-16 md:bottom-0 md:left-60 z-40 bg-background/95 backdrop-blur-md border-t border-border px-3 sm:px-6 py-2.5 shadow-lg"
+          className="fixed left-0 right-0 bottom-16 md:bottom-0 md:left-60 group-data-[state=collapsed]/sidebar-wrapper:md:left-16 transition-[left] duration-200 z-40 bg-background/95 backdrop-blur-md border-t border-border px-3 sm:px-6 py-2.5 shadow-lg"
         >
           <div className="w-full flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -1390,7 +1223,7 @@ export function KanjiListPage() {
                 onPress={() => {
                   void handleBulkUpdate('learning');
                 }}
-                className="min-h-[40px] px-3 border-dashed border-[#23406B] dark:border-[#6D94CE] bg-[#23406B]/10 text-[#23406B] dark:text-[#6D94CE] text-xs font-semibold hover:bg-[#23406B]/15 hover:text-[#23406B] dark:hover:text-[#6D94CE] whitespace-nowrap"
+                className="min-h-[40px] px-3 border-[#23406B]/30 dark:border-[#6D94CE]/40 bg-[#23406B]/[0.11] dark:bg-[#6D94CE]/[0.18] text-[#23406B] dark:text-[#A9C4EC] text-xs font-semibold hover:bg-[#23406B]/[0.16] hover:text-[#23406B] dark:hover:bg-[#6D94CE]/[0.24] dark:hover:text-[#A9C4EC] whitespace-nowrap"
               >
                 Learning
               </Button>

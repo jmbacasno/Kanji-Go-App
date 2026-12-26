@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   CardContent,
+  ScrollArea,
 } from '@/presentation/components/ui/primitives';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useAppBootstrap } from '@/presentation/hooks/useAppData';
@@ -117,7 +118,7 @@ export function StudyStatsSection({
               </div>
             </div>
 
-            <div className="overflow-x-auto pb-1">
+            <ScrollArea orientation="horizontal" viewportClassName="pb-2">
               <div
                 role="grid"
                 aria-label="5-week study activity heatmap"
@@ -140,7 +141,7 @@ export function StudyStatsSection({
                   );
                 })}
               </div>
-            </div>
+            </ScrollArea>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
               <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">

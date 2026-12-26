@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { QuizQuestion, QuizQuestionType } from '@/domain/entities/quiz';
-import type { StrokeRecallResult } from '@/presentation/components/StrokeRecallQuizPad';
+import type { StrokeRecallResult } from '@/presentation/components/stroke/StrokeRecallQuizPad';
 import {
   playCorrectSound,
   playIncorrectSound,

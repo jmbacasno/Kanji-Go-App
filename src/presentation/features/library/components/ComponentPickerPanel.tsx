@@ -10,7 +10,10 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  ScrollArea,
 } from '@/presentation/components/ui/primitives';
+
+import { getComponentPosition } from '@/presentation/utils/componentFormatters';
 
 interface ComponentPickerPanelProps {
   options: readonly LibraryComponentOption[];
@@ -24,14 +27,6 @@ interface ComponentPickerPanelProps {
 interface ComponentStrokeGroup {
   strokes: number;
   items: LibraryComponentOption[];
-}
-
-export function getComponentPosition(
-  option: Pick<ComponentEntry, 'radicalNumber'>
-): 'L' | 'R' | undefined {
-  if (option.radicalNumber === 170) return 'L';
-  if (option.radicalNumber === 163) return 'R';
-  return undefined;
 }
 
 function matchesComponentQuery(
@@ -182,67 +177,69 @@ export function ComponentPickerPanel({
         <div className="py-6 text-center text-xs text-muted-foreground">
           No components match &ldquo;{filterText.trim()}&rdquo;.
         </div>
-      ) : (
-        <div
-          className={
-            compact
-              ? 'max-h-[340px] overflow-y-auto pr-1 space-y-3'
-              : 'space-y-4'
-          }
-        >
-          {groups.map((group) => (
-            <div key={group.strokes} className="space-y-1.5">
-              <div className="sticky top-0 z-10 py-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground bg-popover/95 backdrop-blur-xs">
-                {group.strokes} {group.strokes === 1 ? 'stroke' : 'strokes'}
-              </div>
-              <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5">
-                {group.items.map((opt) => {
-                  const isSelected = selectedSet.has(opt.component);
-                  const isDisabled = !isSelected && opt.count === 0;
-                  const meaningHint =
-                    opt.meanings.length > 0
-                      ? ` — ${opt.meanings.join(', ')}`
-                      : '';
-                  const position = getComponentPosition(opt);
-                  const posHint =
-                    position === 'L'
-                      ? ' (left)'
-                      : position === 'R'
-                        ? ' (right)'
-                        : '';
-                  const titleText = `${opt.display}${posHint}${meaningHint} (${opt.count} kanji)`;
-
-                  return (
-                    <Button
-                      key={opt.component}
-                      type="button"
-                      variant={isSelected ? 'default' : 'outline'}
-                      isDisabled={isDisabled}
-                      aria-pressed={isSelected}
-                      aria-label={titleText}
-                      onPress={() => onToggle(opt.component)}
-                      className="h-auto min-h-[52px] px-1 py-1.5 flex flex-col items-center justify-center gap-0.5"
-                    >
-                      <span className="font-display text-lg font-bold leading-none">
-                        {opt.display}
-                      </span>
-                      <span
-                        className={`font-mono text-[9px] tabular-nums leading-none ${
-                          isSelected
-                            ? 'text-primary-foreground/80'
-                            : 'text-muted-foreground'
-                        }`}
-                      >
-                        {position ? `${position}·${opt.count}` : opt.count}
-                      </span>
-                    </Button>
-                  );
-                })}
-              </div>
+      ) : (() => {
+        const groupNodes = groups.map((group) => (
+          <div key={group.strokes} className="space-y-1.5">
+            <div className="sticky top-0 z-10 py-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground bg-popover/95 backdrop-blur-xs">
+              {group.strokes} {group.strokes === 1 ? 'stroke' : 'strokes'}
             </div>
-          ))}
-        </div>
-      )}
+            <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5">
+              {group.items.map((opt) => {
+                const isSelected = selectedSet.has(opt.component);
+                const isDisabled = !isSelected && opt.count === 0;
+                const meaningHint =
+                  opt.meanings.length > 0
+                    ? ` — ${opt.meanings.join(', ')}`
+                    : '';
+                const position = getComponentPosition(opt);
+                const posHint =
+                  position === 'L'
+                    ? ' (left)'
+                    : position === 'R'
+                      ? ' (right)'
+                      : '';
+                const titleText = `${opt.display}${posHint}${meaningHint} (${opt.count} kanji)`;
+
+                return (
+                  <Button
+                    key={opt.component}
+                    type="button"
+                    variant={isSelected ? 'default' : 'outline'}
+                    isDisabled={isDisabled}
+                    aria-pressed={isSelected}
+                    aria-label={titleText}
+                    onPress={() => onToggle(opt.component)}
+                    className="h-auto min-h-[52px] px-1 py-1.5 flex flex-col items-center justify-center gap-0.5"
+                  >
+                    <span className="font-display text-lg font-bold leading-none">
+                      {opt.display}
+                    </span>
+                    <span
+                      className={`font-mono text-[9px] tabular-nums leading-none ${
+                        isSelected
+                          ? 'text-primary-foreground/80'
+                          : 'text-muted-foreground'
+                      }`}
+                    >
+                      {position ? `${position}·${opt.count}` : opt.count}
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        ));
+
+        if (compact) {
+          return (
+            <ScrollArea viewportClassName="max-h-[340px] pr-2.5 space-y-3">
+              {groupNodes}
+            </ScrollArea>
+          );
+        }
+
+        return <div className="space-y-4">{groupNodes}</div>;
+      })()}
     </div>
   );
 }

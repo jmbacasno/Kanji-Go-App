@@ -1,4 +1,9 @@
 export {
+  Badge,
+  badgeVariants,
+  type BadgeProps,
+} from '@/presentation/components/ui/primitives/badge';
+export {
   Button,
   buttonVariants,
   type ButtonProps,
@@ -45,3 +50,57 @@ export {
   SelectTrigger,
   SelectValue,
 } from '@/presentation/components/ui/primitives/select';
+export {
+  Drawer,
+  DrawerBody,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+  type DrawerContentProps,
+  type DrawerDirection,
+} from '@/presentation/components/ui/primitives/drawer';
+export {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarSeparator,
+  SidebarTrigger,
+  sidebarMenuButtonVariants,
+  useSidebar,
+  type SidebarMenuButtonProps,
+  type SidebarProps,
+  type SidebarProviderProps,
+} from '@/presentation/components/ui/primitives/sidebar';
+export {
+  Toaster,
+  toast,
+  toastQueue,
+  type ToastAction,
+  type ToastData,
+  type ToastOptions,
+  type ToastVariant,
+  type ToasterProps,
+} from '@/presentation/components/ui/primitives/sonner';
+export {
+  ScrollArea,
+  ScrollBar,
+  type ScrollAreaOrientation,
+  type ScrollAreaProps,
+  type ScrollBarProps,
+} from '@/presentation/components/ui/primitives/scroll-area';
+export { Textarea } from '@/presentation/components/ui/primitives/textarea';
+
+

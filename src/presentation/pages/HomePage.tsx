@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
-import { StudyStatsSection } from '@/presentation/components/StudyStatsSection';
+import { StudyStatsSection } from '@/presentation/features/home/components/StudyStatsSection';
 import {
   Button,
   Card,

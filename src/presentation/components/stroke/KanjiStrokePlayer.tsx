@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  AlertCircle,
   ChevronLeft,
   ChevronRight,
   Hash,
@@ -9,6 +8,17 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { KanjiStrokeData } from '@/domain/entities/stroke';
+import {
+  StrokePadError,
+  StrokePadFrame,
+  StrokePadLoading,
+  type StrokePadSize,
+} from '@/presentation/components/stroke/StrokePadFrame';
+import {
+  STROKE_PATH_PROPS,
+  STROKE_WIDTH,
+  StrokePaths,
+} from '@/presentation/components/stroke/StrokePaths';
 import { Button } from '@/presentation/components/ui/primitives';
 import { useStrokes } from '@/presentation/hooks/useStrokes';
 
@@ -16,7 +26,10 @@ interface KanjiStrokePlayerProps {
   character: string;
   autoPlay?: boolean;
   compact?: boolean;
+  showGrid?: boolean;
+  size?: StrokePadSize;
   className?: string;
+  canvasClassName?: string;
 }
 
 interface StrokePlayerCanvasProps {
@@ -24,7 +37,10 @@ interface StrokePlayerCanvasProps {
   strokeData: KanjiStrokeData;
   autoPlay: boolean;
   compact: boolean;
+  showGrid: boolean;
+  size: StrokePadSize;
   className: string;
+  canvasClassName?: string;
 }
 
 const SPEED_OPTIONS = [0.75, 1, 1.5] as const;
@@ -39,7 +55,10 @@ function StrokePlayerCanvas({
   strokeData,
   autoPlay,
   compact,
+  showGrid,
+  size,
   className,
+  canvasClassName,
 }: StrokePlayerCanvasProps) {
   const shouldAutoPlay = autoPlay && !prefersReducedMotion();
   const totalStrokes = strokeData.paths.length;
@@ -132,106 +151,9 @@ function StrokePlayerCanvas({
     isPlaying && revealedCount < totalStrokes ? revealedCount + 1 : revealedCount
   );
 
-  return (
-    <div className={`flex flex-col gap-3 ${className}`}>
-      <div className="relative mx-auto w-full max-w-[300px] aspect-square bg-white border border-[#D8D2C5] dark:border-[#2C2A25] rounded-xl overflow-hidden">
-        <svg
-          viewBox="0 0 109 109"
-          className="w-full h-full select-none"
-          role="img"
-          aria-label={`Stroke order diagram for ${character}, ${totalStrokes} strokes`}
-        >
-          <g stroke="#EAE5DB" strokeWidth="0.6" strokeDasharray="2.5 2.5" fill="none">
-            <line x1="54.5" y1="0" x2="54.5" y2="109" />
-            <line x1="0" y1="54.5" x2="109" y2="54.5" />
-          </g>
-          <g stroke="#F1EDE4" strokeWidth="0.45" fill="none">
-            <line x1="0" y1="0" x2="109" y2="109" />
-            <line x1="109" y1="0" x2="0" y2="109" />
-          </g>
-
-          <g
-            fill="none"
-            stroke="#E5E0D5"
-            strokeWidth="4.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {strokeData.paths.map((stroke) => (
-              <path key={`ghost-${stroke.id}`} d={stroke.d} />
-            ))}
-          </g>
-
-          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            {strokeData.paths.map((stroke, idx) => {
-              const isCompleted = idx < revealedCount;
-              const isActive = idx === revealedCount && isPlaying;
-              const isJustStepped = idx === revealedCount - 1 && !isPlaying;
-
-              let strokeColor = '#1C1B19';
-              if (isActive || isJustStepped) {
-                strokeColor = '#C83E3B';
-              }
-
-              let dashOffset = 100;
-              if (isCompleted) {
-                dashOffset = 0;
-              } else if (isActive) {
-                dashOffset = 100 * (1 - activeStrokeProgress);
-              }
-
-              return (
-                <path
-                  key={stroke.id}
-                  d={stroke.d}
-                  pathLength={100}
-                  stroke={strokeColor}
-                  strokeWidth={isActive || isJustStepped ? '4.8' : '4.2'}
-                  strokeDasharray={100}
-                  strokeDashoffset={dashOffset}
-                  onClick={() => handleSelectStroke(idx)}
-                  className="cursor-pointer transition-colors duration-150"
-                  style={{
-                    opacity: isCompleted || isActive ? 1 : 0,
-                  }}
-                />
-              );
-            })}
-          </g>
-
-          {showNumbers && strokeData.nums.length > 0 && (
-            <g className="font-mono select-none">
-              {strokeData.nums.map((num, idx) => {
-                const isActiveNum =
-                  (isPlaying && idx === revealedCount) ||
-                  (!isPlaying && idx === revealedCount - 1);
-                const isShown = idx <= revealedCount;
-
-                return (
-                  <text
-                    key={`num-${strokeData.code}-${num.n}`}
-                    x={num.x}
-                    y={num.y}
-                    fontSize="6.5"
-                    fontWeight={isActiveNum ? '700' : '500'}
-                    fill={isActiveNum ? '#C83E3B' : isShown ? '#2B4C7E' : '#9C968B'}
-                    onClick={() => handleSelectStroke(idx)}
-                    className="cursor-pointer"
-                  >
-                    {num.n}
-                  </text>
-                );
-              })}
-            </g>
-          )}
-        </svg>
-
-        <div className="absolute bottom-2.5 right-3 font-mono text-xs tabular-nums text-[#5E5A52] bg-[#FAF8F4]/90 px-2 py-0.5 rounded border border-[#E5E1D8]">
-          {displayedStep} / {totalStrokes}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 max-w-[300px] mx-auto w-full">
+  const controls = (
+    <div className="flex flex-col gap-2 w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <Button
             type="button"
@@ -276,7 +198,17 @@ function StrokePlayerCanvas({
           </Button>
         </div>
 
-        {!compact && (
+        <span
+          className="font-mono text-xs tabular-nums text-muted-foreground shrink-0"
+          aria-live="polite"
+          aria-label={`Stroke ${displayedStep} of ${totalStrokes}`}
+        >
+          {displayedStep} / {totalStrokes}
+        </span>
+      </div>
+
+      {!compact && (
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             {strokeData.nums.length > 0 && (
               <Button
@@ -285,9 +217,9 @@ function StrokePlayerCanvas({
                 onPress={() => setShowNumbers((v) => !v)}
                 aria-pressed={showNumbers}
                 aria-label="Toggle stroke numbers"
-                className={`h-10 px-2.5 text-xs ${
+                className={`h-9 px-2.5 text-xs ${
                   showNumbers
-                    ? 'border border-[#2B4C7E]/40 text-[#2B4C7E] dark:text-[#6D94CE]'
+                    ? 'border border-stroke-hint/40 text-stroke-hint'
                     : 'text-muted-foreground'
                 }`}
               >
@@ -304,14 +236,102 @@ function StrokePlayerCanvas({
                 setSpeed(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
               }}
               aria-label="Change animation speed"
-              className="h-10 px-2.5 font-mono text-xs tabular-nums"
+              className="h-9 px-2.5 font-mono text-xs tabular-nums"
             >
               {speed}x
             </Button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
+  );
+
+  return (
+    <StrokePadFrame
+      mode="read"
+      size={size}
+      ariaLabel={`Stroke order diagram for ${character}, ${totalStrokes} strokes`}
+      showGrid={showGrid}
+      className={className}
+      canvasClassName={canvasClassName}
+      footer={controls}
+    >
+      <StrokePaths
+        paths={strokeData.paths}
+        keyPrefix="ghost"
+        stroke="var(--stroke-ghost)"
+        strokeWidth={STROKE_WIDTH.ghost}
+      />
+
+      <g {...STROKE_PATH_PROPS}>
+        {strokeData.paths.map((stroke, idx) => {
+          const isCompleted = idx < revealedCount;
+          const isActive = idx === revealedCount && isPlaying;
+          const isJustStepped = idx === revealedCount - 1 && !isPlaying;
+
+          const strokeColor =
+            isActive || isJustStepped
+              ? 'var(--stroke-active)'
+              : 'var(--stroke-ink)';
+
+          let dashOffset = 100;
+          if (isCompleted) {
+            dashOffset = 0;
+          } else if (isActive) {
+            dashOffset = 100 * (1 - activeStrokeProgress);
+          }
+
+          return (
+            <path
+              key={stroke.id}
+              d={stroke.d}
+              pathLength={100}
+              stroke={strokeColor}
+              strokeWidth={isActive || isJustStepped ? STROKE_WIDTH.active : STROKE_WIDTH.ghost}
+              strokeDasharray={100}
+              strokeDashoffset={dashOffset}
+              onClick={() => handleSelectStroke(idx)}
+              className="cursor-pointer transition-colors duration-150"
+              style={{
+                opacity: isCompleted || isActive ? 1 : 0,
+              }}
+            />
+          );
+        })}
+      </g>
+
+      {showNumbers && strokeData.nums.length > 0 && (
+        <g className="font-mono select-none">
+          {strokeData.nums.map((num, idx) => {
+            const isActiveNum =
+              (isPlaying && idx === revealedCount) ||
+              (!isPlaying && idx === revealedCount - 1);
+            const isShown = idx <= revealedCount;
+
+            return (
+              <text
+                key={`num-${strokeData.code}-${num.n}`}
+                x={num.x}
+                y={num.y}
+                fontSize="6.5"
+                fontWeight={isActiveNum ? '700' : '500'}
+                fill={
+                  isActiveNum
+                    ? 'var(--stroke-active)'
+                    : isShown
+                      ? 'var(--stroke-hint)'
+                      : 'var(--stroke-muted)'
+                }
+                onClick={() => handleSelectStroke(idx)}
+                className="cursor-pointer"
+              >
+                {num.n}
+              </text>
+            );
+          })}
+        </g>
+      )}
+    </StrokePadFrame>
   );
 }
 
@@ -319,43 +339,35 @@ export function KanjiStrokePlayer({
   character,
   autoPlay = true,
   compact = false,
+  showGrid = true,
+  size = 'md',
   className = '',
+  canvasClassName,
 }: KanjiStrokePlayerProps) {
   const { data: strokeData, isPending, isError, refetch } = useStrokes(character);
 
   if (isPending) {
     return (
-      <div className={`flex flex-col gap-3 ${className}`}>
-        <div className="relative mx-auto w-full max-w-[300px] aspect-square bg-white dark:bg-[#141311] border border-[#D8D2C5] dark:border-[#2C2A25] rounded-xl flex flex-col items-center justify-center gap-2">
-          <span className="font-display text-6xl font-bold text-[#D8D2C5] dark:text-[#3A3731] animate-pulse select-none">
-            {character}
-          </span>
-          <span className="text-xs text-[#6E695F] dark:text-[#A39E93]">
-            Loading KanjiVG strokes...
-          </span>
-        </div>
-      </div>
+      <StrokePadLoading
+        character={character}
+        message="Loading KanjiVG strokes..."
+        size={size}
+        className={className}
+        canvasClassName={canvasClassName}
+      />
     );
   }
 
   if (isError || !strokeData) {
     return (
-      <div className={`flex flex-col gap-3 ${className}`}>
-        <div className="relative mx-auto w-full max-w-[300px] aspect-square bg-white dark:bg-[#141311] border border-[#D8D2C5] dark:border-[#2C2A25] rounded-xl flex flex-col items-center justify-center gap-3 p-4 text-center">
-          <AlertCircle className="w-6 h-6 text-[#C83E3B]" aria-hidden="true" />
-          <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-            Stroke order unavailable for {character}.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onPress={() => void refetch()}
-            className="text-xs"
-          >
-            Retry Fetch
-          </Button>
-        </div>
-      </div>
+      <StrokePadError
+        message={`Stroke order unavailable for ${character}.`}
+        retryLabel="Retry Fetch"
+        onRetry={() => void refetch()}
+        size={size}
+        className={className}
+        canvasClassName={canvasClassName}
+      />
     );
   }
 
@@ -366,7 +378,10 @@ export function KanjiStrokePlayer({
       strokeData={strokeData}
       autoPlay={autoPlay}
       compact={compact}
+      showGrid={showGrid}
+      size={size}
       className={className}
+      canvasClassName={canvasClassName}
     />
   );
 }
