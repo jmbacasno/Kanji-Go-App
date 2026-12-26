@@ -124,6 +124,17 @@ export function useToggleStudyList() {
   });
 }
 
+export function useMarkPracticed() {
+  const services = useAppServices();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (character: string) =>
+      services.progressService.markPracticed(character),
+    onSuccess: () => invalidateProgressQueries(queryClient),
+  });
+}
+
 export function useAddManyToStudyList() {
   const services = useAppServices();
   const queryClient = useQueryClient();

@@ -262,4 +262,19 @@ export class ProgressService {
     }
     return { updatedRecords, snapshot };
   }
+
+  async markPracticed(
+    character: string,
+    now: Date = new Date()
+  ): Promise<KanjiProgressRecord> {
+    const prev =
+      (await this.uow.progress.getByCharacter(character)) ??
+      createDefaultKanjiRecord(character);
+    const updated: KanjiProgressRecord = {
+      ...prev,
+      lastPracticedAt: now.toISOString(),
+    };
+    await this.uow.progress.save(updated);
+    return updated;
+  }
 }

@@ -22,6 +22,7 @@ export interface KanjiProgressRecord {
   intervalDays: number;
   nextReviewAt: string | null;
   lastReviewedAt: string | null;
+  lastPracticedAt?: string | null;
   inStudyList: boolean;
   fsrs?: FsrsCardState;
 }

@@ -31,6 +31,7 @@ import {
   Button,
   Card,
   CardContent,
+  Progress,
   buttonVariants,
 } from '@/presentation/components/ui/primitives';
 import { cn } from '@/presentation/utils/cn';
@@ -779,14 +780,13 @@ export function ReviewPage() {
               </div>
             </div>
 
-            <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#A92F25] transition-all duration-200"
-                style={{
-                  width: `${(Math.min(cursor + 1, effectiveQueue.length) / Math.max(1, effectiveQueue.length)) * 100}%`,
-                }}
-              />
-            </div>
+            <Progress
+              aria-label="Review progress"
+              value={Math.min(cursor + 1, effectiveQueue.length)}
+              maxValue={Math.max(1, effectiveQueue.length)}
+              className="h-1.5 bg-muted"
+              indicatorClassName="bg-[#A92F25]"
+            />
 
             <AnimatePresence mode="wait">
               {effectiveScreen === 'question' ? (

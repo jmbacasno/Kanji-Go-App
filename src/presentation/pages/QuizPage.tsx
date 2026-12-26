@@ -25,9 +25,18 @@ import { QuizHistorySection } from '@/presentation/features/quiz/components/Quiz
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Button,
   Card,
   CardContent,
+  Progress,
   buttonVariants,
 } from '@/presentation/components/ui/primitives';
 import { cn } from '@/presentation/utils/cn';
@@ -126,10 +135,11 @@ export function QuizPage() {
   const [queuedNotice, setQueuedNotice] = useState<number | null>(null);
   const [newlyLearnedCharacters, setNewlyLearnedCharacters] = useState<string[]>([]);
   const [encounteredCharacters, setEncounteredCharacters] = useState<string[]>([]);
+  const [exitDialogOpen, setExitDialogOpen] = useState(false);
 
   const session = useQuizSession({
     soundEnabled,
-    keyboardActive: phase === 'active',
+    keyboardActive: phase === 'active' && !exitDialogOpen,
     onComplete: async ({
       sessionId,
       questionCount: completedCount,
@@ -425,14 +435,35 @@ export function QuizPage() {
       {phase === 'active' && session.currentQuestion && (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <Button
-              variant="outline"
-              onPress={() => setPhase('setup')}
-              className="min-h-[44px] px-3 text-sm font-medium"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-              <span>Exit</span>
-            </Button>
+            <AlertDialog isOpen={exitDialogOpen} onOpenChange={setExitDialogOpen}>
+              <Button
+                variant="outline"
+                className="min-h-[44px] px-3 text-sm font-medium"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+                <span>Exit</span>
+              </Button>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Exit quiz?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Your progress in this quiz session will be lost.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep Going</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onPress={() => {
+                      setExitDialogOpen(false);
+                      setPhase('setup');
+                    }}
+                  >
+                    Exit Quiz
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
 
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               {quizSource === 'retry' && (
@@ -483,14 +514,13 @@ export function QuizPage() {
             </div>
           </div>
 
-          <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#A92F25] transition-all duration-200"
-              style={{
-                width: `${(Math.min(session.cursor + 1, session.questions.length) / Math.max(1, session.questions.length)) * 100}%`,
-              }}
-            />
-          </div>
+          <Progress
+            aria-label="Quiz progress"
+            value={Math.min(session.cursor + 1, session.questions.length)}
+            maxValue={Math.max(1, session.questions.length)}
+            className="h-1.5 bg-muted"
+            indicatorClassName="bg-[#A92F25]"
+          />
 
           <AnimatePresence mode="wait">
             <motion.div

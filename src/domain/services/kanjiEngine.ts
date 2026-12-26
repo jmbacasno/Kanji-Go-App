@@ -21,6 +21,7 @@ export function createDefaultKanjiRecord(character: string): KanjiProgressRecord
     intervalDays: 0,
     nextReviewAt: null,
     lastReviewedAt: null,
+    lastPracticedAt: null,
     inStudyList: false,
   };
 }

@@ -1,4 +1,18 @@
 export {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  type AlertDialogActionProps,
+  type AlertDialogCancelProps,
+  type AlertDialogContentProps,
+} from '@/presentation/components/ui/primitives/alert-dialog';
+export {
   Badge,
   badgeVariants,
   type BadgeProps,
@@ -94,6 +108,10 @@ export {
   type ToastVariant,
   type ToasterProps,
 } from '@/presentation/components/ui/primitives/sonner';
+export {
+  Progress,
+  type ProgressProps,
+} from '@/presentation/components/ui/primitives/progress';
 export {
   ScrollArea,
   ScrollBar,

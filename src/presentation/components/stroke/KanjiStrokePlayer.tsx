@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -69,6 +69,7 @@ function StrokePlayerCanvas({
   const [activeStrokeProgress, setActiveStrokeProgress] = useState<number>(() =>
     shouldAutoPlay ? 0 : 1
   );
+  const progressRef = useRef<number>(shouldAutoPlay ? 0 : 1);
   const [isPlaying, setIsPlaying] = useState<boolean>(() => shouldAutoPlay);
   const [showNumbers, setShowNumbers] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(1);
@@ -79,7 +80,6 @@ function StrokePlayerCanvas({
     let rafId = 0;
     let lastTime = performance.now();
     const baseMs = 620 / speed;
-    let progress = activeStrokeProgress;
 
     const tick = (now: number) => {
       if (revealedCount >= totalStrokes) {
@@ -89,31 +89,35 @@ function StrokePlayerCanvas({
 
       const dt = now - lastTime;
       lastTime = now;
-      progress += dt / baseMs;
+      const nextProgress = progressRef.current + dt / baseMs;
 
-      if (progress >= 1) {
+      if (nextProgress >= 1) {
         const nextCount = revealedCount + 1;
         if (nextCount >= totalStrokes) {
+          progressRef.current = 1;
           setRevealedCount(totalStrokes);
           setActiveStrokeProgress(1);
           setIsPlaying(false);
           return;
         }
+        progressRef.current = 0;
         setRevealedCount(nextCount);
         setActiveStrokeProgress(0);
         return;
       }
 
-      setActiveStrokeProgress(progress);
+      progressRef.current = nextProgress;
+      setActiveStrokeProgress(nextProgress);
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, revealedCount, activeStrokeProgress, totalStrokes, speed]);
+  }, [isPlaying, revealedCount, totalStrokes, speed]);
 
   const handleTogglePlay = () => {
     if (revealedCount >= totalStrokes) {
+      progressRef.current = 0;
       setRevealedCount(0);
       setActiveStrokeProgress(0);
       setIsPlaying(true);
@@ -123,27 +127,31 @@ function StrokePlayerCanvas({
   };
 
   const handleReplay = () => {
+    progressRef.current = 0;
     setRevealedCount(0);
     setActiveStrokeProgress(0);
     setIsPlaying(true);
   };
 
   const handleStepBack = () => {
+    progressRef.current = 0;
     setIsPlaying(false);
-    setActiveStrokeProgress(1);
+    setActiveStrokeProgress(0);
     setRevealedCount((prev) => Math.max(0, prev - 1));
   };
 
   const handleStepForward = () => {
+    progressRef.current = 0;
     setIsPlaying(false);
-    setActiveStrokeProgress(1);
+    setActiveStrokeProgress(0);
     setRevealedCount((prev) => Math.min(totalStrokes, prev + 1));
   };
 
   const handleSelectStroke = (strokeIdx: number) => {
+    progressRef.current = 0;
     setIsPlaying(false);
     setRevealedCount(strokeIdx + 1);
-    setActiveStrokeProgress(1);
+    setActiveStrokeProgress(0);
   };
 
   const displayedStep = Math.min(
@@ -281,6 +289,8 @@ function StrokePlayerCanvas({
             dashOffset = 100 * (1 - activeStrokeProgress);
           }
 
+          const isVisible = isCompleted || (isActive && activeStrokeProgress > 0);
+
           return (
             <path
               key={stroke.id}
@@ -288,12 +298,12 @@ function StrokePlayerCanvas({
               pathLength={100}
               stroke={strokeColor}
               strokeWidth={isActive || isJustStepped ? STROKE_WIDTH.active : STROKE_WIDTH.ghost}
-              strokeDasharray={100}
+              strokeDasharray="100 150"
               strokeDashoffset={dashOffset}
               onClick={() => handleSelectStroke(idx)}
               className="cursor-pointer transition-colors duration-150"
               style={{
-                opacity: isCompleted || isActive ? 1 : 0,
+                opacity: isVisible ? 1 : 0,
               }}
             />
           );

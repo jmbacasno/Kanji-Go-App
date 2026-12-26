@@ -320,6 +320,22 @@
   animation: rac-popover-out 100ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+[data-alert-dialog-overlay][data-entering] {
+  animation: rac-fade-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-alert-dialog-overlay][data-exiting] {
+  animation: rac-fade-out 120ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-alert-dialog-content][data-entering] {
+  animation: rac-popover-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-alert-dialog-content][data-exiting] {
+  animation: rac-popover-out 120ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 [data-drawer-overlay][data-entering] {
   animation: rac-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -372,6 +388,10 @@
   .kanji-stroke-animate,
   [data-rac][data-entering],
   [data-rac][data-exiting],
+  [data-alert-dialog-overlay][data-entering],
+  [data-alert-dialog-overlay][data-exiting],
+  [data-alert-dialog-content][data-entering],
+  [data-alert-dialog-content][data-exiting],
   [data-drawer-overlay][data-entering],
   [data-drawer-overlay][data-exiting],
   [data-drawer-content][data-entering],

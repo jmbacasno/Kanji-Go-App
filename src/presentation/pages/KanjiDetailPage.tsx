@@ -30,7 +30,7 @@ import {
 } from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import {
-  useRecordQuizCompletion,
+  useMarkPracticed,
   useSetStatus,
   useToggleStudyList,
 } from '@/presentation/hooks/useStudyMutations';
@@ -52,14 +52,14 @@ export function KanjiDetailPage() {
   const character = rawCharacter ? decodeURIComponent(rawCharacter) : '';
   const navigate = useNavigate();
 
-  const [viewMode, setViewMode] = useState<'study' | 'practice'>('study');
+  const [isPracticing, setIsPracticing] = useState(false);
 
   const { kanjiService, quizService } = useAppServices();
   const { kanjiList } = useKanjiListQuery();
   const { getProgressRecord } = useProgressMapQuery();
   const { mutateAsync: setStatus } = useSetStatus();
   const { mutateAsync: toggleStudyList } = useToggleStudyList();
-  const { mutateAsync: recordQuizCompletion } = useRecordQuizCompletion();
+  const { mutateAsync: markPracticed } = useMarkPracticed();
 
   const index = kanjiList.findIndex((item) => item.character === character);
   const kanji = index >= 0 ? kanjiList[index] : null;
@@ -109,6 +109,27 @@ export function KanjiDetailPage() {
         'Not scheduled'
       : 'Today';
 
+  if (isPracticing) {
+    return (
+      <KanjiPracticePanel
+        key={`practice-${kanji.character}`}
+        kanji={kanji}
+        currentStatus={record.status}
+        onSetStatus={async (status) => {
+          await setStatus({ character: kanji.character, status });
+        }}
+        onRecordPractice={async () => {
+          await markPracticed(kanji.character);
+        }}
+        onExit={() => setIsPracticing(false)}
+        onNextKanji={() => {
+          setIsPracticing(false);
+          navigate(`/kanji/${encodeURIComponent(nextKanji.character)}`);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -145,67 +166,17 @@ export function KanjiDetailPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="group"
-          aria-label="Kanji detail view mode"
-          className="inline-flex items-center gap-1 p-1 rounded-xl bg-muted border border-border"
-        >
-          <Button
-            variant={viewMode === 'study' ? 'secondary' : 'ghost'}
-            size="sm"
-            aria-pressed={viewMode === 'study'}
-            onPress={() => setViewMode('study')}
-            className={`h-9 px-4 text-xs font-medium whitespace-nowrap shrink-0 ${
-              viewMode === 'study'
-                ? 'bg-card text-foreground shadow-xs hover:bg-card'
-                : 'text-muted-foreground hover:text-foreground hover:bg-transparent'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Study Info</span>
-          </Button>
-          <Button
-            variant={viewMode === 'practice' ? 'secondary' : 'ghost'}
-            size="sm"
-            aria-pressed={viewMode === 'practice'}
-            onPress={() => setViewMode('practice')}
-            className={`h-9 px-4 text-xs font-medium whitespace-nowrap shrink-0 ${
-              viewMode === 'practice'
-                ? 'bg-card text-[#C83E3B] dark:text-[#F06B68] shadow-xs hover:bg-card'
-                : 'text-muted-foreground hover:text-foreground hover:bg-transparent'
-            }`}
-          >
-            <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Practice (Stroke · Reading · Meaning)</span>
-          </Button>
-        </div>
-      </div>
+      <Card className="py-6 sm:py-8">
+        <CardContent className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-5 flex flex-col items-center gap-4">
+            <KanjiStrokePlayer
+              key={kanji.character}
+              character={kanji.character}
+              autoPlay={true}
+            />
 
-      {viewMode === 'practice' ? (
-        <KanjiPracticePanel
-          key={`practice-${kanji.character}`}
-          kanji={kanji}
-          currentStatus={record.status}
-          onSetStatus={async (status) => {
-            await setStatus({ character: kanji.character, status });
-          }}
-          onRecordPractice={async (answeredCount, historyEntries) => {
-            await recordQuizCompletion({ answeredCount, historyEntries });
-          }}
-          onNextKanji={() => navigate(`/kanji/${encodeURIComponent(nextKanji.character)}`)}
-        />
-      ) : (
-        <Card className="py-6 sm:py-8">
-          <CardContent className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-5 flex flex-col items-center gap-4">
-              <KanjiStrokePlayer
-                key={kanji.character}
-                character={kanji.character}
-                autoPlay={true}
-              />
-
-              <div className="w-full max-w-[300px] space-y-3">
+            <div className="w-full max-w-[300px] space-y-3">
+              <div className="space-y-2">
                 <Button
                   variant="outline"
                   onPress={() => {
@@ -230,6 +201,17 @@ export function KanjiDetailPage() {
                     </>
                   )}
                 </Button>
+
+                <Button
+                  onPress={() => setIsPracticing(true)}
+                  className="w-full h-11 px-4 text-xs font-semibold whitespace-nowrap shrink-0"
+                >
+                  <PenLine className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    {record.lastPracticedAt ? 'Practice Again' : 'Practice Now'}
+                  </span>
+                </Button>
+              </div>
 
                 <div className="pt-2 space-y-2 border-t border-border">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -435,9 +417,8 @@ export function KanjiDetailPage() {
                 </div>
               )}
             </div>
-          </CardContent>
-        </Card>
-      )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
