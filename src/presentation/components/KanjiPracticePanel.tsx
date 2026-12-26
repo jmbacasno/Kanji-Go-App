@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   Award,
@@ -9,27 +10,38 @@ import {
 } from 'lucide-react';
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { MasteryStatus } from '@/domain/entities/progress';
+import type { QuizHistoryRecord } from '@/domain/entities/quiz';
 import { GuidedStrokeDragPad } from '@/presentation/components/GuidedStrokeDragPad';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
 import {
-  useSettingsQuery,
-  useUpdateSettings,
+  Button,
+  Card,
+  CardContent,
+} from '@/presentation/components/ui/primitives';
+import { queryKeys } from '@/presentation/hooks/queryKeys';
+import {
+  useUpdateUser,
+  useUserQuery,
 } from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useQuizSession } from '@/presentation/hooks/useQuizSession';
+import { useStrokes } from '@/presentation/hooks/useStrokes';
 import { QUIZ_TYPE_LABELS } from '@/presentation/utils/quizUi';
 
 interface KanjiPracticePanelProps {
   kanji: KanjiEntry;
   currentStatus: MasteryStatus;
   onSetStatus: (status: MasteryStatus) => Promise<void>;
-  onRecordPractice: (answeredCount: number) => Promise<void>;
+  onRecordPractice: (
+    answeredCount: number,
+    historyEntries: Omit<QuizHistoryRecord, 'id'>[]
+  ) => Promise<void>;
   onNextKanji: () => void;
 }
 
 type PracticeStage = 'guided' | 'quiz' | 'summary';
 
-const PRACTICE_QUIZ_COUNT = 5;
+const BASE_PRACTICE_QUIZ_COUNT = 4;
 
 export function KanjiPracticePanel({
   kanji,
@@ -39,9 +51,9 @@ export function KanjiPracticePanel({
   onNextKanji,
 }: KanjiPracticePanelProps) {
   const { quizService } = useAppServices();
-  const { settings } = useSettingsQuery();
-  const { mutateAsync: updateSettings } = useUpdateSettings();
-  const soundEnabled = settings.soundEnabled ?? true;
+  const { user } = useUserQuery();
+  const { mutateAsync: updateUser } = useUpdateUser();
+  const soundEnabled = user.soundEnabled ?? true;
 
   const [guidedRoundKey, setGuidedRoundKey] = useState(0);
   const [stage, setStage] = useState<PracticeStage>('guided');
@@ -50,8 +62,18 @@ export function KanjiPracticePanel({
   const session = useQuizSession({
     soundEnabled,
     keyboardActive: stage === 'quiz',
-    onComplete: async ({ questionCount }) => {
-      await onRecordPractice(questionCount);
+    onComplete: async ({ sessionId, questionCount, answers }) => {
+      const historyEntries: Omit<QuizHistoryRecord, 'id'>[] = answers.map(
+        (a) => ({
+          sessionId,
+          character: a.character,
+          quizSource: 'practice',
+          quizType: a.quizType,
+          isCorrect: a.isCorrect,
+          answeredAt: a.answeredAt,
+        })
+      );
+      await onRecordPractice(questionCount, historyEntries);
       setStage('summary');
     },
   });
@@ -74,61 +96,87 @@ export function KanjiPracticePanel({
     setStage('guided');
   };
 
-  const quizLength = session.questions.length || PRACTICE_QUIZ_COUNT;
+  const { data: strokeData } = useStrokes(kanji.character);
+  const componentCountQuery = useQuery({
+    queryKey: [
+      ...queryKeys.kanjiLibrary,
+      'practice-component-count',
+      kanji.character,
+    ],
+    queryFn: () => quizService.getPracticeComponentCount(kanji.character),
+    enabled: Boolean(strokeData),
+  });
+  const componentCount = componentCountQuery.data ?? 0;
+  const expectedQuizCount = BASE_PRACTICE_QUIZ_COUNT + componentCount;
+
+  const missingOutcomes = session.drawingOutcomes.filter(
+    (d) => d.type === 'missing-component'
+  );
+  const fullRecallOutcome = session.drawingOutcomes.find(
+    (d) => d.type === 'stroke-recall'
+  );
+  const cleanMissingCount = missingOutcomes.filter(
+    (d) => !d.result.usedHint
+  ).length;
+
+  const quizLength = session.questions.length || expectedQuizCount;
   const totalSteps = 1 + quizLength;
   const currentStepNumber =
     stage === 'guided' ? 1 : stage === 'quiz' ? 2 + session.cursor : totalSteps;
 
   return (
-    <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-8 space-y-6">
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5E5A52] dark:text-[#A39E93]">
-          <span className="font-mono tabular-nums">
-            {stage === 'summary'
-              ? `Practice Complete (${totalSteps}/${totalSteps})`
-              : stage === 'guided'
-                ? `Step 1 of ${totalSteps}`
-                : `Quiz ${session.cursor + 1} of ${quizLength}`}{' '}
-            ·{' '}
-            <span className="font-sans font-medium text-[#1C1B19] dark:text-[#F3EFE6]">
-              {stage === 'guided'
-                ? 'Guided Stroke Drag'
-                : stage === 'quiz' && session.currentQuestion
-                  ? QUIZ_TYPE_LABELS[session.currentQuestion.type]
-                  : 'Summary'}
-            </span>
-          </span>
-
-          <div className="flex items-center gap-3">
+    <Card>
+      <CardContent className="space-y-6">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="font-mono tabular-nums">
-              Quiz Score: {session.correctCount} /{' '}
-              {stage === 'quiz' ? session.answeredSoFar : quizLength}
+              {stage === 'summary'
+                ? `Practice Complete (${totalSteps}/${totalSteps})`
+                : stage === 'guided'
+                  ? `Step 1 of ${totalSteps}`
+                  : `Quiz ${session.cursor + 1} of ${quizLength}`}{' '}
+              ·{' '}
+              <span className="font-sans font-medium text-foreground">
+                {stage === 'guided'
+                  ? 'Guided Stroke Drag'
+                  : stage === 'quiz' && session.currentQuestion
+                    ? QUIZ_TYPE_LABELS[session.currentQuestion.type]
+                    : 'Summary'}
+              </span>
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                void updateSettings({ soundEnabled: !soundEnabled });
-              }}
-              aria-pressed={soundEnabled}
-              aria-label={
-                soundEnabled
-                  ? 'Mute quiz sound effects'
-                  : 'Unmute quiz sound effects'
-              }
-              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-xs font-medium hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] transition-colors"
-            >
-              {soundEnabled ? (
-                <Volume2
-                  className="w-3.5 h-3.5 text-[#2E7D5B] dark:text-[#57B389]"
-                  aria-hidden="true"
-                />
-              ) : (
-                <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-              <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
-            </button>
+
+            <div className="flex items-center gap-3">
+              <span className="font-mono tabular-nums">
+                Quiz Score: {session.correctCount} /{' '}
+                {stage === 'quiz' ? session.answeredSoFar : quizLength}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onPress={() => {
+                  void updateUser({ soundEnabled: !soundEnabled });
+                }}
+                aria-pressed={soundEnabled}
+                aria-label={
+                  soundEnabled
+                    ? 'Mute quiz sound effects'
+                    : 'Unmute quiz sound effects'
+                }
+                className="text-xs"
+              >
+                {soundEnabled ? (
+                  <Volume2
+                    className="size-3.5 text-[#2E7D5B] dark:text-[#57B389]"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <VolumeX className="size-3.5" aria-hidden="true" />
+                )}
+                <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
+              </Button>
+            </div>
           </div>
-        </div>
 
         <div className="h-1.5 w-full bg-[#EFECE4] dark:bg-[#2C2A25] rounded-full overflow-hidden">
           <div
@@ -165,30 +213,29 @@ export function KanjiPracticePanel({
                 Drag Along {kanji.character} ({kanji.strokes} strokes)
               </h2>
               <p className="text-sm text-[#5E5A52] dark:text-[#A39E93] leading-relaxed">
-                Grab the red arrow guide and drag it along each stroke in order. Next, test yourself with a 5-question quiz covering meaning, reading, words in context, and drawing strokes from memory.
+                {componentCount > 0
+                  ? `Grab the red arrow guide and drag it along each stroke in order. Next, test yourself with a ${expectedQuizCount}-question quiz covering meaning, reading, words in context, all ${componentCount} missing components, and drawing the full kanji from memory.`
+                  : `Grab the red arrow guide and drag it along each stroke in order. Next, test yourself with a ${expectedQuizCount}-question quiz covering meaning, reading, words in context, and drawing strokes from memory.`}
               </p>
             </div>
 
-            <div className="pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25] flex flex-wrap items-center gap-3">
-              <button
+            <div className="pt-4 border-t border-border flex flex-wrap items-center gap-3">
+              <Button
                 type="button"
-                disabled={session.isStarting}
-                onClick={() => {
+                size="lg"
+                variant={guidedDone ? 'default' : 'outline'}
+                isDisabled={session.isStarting}
+                onPress={() => {
                   void startQuizRound();
                 }}
-                className={`inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 whitespace-nowrap shrink-0 ${
-                  guidedDone
-                    ? 'bg-[#C83E3B] text-white hover:bg-[#AE322F]'
-                    : 'border border-[#D8D2C5] dark:border-[#2C2A25] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D]'
-                }`}
               >
                 <span>
                   {guidedDone
-                    ? `Start Quiz (${PRACTICE_QUIZ_COUNT} Questions)`
+                    ? `Start Quiz (${expectedQuizCount} Questions)`
                     : 'Skip to Quiz'}
                 </span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
             </div>
           </div>
         </div>
@@ -232,12 +279,21 @@ export function KanjiPracticePanel({
               <span className="font-medium text-[#1C1B19] dark:text-[#F3EFE6]">
                 {guidedDone ? 'Done' : 'Skipped'}
               </span>
-              {session.strokeOutcome && (
+              {missingOutcomes.length > 0 && (
+                <>
+                  {' '}
+                  · Parts:{' '}
+                  <span className="font-medium text-[#1C1B19] dark:text-[#F3EFE6]">
+                    {cleanMissingCount}/{missingOutcomes.length} clean
+                  </span>
+                </>
+              )}
+              {fullRecallOutcome && (
                 <>
                   {' '}
                   · Stroke Recall:{' '}
                   <span className="font-medium text-[#1C1B19] dark:text-[#F3EFE6]">
-                    {session.strokeOutcome.usedHint ? 'With hint' : 'Clean'}
+                    {fullRecallOutcome.result.usedHint ? 'With hint' : 'Clean'}
                   </span>
                 </>
               )}
@@ -255,67 +311,68 @@ export function KanjiPracticePanel({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <button
+            <Button
               type="button"
-              onClick={() => {
+              variant={currentStatus === 'learning' ? 'secondary' : 'outline'}
+              onPress={() => {
                 void onSetStatus('learning');
               }}
-              className={`h-10 px-3 rounded-lg border text-xs font-medium transition-colors ${
+              className={
                 currentStatus === 'learning'
-                  ? 'border-[#2B4C7E] bg-[#2B4C7E]/10 text-[#2B4C7E] dark:text-[#6D94CE]'
-                  : 'border-[#D8D2C5] dark:border-[#2C2A25] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D]'
-              }`}
+                  ? 'border border-[#2B4C7E]/40 text-[#2B4C7E] dark:text-[#6D94CE]'
+                  : ''
+              }
             >
               Mark Learning
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              onClick={() => {
+              variant={currentStatus === 'mastered' ? 'secondary' : 'outline'}
+              onPress={() => {
                 void onSetStatus('mastered');
               }}
-              className={`h-10 px-3 rounded-lg border text-xs font-medium transition-colors ${
+              className={
                 currentStatus === 'mastered'
-                  ? 'border-[#2E7D5B] bg-[#2E7D5B]/10 text-[#2E7D5B] dark:text-[#57B389]'
-                  : 'border-[#D8D2C5] dark:border-[#2C2A25] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D]'
-              }`}
+                  ? 'border border-[#2E7D5B]/40 text-[#2E7D5B] dark:text-[#57B389]'
+                  : ''
+              }
             >
               Mark Mastered
-            </button>
+            </Button>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <button
+            <Button
               type="button"
-              disabled={session.isStarting}
-              onClick={() => {
+              size="lg"
+              variant="secondary"
+              isDisabled={session.isStarting}
+              onPress={() => {
                 void startQuizRound();
               }}
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#1C1B19] dark:bg-[#F3EFE6] text-white dark:text-[#1C1B19] text-sm font-medium hover:opacity-90 disabled:opacity-40 transition-opacity whitespace-nowrap shrink-0"
             >
-              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              <RotateCcw className="size-4" aria-hidden="true" />
               <span>Retake Quiz</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
-              onClick={handlePracticeAgain}
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-sm font-medium hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] transition-colors whitespace-nowrap shrink-0"
+              size="lg"
+              variant="outline"
+              onPress={handlePracticeAgain}
             >
-              <Compass className="w-4 h-4" aria-hidden="true" />
+              <Compass className="size-4" aria-hidden="true" />
               <span>Practice Again</span>
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              onClick={onNextKanji}
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#C83E3B] text-sm font-medium text-white hover:bg-[#AE322F] transition-colors whitespace-nowrap shrink-0"
-            >
+            <Button type="button" size="lg" onPress={onNextKanji}>
               <span>Next Kanji</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Button>
           </div>
         </div>
       )}
-    </div>
+      </CardContent>
+    </Card>
   );
 }

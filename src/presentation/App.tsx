@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/presentation/components/AppShell';
-import { useSettingsQuery, useUserQuery } from '@/presentation/hooks/useAppData';
+import { useUserQuery } from '@/presentation/hooks/useAppData';
 import { writeThemeHint } from '@/presentation/utils/themeHint';
 import { HomePage } from '@/presentation/pages/HomePage';
 import { KanjiDetailPage } from '@/presentation/pages/KanjiDetailPage';
@@ -54,13 +54,13 @@ function OnboardingRoute() {
 }
 
 export function App() {
-  const { hydrated, settings } = useSettingsQuery();
+  const { hydrated, user } = useUserQuery();
 
   useEffect(() => {
     if (!hydrated) return;
-    document.documentElement.classList.toggle('dark', settings.theme === 'dark');
-    writeThemeHint(settings.theme);
-  }, [hydrated, settings.theme]);
+    document.documentElement.classList.toggle('dark', user.theme === 'dark');
+    writeThemeHint(user.theme);
+  }, [hydrated, user.theme]);
 
   return (
     <BrowserRouter>

@@ -1,5 +1,5 @@
 import type { ActivityLogRecord } from '@/domain/entities/activity';
-import type { ActivityRepository } from '@/domain/repositories/ActivityRepository';
+import type { ActivityRepository } from '@/application/ports/repositories/ActivityRepository';
 import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
 
 export class IndexedDbActivityRepository implements ActivityRepository {

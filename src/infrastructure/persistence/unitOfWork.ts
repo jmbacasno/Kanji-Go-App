@@ -1,4 +1,4 @@
-import type { UnitOfWork } from '@/domain/repositories/UnitOfWork';
+import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
 import {
   dexieClient,
   type DexieClient,
@@ -7,8 +7,8 @@ import { IndexedDbActivityRepository } from '@/infrastructure/persistence/dexie/
 import { IndexedDbComponentRepository } from '@/infrastructure/persistence/dexie/IndexedDbComponentRepository';
 import { IndexedDbKanjiRepository } from '@/infrastructure/persistence/dexie/IndexedDbKanjiRepository';
 import { IndexedDbProgressRepository } from '@/infrastructure/persistence/dexie/IndexedDbProgressRepository';
+import { IndexedDbQuizHistoryRepository } from '@/infrastructure/persistence/dexie/IndexedDbQuizHistoryRepository';
 import { IndexedDbRadicalRepository } from '@/infrastructure/persistence/dexie/IndexedDbRadicalRepository';
-import { IndexedDbSettingsRepository } from '@/infrastructure/persistence/dexie/IndexedDbSettingsRepository';
 import { IndexedDbStrokeCacheRepository } from '@/infrastructure/persistence/dexie/IndexedDbStrokeCacheRepository';
 import { IndexedDbUserRepository } from '@/infrastructure/persistence/dexie/IndexedDbUserRepository';
 
@@ -21,8 +21,14 @@ export function createUnitOfWork(
     components: new IndexedDbComponentRepository(db),
     progress: new IndexedDbProgressRepository(db),
     activity: new IndexedDbActivityRepository(db),
+    quizHistory: new IndexedDbQuizHistoryRepository(db),
     strokeCache: new IndexedDbStrokeCacheRepository(db),
     user: new IndexedDbUserRepository(db),
-    settings: new IndexedDbSettingsRepository(db),
+    transaction: <T>(work: () => Promise<T>): Promise<T> =>
+      db.transaction(
+        'rw',
+        [db.user, db.kanjiProgress, db.activityLogs, db.quizHistory],
+        work
+      ),
   };
 }

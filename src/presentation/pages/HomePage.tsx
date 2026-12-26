@@ -17,10 +17,16 @@ import {
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import { StudyStatsSection } from '@/presentation/components/StudyStatsSection';
+import {
+  Button,
+  Card,
+  CardContent,
+  buttonVariants,
+} from '@/presentation/components/ui/primitives';
+import { cn } from '@/presentation/utils/cn';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import {
-  useSettingsQuery,
-  useUpdateSettings,
+  useUpdateUser,
   useUserQuery,
 } from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
@@ -40,8 +46,7 @@ export function HomePage() {
   const { now, todayKey } = useFocusNow();
   const { studyDashboardService, reviewService } = useAppServices();
   const { hydrated, user } = useUserQuery();
-  const { settings } = useSettingsQuery();
-  const { mutateAsync: updateSettings } = useUpdateSettings();
+  const { mutateAsync: updateUser } = useUpdateUser();
   const { mutateAsync: pinDailyKanji } = usePinDailyKanji();
   const { mutateAsync: increaseTodayReviewLimit } =
     useIncreaseTodayReviewLimit();
@@ -76,9 +81,11 @@ export function HomePage() {
 
   if (!overviewQuery.data || !reviewQuery.data) {
     return (
-      <div className="border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl bg-white dark:bg-[#1D1B18] p-10 text-center text-sm text-[#5E5A52] dark:text-[#A39E93]">
-        Loading dashboard...
-      </div>
+      <Card>
+        <CardContent className="p-10 text-center text-sm text-muted-foreground">
+          Loading dashboard...
+        </CardContent>
+      </Card>
     );
   }
 
@@ -89,14 +96,14 @@ export function HomePage() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
       {/* 1. Greeting (+ conditional backup reminder >14 days) */}
-      <header className="md:col-span-2 border-b border-[#E5E1D8] dark:border-[#2C2A25] pb-5 space-y-4">
+      <header className="md:col-span-2 border-b border-border pb-5 space-y-4">
         <div className="space-y-1">
-          <p className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-            {GOAL_LABELS[settings.goalType]} <span aria-hidden="true">·</span>{' '}
+          <p className="text-xs font-medium text-muted-foreground">
+            {GOAL_LABELS[user.goalType]} <span aria-hidden="true">·</span>{' '}
             {todayKey}
           </p>
           <h1
-            className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#1F1D1B] dark:text-[#F3EFE6]"
+            className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-foreground"
             style={{ textWrap: 'balance' }}
           >
             {displayName ? `${greeting}, ${displayName}` : greeting}
@@ -106,9 +113,9 @@ export function HomePage() {
         {showBackupReminder && (
           <div
             role="status"
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[6px] border border-[#A92F25]/30 bg-[#A92F25]/8 dark:bg-[#A92F25]/15 px-4 py-3 text-sm"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-[#A92F25]/30 bg-[#A92F25]/8 dark:bg-[#A92F25]/15 px-4 py-3 text-sm"
           >
-            <div className="flex items-start sm:items-center gap-2.5 text-[#1F1D1B] dark:text-[#F3EFE6]">
+            <div className="flex items-start sm:items-center gap-2.5 text-foreground">
               <AlertTriangle
                 className="w-4 h-4 text-[#A92F25] dark:text-[#F06B68] shrink-0 mt-0.5 sm:mt-0"
                 aria-hidden="true"
@@ -120,7 +127,10 @@ export function HomePage() {
             </div>
             <Link
               to="/settings"
-              className="inline-flex items-center justify-center min-h-[48px] px-4 rounded-[6px] border border-[#A92F25]/40 bg-white dark:bg-[#1D1B18] text-xs font-semibold text-[#A92F25] dark:text-[#F06B68] hover:bg-[#FAF8F4] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap shrink-0"
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'min-h-[48px] px-4 border-[#A92F25]/40 text-xs font-semibold text-[#A92F25] dark:text-[#F06B68] hover:bg-muted whitespace-nowrap shrink-0'
+              )}
             >
               Export backup
             </Link>
@@ -129,429 +139,461 @@ export function HomePage() {
       </header>
 
       {/* 2. Due for review (mirrors Review page states) */}
-      <section
+      <Card
         aria-label="Due for review"
-        className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 flex flex-col justify-between gap-5"
+        className="flex flex-col justify-between gap-5 py-6"
       >
-        {reviewState.status === 'no-started' && (
-          <>
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <span className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-                  Due for review
-                </span>
-                <h2 className="font-display text-2xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  Nothing to review yet
-                </h2>
-              </div>
-              <BookOpen
-                className="w-5 h-5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
-                aria-hidden="true"
-              />
-            </div>
-
-            <div className="space-y-3">
-              <p className="text-xs text-[#5E5A52] dark:text-[#A39E93] leading-relaxed">
-                Add a kanji to your Study List to mark it Learning and queue it
-                for review.
-              </p>
-              {reviewState.nextNewKanji && (
-                <Link
-                  to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
-                  className="w-full min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <span>Study a new kanji</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-              )}
-            </div>
-          </>
-        )}
-
-        {reviewState.status === 'reviews-available' && (
-          <>
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <span className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-                  Due for review
-                </span>
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-mono text-4xl font-bold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                    {reviewState.dueWithinLimitCount}
+        <CardContent className="flex-1 flex flex-col justify-between gap-5">
+          {reviewState.status === 'no-started' && (
+            <>
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Due for review
                   </span>
-                  <span className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                    kanji
-                  </span>
+                  <h2 className="font-display text-2xl font-bold text-card-foreground">
+                    Nothing to review yet
+                  </h2>
                 </div>
-              </div>
-
-              <BookOpenCheck
-                className="w-5 h-5 text-[#A92F25] dark:text-[#F06B68] shrink-0"
-                aria-hidden="true"
-              />
-            </div>
-
-            <div className="space-y-3">
-              <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                {reviewState.reviewedTodayCount > 0 || reviewState.extraLimit > 0
-                  ? `${reviewState.reviewedTodayCount}/${reviewState.effectiveDailyLimit} reviewed today${
-                      reviewState.extraLimit > 0
-                        ? ` (+${reviewState.extraLimit} extra)`
-                        : ''
-                    } · ${reviewState.dueWithinLimitCount} left.`
-                  : 'Review due kanji now to lock in intervals and keep your streak moving.'}
-              </p>
-              <Link
-                to="/review"
-                className="w-full min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <span>Start review</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </>
-        )}
-
-        {reviewState.status === 'daily-goal-done' && (
-          <>
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <span className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-                  Due for review
-                </span>
-                <h2 className="font-display text-2xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  Daily goal done
-                </h2>
-              </div>
-              <Award
-                className="w-5 h-5 text-[#4C6632] dark:text-[#57B389] shrink-0"
-                aria-hidden="true"
-              />
-            </div>
-
-            <div className="space-y-3">
-              <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  {reviewState.reviewedTodayCount}
-                </span>{' '}
-                reviewed today
-                {reviewState.extraLimit > 0
-                  ? ` (+${reviewState.extraLimit} extra)`
-                  : ''}{' '}
-                ·{' '}
-                <span className="font-mono font-semibold tabular-nums text-[#A92F25] dark:text-[#F06B68]">
-                  {reviewState.waitingCount}
-                </span>{' '}
-                waiting
-              </p>
-
-              {showMorePicker ? (
-                <ExtraReviewLimitPicker
-                  key={`${reviewState.dailyLimit}-${reviewState.waitingCount}`}
-                  compact
-                  dailyLimit={reviewState.dailyLimit}
-                  waitingCount={reviewState.waitingCount}
-                  isBusy={isIncreasingLimit}
-                  onCancel={() => setShowMorePicker(false)}
-                  onConfirm={(amount) => {
-                    if (isIncreasingLimit) return;
-                    setIsIncreasingLimit(true);
-                    void increaseTodayReviewLimit(amount)
-                      .then(() => {
-                        setShowMorePicker(false);
-                        navigate('/review?mode=more');
-                      })
-                      .finally(() => {
-                        setIsIncreasingLimit(false);
-                      });
-                  }}
+                <BookOpen
+                  className="w-5 h-5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
+                  aria-hidden="true"
                 />
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowMorePicker(true)}
-                    className="min-h-[48px] px-4 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <span>Review more</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                  <Link
-                    to="/quiz"
-                    className="min-h-[48px] px-4 rounded-[6px] border border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <ListChecks className="w-4 h-4" aria-hidden="true" />
-                    <span>Practice quiz</span>
-                  </Link>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-
-        {reviewState.status === 'all-caught-up' && (
-          <>
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <span className="text-xs font-medium text-[#4C6632] dark:text-[#57B389]">
-                  お疲れさま
-                </span>
-                <h2 className="font-display text-2xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  All caught up for today
-                </h2>
               </div>
-              <CheckCircle2
-                className="w-5 h-5 text-[#4C6632] dark:text-[#57B389] shrink-0"
-                aria-hidden="true"
-              />
-            </div>
 
-            <div className="space-y-3">
-              <p className="text-xs text-[#5E5A52] dark:text-[#A39E93] leading-relaxed">
-                Reviewed today:{' '}
-                <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  {reviewState.reviewedTodayCount}
-                </span>{' '}
-                <span aria-hidden="true">·</span> Next review:{' '}
-                <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  {formatReviewDateLabel(reviewState.nextReviewDateKey, now) ??
-                    'None scheduled'}
-                </span>
-                {reviewState.nextReviewCount > 0 && (
-                  <span className="font-mono tabular-nums">
-                    {' '}
-                    ({reviewState.nextReviewCount})
-                  </span>
-                )}
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-2.5">
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Add a kanji to your Study List to mark it Learning and queue it
+                  for review.
+                </p>
                 {reviewState.nextNewKanji && (
                   <Link
                     to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
-                    className="flex-1 min-h-[48px] px-4 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                    className={cn(
+                      buttonVariants({ size: 'lg' }),
+                      'w-full min-h-[48px] bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold'
+                    )}
                   >
                     <span>Study a new kanji</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 )}
+              </div>
+            </>
+          )}
+
+          {reviewState.status === 'reviews-available' && (
+            <>
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Due for review
+                  </span>
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="font-mono text-4xl font-bold tabular-nums text-card-foreground">
+                      {reviewState.dueWithinLimitCount}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      kanji
+                    </span>
+                  </div>
+                </div>
+
+                <BookOpenCheck
+                  className="w-5 h-5 text-[#A92F25] dark:text-[#F06B68] shrink-0"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  {reviewState.reviewedTodayCount > 0 || reviewState.extraLimit > 0
+                    ? `${reviewState.reviewedTodayCount}/${reviewState.effectiveDailyLimit} reviewed today${
+                        reviewState.extraLimit > 0
+                          ? ` (+${reviewState.extraLimit} extra)`
+                          : ''
+                      } · ${reviewState.dueWithinLimitCount} left.`
+                    : 'Review due kanji now to lock in intervals and keep your streak moving.'}
+                </p>
                 <Link
-                  to="/quiz"
-                  className="flex-1 min-h-[48px] px-4 rounded-[6px] border border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  to="/review"
+                  className={cn(
+                    buttonVariants({ size: 'lg' }),
+                    'w-full min-h-[48px] bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold'
+                  )}
                 >
-                  <ListChecks className="w-4 h-4" aria-hidden="true" />
-                  <span>Practice quiz</span>
+                  <span>Start review</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
-            </div>
-          </>
-        )}
-      </section>
+            </>
+          )}
+
+          {reviewState.status === 'daily-goal-done' && (
+            <>
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Due for review
+                  </span>
+                  <h2 className="font-display text-2xl font-bold text-card-foreground">
+                    Daily goal done
+                  </h2>
+                </div>
+                <Award
+                  className="w-5 h-5 text-[#4C6632] dark:text-[#57B389] shrink-0"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-mono font-semibold tabular-nums text-card-foreground">
+                    {reviewState.reviewedTodayCount}
+                  </span>{' '}
+                  reviewed today
+                  {reviewState.extraLimit > 0
+                    ? ` (+${reviewState.extraLimit} extra)`
+                    : ''}{' '}
+                  ·{' '}
+                  <span className="font-mono font-semibold tabular-nums text-[#A92F25] dark:text-[#F06B68]">
+                    {reviewState.waitingCount}
+                  </span>{' '}
+                  waiting
+                </p>
+
+                {showMorePicker ? (
+                  <ExtraReviewLimitPicker
+                    key={`${reviewState.dailyLimit}-${reviewState.waitingCount}`}
+                    compact
+                    dailyLimit={reviewState.dailyLimit}
+                    waitingCount={reviewState.waitingCount}
+                    isBusy={isIncreasingLimit}
+                    onCancel={() => setShowMorePicker(false)}
+                    onConfirm={(amount) => {
+                      if (isIncreasingLimit) return;
+                      setIsIncreasingLimit(true);
+                      void increaseTodayReviewLimit(amount)
+                        .then(() => {
+                          setShowMorePicker(false);
+                          navigate('/review?mode=more');
+                        })
+                        .finally(() => {
+                          setIsIncreasingLimit(false);
+                        });
+                    }}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <Button
+                      size="lg"
+                      onPress={() => setShowMorePicker(true)}
+                      className="min-h-[48px] bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold"
+                    >
+                      <span>Review more</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Button>
+                    <Link
+                      to="/quiz"
+                      className={cn(
+                        buttonVariants({ variant: 'outline', size: 'lg' }),
+                        'min-h-[48px] border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE] font-semibold'
+                      )}
+                    >
+                      <ListChecks className="w-4 h-4" aria-hidden="true" />
+                      <span>Practice quiz</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {reviewState.status === 'all-caught-up' && (
+            <>
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-[#4C6632] dark:text-[#57B389]">
+                    お疲れさま
+                  </span>
+                  <h2 className="font-display text-2xl font-bold text-card-foreground">
+                    All caught up for today
+                  </h2>
+                </div>
+                <CheckCircle2
+                  className="w-5 h-5 text-[#4C6632] dark:text-[#57B389] shrink-0"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Reviewed today:{' '}
+                  <span className="font-mono font-semibold tabular-nums text-card-foreground">
+                    {reviewState.reviewedTodayCount}
+                  </span>{' '}
+                  <span aria-hidden="true">·</span> Next review:{' '}
+                  <span className="font-mono font-semibold tabular-nums text-card-foreground">
+                    {formatReviewDateLabel(reviewState.nextReviewDateKey, now) ??
+                      'None scheduled'}
+                  </span>
+                  {reviewState.nextReviewCount > 0 && (
+                    <span className="font-mono tabular-nums">
+                      {' '}
+                      ({reviewState.nextReviewCount})
+                    </span>
+                  )}
+                </p>
+
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  {reviewState.nextNewKanji && (
+                    <Link
+                      to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
+                      className={cn(
+                        buttonVariants({ size: 'lg' }),
+                        'flex-1 min-h-[48px] bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold'
+                      )}
+                    >
+                      <span>Study a new kanji</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                  )}
+                  <Link
+                    to="/quiz"
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'lg' }),
+                      'flex-1 min-h-[48px] border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE] font-semibold'
+                    )}
+                  >
+                    <ListChecks className="w-4 h-4" aria-hidden="true" />
+                    <span>Practice quiz</span>
+                  </Link>
+                </div>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* 3. Goal progress beside current streak */}
-      <section
+      <Card
         aria-label="Goal progress and current streak"
-        className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 flex flex-col justify-between gap-5"
+        className="flex flex-col justify-between gap-5 py-6"
       >
-        <div className="grid grid-cols-2 gap-4 items-start">
-          <div className="space-y-2 pr-2 border-r border-[#E5E1D8] dark:border-[#2C2A25]">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-              <Target
-                className="w-3.5 h-3.5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
-                aria-hidden="true"
-              />
-              <span className="truncate">{GOAL_LABELS[settings.goalType]}</span>
-            </div>
-
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                {goalStats.mastered}/{goalStats.total}
-              </span>
-              <span className="font-mono text-xs font-semibold tabular-nums text-[#4C6632] dark:text-[#57B389]">
-                {goalStats.percentage}%
-              </span>
-            </div>
-
-            <div className="h-2 w-full bg-[#EFECE4] dark:bg-[#2C2A25] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#4C6632] dark:bg-[#57B389] transition-all duration-200"
-                style={{ width: `${goalStats.percentage}%` }}
-              />
-            </div>
-
-            <p className="text-[11px] text-[#5E5A52] dark:text-[#A39E93]">
-              {getGoalScopeCaption(settings.goalType)}
-            </p>
-          </div>
-
-          <div className="space-y-2 pl-1">
-            <div className="flex items-center justify-between gap-1 text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-              <span>Current streak</span>
-              <Flame
-                className={`w-4 h-4 shrink-0 ${
-                  streakStats.streakDays > 0
-                    ? 'text-[#A92F25] dark:text-[#F06B68]'
-                    : 'text-[#8C867B]'
-                }`}
-                aria-hidden="true"
-              />
-            </div>
-
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                {streakStats.streakDays}
-              </span>
-              <span className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                {streakStats.streakDays === 1 ? 'day' : 'days'}
-              </span>
-            </div>
-
-            <p className="text-[11px] text-[#5E5A52] dark:text-[#A39E93] leading-snug">
-              {streakStats.studiedToday
-                ? 'Active today — streak counted.'
-                : 'Complete 1 review or study 1 new kanji today.'}
-            </p>
-          </div>
-        </div>
-
-        {goalStats.isComplete && (
-          <div className="pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="text-xs text-[#1F1D1B] dark:text-[#F3EFE6] space-y-0.5">
-              <div className="font-semibold text-[#4C6632] dark:text-[#57B389]">
-                Congratulations! You mastered all {goalStats.total} kanji in{' '}
-                {GOAL_LABELS[settings.goalType]}.
+        <CardContent className="flex-1 flex flex-col justify-between gap-5">
+          <div className="grid grid-cols-2 gap-4 items-start">
+            <div className="space-y-2 pr-2 border-r border-border">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Target
+                  className="w-3.5 h-3.5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{GOAL_LABELS[user.goalType]}</span>
               </div>
-              {goalStats.nextGoalId ? (
-                <div className="text-[#5E5A52] dark:text-[#A39E93]">
-                  Ready for the next step? Try {GOAL_LABELS[goalStats.nextGoalId]}.
+
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-card-foreground">
+                  {goalStats.mastered}/{goalStats.total}
+                </span>
+                <span className="font-mono text-xs font-semibold tabular-nums text-[#4C6632] dark:text-[#57B389]">
+                  {goalStats.percentage}%
+                </span>
+              </div>
+
+              <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#4C6632] dark:bg-[#57B389] transition-all duration-200"
+                  style={{ width: `${goalStats.percentage}%` }}
+                />
+              </div>
+
+              <p className="text-[11px] text-muted-foreground">
+                {getGoalScopeCaption(user.goalType)}
+              </p>
+            </div>
+
+            <div className="space-y-2 pl-1">
+              <div className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+                <span>Current streak</span>
+                <Flame
+                  className={`w-4 h-4 shrink-0 ${
+                    streakStats.streakDays > 0
+                      ? 'text-[#A92F25] dark:text-[#F06B68]'
+                      : 'text-muted-foreground'
+                  }`}
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-card-foreground">
+                  {streakStats.streakDays}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {streakStats.streakDays === 1 ? 'day' : 'days'}
+                </span>
+              </div>
+
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                {streakStats.studiedToday
+                  ? 'Active today — streak counted.'
+                  : 'Complete 1 review or study 1 new kanji today.'}
+              </p>
+            </div>
+          </div>
+
+          {goalStats.isComplete && (
+            <div className="pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-card-foreground space-y-0.5">
+                <div className="font-semibold text-[#4C6632] dark:text-[#57B389]">
+                  Congratulations! You mastered all {goalStats.total} kanji in{' '}
+                  {GOAL_LABELS[user.goalType]}.
                 </div>
-              ) : (
-                <div className="text-[#5E5A52] dark:text-[#A39E93]">
-                  Amazing work — every available goal is complete!
-                </div>
+                {goalStats.nextGoalId ? (
+                  <div className="text-muted-foreground">
+                    Ready for the next step? Try {GOAL_LABELS[goalStats.nextGoalId]}.
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">
+                    Amazing work — every available goal is complete!
+                  </div>
+                )}
+              </div>
+
+              {goalStats.nextGoalId && (
+                <Button
+                  size="lg"
+                  onPress={() => {
+                    if (goalStats.nextGoalId) {
+                      void updateUser({ goalType: goalStats.nextGoalId });
+                    }
+                  }}
+                  className="min-h-[48px] bg-[#4C6632] hover:bg-[#3D5228] text-white text-xs font-semibold whitespace-nowrap shrink-0"
+                >
+                  Start {GOAL_LABELS[goalStats.nextGoalId]}
+                </Button>
               )}
             </div>
-
-            {goalStats.nextGoalId && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (goalStats.nextGoalId) {
-                    void updateSettings({ goalType: goalStats.nextGoalId });
-                  }
-                }}
-                className="min-h-[48px] px-4 rounded-[6px] bg-[#4C6632] hover:bg-[#3D5228] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
-              >
-                Start {GOAL_LABELS[goalStats.nextGoalId]}
-              </button>
-            )}
-          </div>
-        )}
-      </section>
+          )}
+        </CardContent>
+      </Card>
 
       {/* 4. Today's kanji */}
-      <section
+      <Card
         aria-label="Today's kanji"
-        className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 flex flex-col justify-between gap-5"
+        className="flex flex-col justify-between gap-5 py-6"
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-            <Sparkles className="w-3.5 h-3.5 text-[#A92F25]" aria-hidden="true" />
-            <span>Today&apos;s kanji</span>
-          </div>
-          {todaysKanjiStatus && <StatusIndicator status={todaysKanjiStatus} />}
-        </div>
-
-        {todaysKanji ? (
-          <>
-            <div className="flex items-center gap-5">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#F7F3EA] dark:bg-[#141311] flex items-center justify-center font-display text-5xl sm:text-6xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6] shrink-0">
-                {todaysKanji.character}
-              </div>
-
-              <div className="space-y-1.5 min-w-0">
-                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6] truncate">
-                  {todaysKanji.meanings.join(' / ')}
-                </h2>
-                <p className="text-sm text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  On: {todaysKanji.onyomi.join('、') || '—'}
-                </p>
-                <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                  Kun: {todaysKanji.kunyomi.join('、') || '—'}
-                </p>
-              </div>
+        <CardContent className="flex-1 flex flex-col justify-between gap-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Sparkles className="w-3.5 h-3.5 text-[#A92F25]" aria-hidden="true" />
+              <span>Today&apos;s kanji</span>
             </div>
+            {todaysKanjiStatus && <StatusIndicator status={todaysKanjiStatus} />}
+          </div>
 
-            <Link
-              to={`/kanji/${encodeURIComponent(todaysKanji.character)}`}
-              className="w-full min-h-[48px] px-5 rounded-[6px] bg-[#23406B] hover:bg-[#1B3356] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <span>Study</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-          </>
-        ) : (
-          <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-            No kanji available in your dataset yet.
-          </p>
-        )}
-      </section>
+          {todaysKanji ? (
+            <>
+              <div className="flex items-center gap-5">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl border border-border bg-muted/60 flex items-center justify-center font-display text-5xl sm:text-6xl font-bold text-foreground shrink-0">
+                  {todaysKanji.character}
+                </div>
+
+                <div className="space-y-1.5 min-w-0">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-card-foreground truncate">
+                    {todaysKanji.meanings.join(' / ')}
+                  </h2>
+                  <p className="text-sm text-card-foreground">
+                    On: {todaysKanji.onyomi.join('、') || '—'}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Kun: {todaysKanji.kunyomi.join('、') || '—'}
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                to={`/kanji/${encodeURIComponent(todaysKanji.character)}`}
+                className={cn(
+                  buttonVariants({ size: 'lg' }),
+                  'w-full min-h-[48px] bg-[#23406B] hover:bg-[#1B3356] text-white font-semibold'
+                )}
+              >
+                <span>Study</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No kanji available in your dataset yet.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* 5. Study List */}
-      <section
+      <Card
         aria-label="Study List"
-        className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 flex flex-col justify-between gap-5"
+        className="flex flex-col justify-between gap-5 py-6"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <span className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-              Study List
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="font-mono text-4xl font-bold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                {summary.studyListCount}
+        <CardContent className="flex-1 flex flex-col justify-between gap-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <span className="text-xs font-medium text-muted-foreground">
+                Study List
               </span>
-              <span className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                kanji saved
-              </span>
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-4xl font-bold tabular-nums text-card-foreground">
+                  {summary.studyListCount}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  kanji saved
+                </span>
+              </div>
             </div>
+
+            <Bookmark
+              className="w-5 h-5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
+              aria-hidden="true"
+            />
           </div>
 
-          <Bookmark
-            className="w-5 h-5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
-            aria-hidden="true"
-          />
-        </div>
-
-        <p className="text-xs text-[#5E5A52] dark:text-[#A39E93] leading-relaxed">
-          {summary.studyListCount === 0
-            ? 'Your Study List is empty. Save kanji from Kanji Detail or Text Scanner to focus on them here.'
-            : 'Focus on your bookmarked kanji in the Library or run a quick practice quiz.'}
-        </p>
-
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Link
-              to="/library?filter=study-list"
-              className="min-h-[48px] px-4 rounded-[6px] border border-[#D8D2C5] dark:border-[#2C2A25] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] text-sm font-semibold text-[#1F1D1B] dark:text-[#F3EFE6] inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <span>Open list</span>
-            </Link>
-
-            <Link
-              to={summary.studyListCount > 0 ? '/quiz?pool=study-list' : '/quiz'}
-              className="min-h-[48px] px-4 rounded-[6px] bg-[#1F1D1B] hover:bg-[#33302D] dark:bg-[#F3EFE6] dark:hover:bg-[#E0DCD2] text-white dark:text-[#1F1D1B] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <ListChecks className="w-4 h-4" aria-hidden="true" />
-              <span>Practice quiz</span>
-            </Link>
-          </div>
-
-          <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-            Quizzes don&apos;t affect your progress.
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            {summary.studyListCount === 0
+              ? 'Your Study List is empty. Save kanji from Kanji Detail or Text Scanner to focus on them here.'
+              : 'Focus on your bookmarked kanji in the Library or run a quick practice quiz.'}
           </p>
-        </div>
-      </section>
+
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Link
+                to="/library?filter=study-list"
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'lg' }),
+                  'min-h-[48px] font-semibold'
+                )}
+              >
+                <span>Open list</span>
+              </Link>
+
+              <Link
+                to={summary.studyListCount > 0 ? '/quiz?pool=study-list' : '/quiz'}
+                className={cn(
+                  buttonVariants({ variant: 'default', size: 'lg' }),
+                  'min-h-[48px] font-semibold'
+                )}
+              >
+                <ListChecks className="w-4 h-4" aria-hidden="true" />
+                <span>Practice quiz</span>
+              </Link>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              Quizzes don&apos;t affect your progress.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* 6. Stats */}
       <div className="md:col-span-2">

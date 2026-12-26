@@ -1,10 +1,10 @@
 export const queryKeys = {
   bootstrap: ['app-bootstrap'] as const,
   user: ['user'] as const,
-  settings: ['settings'] as const,
   kanjiAll: ['kanji-all'] as const,
   progressAll: ['progress-all'] as const,
   activityLogs: ['activity-logs'] as const,
+  quizHistory: ['quiz-history'] as const,
   onboardingGoals: ['onboarding-goal-options'] as const,
   homeOverview: ['home-overview'] as const,
   studyStats: ['study-stats'] as const,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { Button, Card, CardContent } from '@/presentation/components/ui/primitives';
 
 type AttributionCategory = 'all' | 'data-fonts' | 'libraries';
 
@@ -38,13 +39,15 @@ const DATA_AND_FONT_CREDITS: readonly AttributionEntry[] = [
     url: 'https://www.jsdelivr.com/',
   },
   {
-    name: 'Kanji & Vocabulary Dataset',
-    authorOrMaintainer: 'Bundled Local Dataset',
+    name: 'OpenJLPT (Kanji & Vocabulary Dataset)',
+    authorOrMaintainer: 'evanclan / OpenJLPT & contributors',
     category: 'data-fonts',
     role: '2,383 Kanji & 7,811 Vocabulary Words',
-    license: 'App Dataset',
+    license: 'CC BY-SA 4.0',
     description:
-      'Local kanji and vocabulary tables joined at seed time, mapping characters to JLPT levels, Japanese school grades, frequency ranks, radicals, readings, nanori, meanings, and example words.',
+      'Derived from OpenJLPT (incorporating Jonathan Waller’s JLPT Resources and EDRDG JMdict/KANJIDIC2), mapping kanji and vocabulary to JLPT levels, school grades, frequency ranks, radicals, readings, nanori, and meanings.',
+    url: 'https://github.com/evanclan/OpenJLPT',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
   },
   {
     name: 'KRADFILE (jmdict-simplified)',
@@ -102,6 +105,16 @@ const LIBRARY_CREDITS: readonly AttributionEntry[] = [
     description:
       'Implements the Free Spaced Repetition Scheduler (FSRS) algorithm driving due-date calculations, card stability, and rating interval previews.',
     url: 'https://github.com/open-spaced-repetition/ts-fsrs',
+  },
+  {
+    name: 'WanaKana',
+    authorOrMaintainer: 'WaniKani / Tofugu & contributors',
+    category: 'libraries',
+    role: 'Kana & Romaji Transliteration',
+    license: 'MIT',
+    description:
+      'Converts katakana, hiragana, and Hepburn romaji for accurate cross-level reading search in the kanji library.',
+    url: 'https://wanakana.com/',
   },
   {
     name: 'React & React DOM',
@@ -195,56 +208,58 @@ const FILTER_OPTIONS: ReadonlyArray<{
 
 function AttributionCard({ entry }: { entry: AttributionEntry }) {
   return (
-    <article className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-5 flex flex-col justify-between gap-4">
-      <div className="space-y-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="font-display text-lg font-bold text-[#1C1B19] dark:text-[#F3EFE6]">
-              {entry.name}
-            </h3>
-            <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-              <span>{entry.role}</span>
-              <span aria-hidden="true"> · </span>
-              <span>{entry.authorOrMaintainer}</span>
-            </p>
+    <Card className="py-5">
+      <CardContent className="flex-1 flex flex-col justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="font-display text-lg font-bold text-card-foreground">
+                {entry.name}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                <span>{entry.role}</span>
+                <span aria-hidden="true"> · </span>
+                <span>{entry.authorOrMaintainer}</span>
+              </p>
+            </div>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground whitespace-nowrap shrink-0">
+              {entry.license}
+            </span>
           </div>
-          <span className="font-mono text-xs tabular-nums text-[#5E5A52] dark:text-[#A39E93] whitespace-nowrap shrink-0">
-            {entry.license}
-          </span>
+
+          <p className="text-sm leading-relaxed text-card-foreground/85">
+            {entry.description}
+          </p>
         </div>
 
-        <p className="text-sm leading-relaxed text-[#46423B] dark:text-[#C9C3B8]">
-          {entry.description}
-        </p>
-      </div>
-
-      {(entry.url || entry.licenseUrl) && (
-        <div className="pt-3 border-t border-[#E5E1D8]/80 dark:border-[#2C2A25] flex flex-wrap items-center gap-4 text-xs font-medium">
-          {entry.url && (
-            <a
-              href={entry.url}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex items-center gap-1.5 min-h-[40px] text-[#C83E3B] dark:text-[#F06B68] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E3B] whitespace-nowrap shrink-0"
-            >
-              <span>Project page</span>
-              <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            </a>
-          )}
-          {entry.licenseUrl && (
-            <a
-              href={entry.licenseUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex items-center gap-1.5 min-h-[40px] text-[#5E5A52] dark:text-[#A39E93] hover:text-[#1C1B19] dark:hover:text-[#F3EFE6] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E3B] whitespace-nowrap shrink-0"
-            >
-              <span>License text</span>
-              <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            </a>
-          )}
-        </div>
-      )}
-    </article>
+        {(entry.url || entry.licenseUrl) && (
+          <div className="pt-3 border-t border-border flex flex-wrap items-center gap-4 text-xs font-medium">
+            {entry.url && (
+              <a
+                href={entry.url}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-1.5 min-h-[40px] text-[#C83E3B] dark:text-[#F06B68] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E3B] whitespace-nowrap shrink-0"
+              >
+                <span>Project page</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            )}
+            {entry.licenseUrl && (
+              <a
+                href={entry.licenseUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-1.5 min-h-[40px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E3B] whitespace-nowrap shrink-0"
+              >
+                <span>License text</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -255,12 +270,12 @@ export function CreditsPage() {
   const showLibraries = category === 'all' || category === 'libraries';
 
   return (
-    <div className="max-w-4xl space-y-8">
-      <header className="border-b border-[#E5E1D8] dark:border-[#2C2A25] pb-5 space-y-4">
+    <div className="w-full space-y-8">
+      <header className="border-b border-border pb-5 space-y-4">
         <div className="flex items-center justify-between gap-4">
           <Link
             to="/settings"
-            className="inline-flex items-center gap-2 min-h-[44px] text-xs font-medium text-[#5E5A52] dark:text-[#A39E93] hover:text-[#1C1B19] dark:hover:text-[#F3EFE6] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 min-h-[44px] text-xs font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Back to Settings</span>
@@ -271,7 +286,7 @@ export function CreditsPage() {
           <h1 className="font-display text-3xl font-bold tracking-tight text-balance">
             Credits &amp; Attributions
           </h1>
-          <p className="text-sm text-[#5E5A52] dark:text-[#A39E93] max-w-2xl">
+          <p className="text-sm text-muted-foreground max-w-2xl">
             Kanji Go runs locally in your browser using open kanji stroke data,
             open-source typefaces, and client-side spaced-repetition libraries.
           </p>
@@ -280,48 +295,48 @@ export function CreditsPage() {
         <div
           role="group"
           aria-label="Filter attributions by category"
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#EFECE4] dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25]"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-muted border border-border"
         >
           {FILTER_OPTIONS.map((option) => {
             const active = category === option.id;
             return (
-              <button
+              <Button
                 key={option.id}
-                type="button"
-                onClick={() => setCategory(option.id)}
+                variant={active ? 'secondary' : 'ghost'}
+                size="sm"
+                onPress={() => setCategory(option.id)}
                 aria-pressed={active}
-                className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] px-3.5 text-xs font-medium whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-white dark:bg-[#2C2A25] text-[#1C1B19] dark:text-[#F3EFE6] shadow-xs'
-                    : 'text-[#5E5A52] dark:text-[#A39E93] hover:text-[#1C1B19] dark:hover:text-[#F3EFE6]'
+                    ? 'bg-card text-foreground shadow-xs hover:bg-card'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-transparent'
                 }`}
               >
                 {option.label}
-              </button>
+              </Button>
             );
           })}
         </div>
       </header>
 
-      <section
-        aria-label="KanjiVG license notice"
-        className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 space-y-2.5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold">
-            KanjiVG Stroke Order Attribution
-          </h2>
-          <span className="font-mono text-xs text-[#5E5A52] dark:text-[#A39E93]">
-            CC BY-SA 3.0 · Copyright Ulrich Apel
-          </span>
-        </div>
-        <p className="text-sm leading-relaxed text-[#46423B] dark:text-[#C9C3B8]">
-          All stroke-order animations, guided drag paths, and stroke-recall targets
-          are derived from KanjiVG data created by Ulrich Apel and contributors,
-          used under the Creative Commons Attribution-ShareAlike 3.0 Unported
-          license.
-        </p>
-      </section>
+      <Card aria-label="KanjiVG license notice" className="py-6">
+        <CardContent className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-card-foreground">
+              KanjiVG Stroke Order Attribution
+            </h2>
+            <span className="font-mono text-xs text-muted-foreground">
+              CC BY-SA 3.0 · Copyright Ulrich Apel
+            </span>
+          </div>
+          <p className="text-sm leading-relaxed text-card-foreground/85">
+            All stroke-order animations, guided drag paths, and stroke-recall targets
+            are derived from KanjiVG data created by Ulrich Apel and contributors,
+            used under the Creative Commons Attribution-ShareAlike 3.0 Unported
+            license.
+          </p>
+        </CardContent>
+      </Card>
 
       {showDataAndFonts && (
         <section className="space-y-4">
@@ -329,7 +344,7 @@ export function CreditsPage() {
             <h2 className="font-display text-xl font-bold">
               01. Kanji Data &amp; Typography
             </h2>
-            <span className="font-mono text-xs tabular-nums text-[#5E5A52] dark:text-[#A39E93]">
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
               {DATA_AND_FONT_CREDITS.length} items
             </span>
           </div>
@@ -347,7 +362,7 @@ export function CreditsPage() {
             <h2 className="font-display text-xl font-bold">
               02. Open-Source Libraries &amp; Browser APIs
             </h2>
-            <span className="font-mono text-xs tabular-nums text-[#5E5A52] dark:text-[#A39E93]">
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
               {LIBRARY_CREDITS.length} items
             </span>
           </div>

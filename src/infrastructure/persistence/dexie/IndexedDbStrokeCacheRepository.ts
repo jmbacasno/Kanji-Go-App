@@ -1,5 +1,5 @@
 import type { StrokeCacheRecord } from '@/domain/entities/stroke';
-import type { StrokeCacheRepository } from '@/domain/repositories/StrokeCacheRepository';
+import type { StrokeCacheRepository } from '@/application/ports/repositories/StrokeCacheRepository';
 import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
 
 export class IndexedDbStrokeCacheRepository implements StrokeCacheRepository {

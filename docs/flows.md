@@ -6,7 +6,7 @@ This document outlines the end-to-end user and state flows across every route in
 
 ## 1. App Entry & Onboarding Flow (`/onboarding` → `/`)
 
-`App.tsx` hydrates user, settings, progress, and logs from a single source of truth: IndexedDB (`KanjiGoTrackerDB` via Dexie v1). First-time visitors are routed exclusively to `/onboarding` until `user.onboardingCompletedAt` is set.
+`App.tsx` hydrates user, progress, and logs from a single source of truth: IndexedDB (`KanjiGoTrackerDB` via Dexie v1). First-time visitors are routed exclusively to `/onboarding` until `user.onboardingCompletedAt` is set.
 
 ```mermaid
 flowchart TD
@@ -16,12 +16,12 @@ flowchart TD
 
   Step1 -- "Import backup (JSON)" --> Validate{"Valid Backup JSON?"}
   Validate -- "No" --> Err["Show error; keep state unchanged"]
-  Validate -- "Yes" --> Restore["Restore user, settings, progress & logs"] --> Home
+  Validate -- "Yes" --> Restore["Restore user, progress & logs"] --> Home
 
-  Step1 -- "Get started" --> Step2["Step 2: About You (Display name + optional DOB)"]
-  Step2 -- "Continue" --> Step3["Step 3: Pick a Goal (JLPT N5–N1 / All JLPT Kanji)"]
-  Step3 -- "Continue" --> Step4["Step 4: Mark Known Kanji (5-col grid / Select all / Clear)"]
-  Step4 -- "Finish or Skip for now" --> Complete["Save displayName, dateOfBirth, onboardingCompletedAt;\nsave goal, dailyReviewTarget = 20;\nset marked kanji Mastered (reviews spread 7–35d)"] --> Home
+  Step1 -- "Get started" --> Step2["Step 2: About You (Display name)"]
+  Step2 -- "Continue" --> Step3["Step 3: Pick a Goal & Daily Target (JLPT N5–N1, 5–20 or custom 1–50)"]
+  Step3 -- "Continue" --> Step4["Step 4: Mark Known Kanji (JLPT N5–N1 tabs, 5-col grid, per-tab Select all / Clear)"]
+  Step4 -- "Finish or Skip for now" --> Complete["Save displayName, onboardingCompletedAt,\ngoal, dailyReviewTarget on user;\nset marked kanji Mastered (reviews spread 7–35d)"] --> Home
 ```
 
 ---
@@ -99,13 +99,13 @@ The Practice Quiz builds temporary drills without modifying any kanji's mastery 
 
 ```mermaid
 flowchart TD
-  Setup["Phase 1: Setup (/quiz)\nSelect Pool (All / Needs Study / Study List)\nSelect Mode (Mixed / Kanji→Meaning / Meaning→Kanji /\nWord Meaning / Word Reading / Draw Kanji)\nSelect Length (5 / 10 / 20) & Sound On/Muted"] --> Start["Start Quiz"]
+  Setup["Phase 1: Setup (/quiz)\nSelect Pool (All / Needs Study / Study List)\nSelect Mode (Mixed / Kanji→Meaning / Meaning→Kanji /\nWord Meaning / Word Reading / Draw Kanji / Draw Missing Part)\nSelect Length (5 / 10 / 20) & Sound On/Muted"] --> Start["Start Quiz"]
 
   Start --> Active["Phase 2: Active Question (cursor 1..N)"]
   Active --> CheckType{"Question Type?"}
 
   CheckType -- "Multiple Choice" --> MCQ["Pick 1 of 4 options (or keys 1–4)\nCorrect: chime + score++\nIncorrect: muted tone + track missedCharacter"]
-  CheckType -- "Draw Kanji (Stroke Recall)" --> Draw["Blank pad + Stroke-1 start arrow only\nMatch strokes in order (snaps to KanjiVG ink)\n3rd miss reveals dashed hint path\nClean finish → score++ | Used hint → missedCharacter"]
+  CheckType -- "Draw Kanji / Draw Missing Part" --> Draw["Blank pad (or anchor strokes + dashed part box)\n+ first-stroke start arrow\nOptional Clue reveals missing component meaning\n3rd miss reveals dashed hint path\nClean finish → score++ | Used hint → missedCharacter"]
 
   MCQ --> Advance["Enter / Space / Next Question"]
   Draw --> Advance
@@ -141,10 +141,10 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  Open["Open /library (or ?filter=study-list, ?radical=…, ?component=…)"] --> Controls["Search (kanji / meaning / kana / romaji across all levels)\nLevel filter (defaults to active goal '(your goal)')\nStatus filter (All / New / Learning / Mastered)\nStudy List filter (All / In Study List / Not in Study List)\nRadical picker (stroke-grouped, searchable by symbol/meaning/strokes)\nComponents picker (multi-select AND matching with live co-occurrence counts)\nSort (Frequency / Stroke count / Recently updated)"]
+  Open["Open /library (or ?filter=study-list, ?radical=…, ?component=…)"] --> Controls["Search (kanji / meaning / kana / romaji across all levels)\nLevel filter (defaults to active goal '(your goal)')\nStatus filter (All / New / Learning / Mastered)\nStudy List filter (All / In Study List / Not in Study List)\nRadical picker (stroke-grouped, searchable by symbol/meaning/strokes)\nComponents picker (multi-select AND matching with live co-occurrence counts)\nSort (Frequency / Stroke count / Recently updated)\nGroup by (None / JLPT level / Grade / Stroke count / Status)"]
 
-  Controls -- "Mobile Filter/Sort" --> Sheet["Open Bottom Sheet (Filter / Radical / Parts / Sort) → Reset or Apply"] --> Grid
-  Controls -- "Desktop Toolbar / Search" --> Grid["Render Matching Kanji Grid (60/batch + Clear filters empty state)"]
+  Controls -- "Mobile Filter/Sort" --> Sheet["Open Bottom Sheet (Filter / Parts / Sort & Group) → Reset or Apply"] --> Grid
+  Controls -- "Desktop Toolbar / Search" --> Grid["Render Matching Kanji Grid (virtualized + Clear filters empty state)"]
 
   Grid -- "Normal tap" --> GoDetail["Open /kanji/:character (preserves filter & scrollY)"]
   Grid -- "'Select' button or mobile long-press" --> SelectMode["Multi-Select Mode\nSelect all · Clear · Tap tiles · Cancel"]
@@ -164,11 +164,11 @@ flowchart TD
   2. Characters are split into **In Your Deck** (showing mastery status and `% Known`) and **Outside Starter Deck**.
   3. Tap **Add Unknown to Study List** to queue unmastered deck kanji, or tap any outside-deck kanji to preview its live KanjiVG stroke animation.
 - **Settings & Backup (`/settings`)**:
-  1. Edit **Profile** (`displayName`, optional `dateOfBirth`).
+  1. Edit **Profile** (`displayName`).
   2. Update active **Study Goal** or **Daily Review Target** (`5 / 10 / 15 / 20` or custom `1–50`).
   3. Toggle **Theme** (`Washi Light` / `Sumi Dark`) and **Quiz Sound Effects**.
   4. **Export Backup** downloads a timestamped v3 JSON file and updates `user.lastBackupExportAt` (clearing any >14-day Home reminder); **Import Backup** validates the JSON schema before restoring IndexedDB (`KanjiGoTrackerDB`).
-  5. **Reset All Data** uses a two-step confirmation before clearing user, settings, and IndexedDB data and returning to `/onboarding`.
+  5. **Reset All Data** uses a two-step confirmation before clearing user and IndexedDB data and returning to `/onboarding`.
 
 ---
 

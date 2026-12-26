@@ -9,13 +9,8 @@ import {
   addLocalDaysIso,
   isReviewDue,
   scheduleFlashcardReview,
-  toLocalDateKey,
 } from '@/domain/services/reviewScheduler';
 import { createFsrsStateForManualStatus } from '@/domain/services/scheduler';
-
-export function getLocalDateKey(date: Date = new Date()): string {
-  return toLocalDateKey(date);
-}
 
 export function createDefaultKanjiRecord(character: string): KanjiProgressRecord {
   return {

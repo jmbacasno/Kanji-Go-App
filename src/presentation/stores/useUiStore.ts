@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import type {
+  LibraryGroupBy,
   LibraryLevelFilter,
+  LibrarySortDirection,
   LibrarySortOption,
   LibraryStatusFilter,
   LibraryStudyListFilter,
@@ -11,10 +13,10 @@ export interface LibraryViewState {
   level: LibraryLevelFilter;
   status: LibraryStatusFilter;
   studyList: LibraryStudyListFilter;
-  radical: string | null;
   components: string[];
   sortBy: LibrarySortOption;
-  renderedCount: number;
+  sortDirection: LibrarySortDirection;
+  groupBy: LibraryGroupBy;
   scrollY: number;
   levelInitialized: boolean;
 }
@@ -24,10 +26,10 @@ export const DEFAULT_LIBRARY_VIEW: LibraryViewState = {
   level: 'all',
   status: 'all',
   studyList: 'all',
-  radical: null,
   components: [],
   sortBy: 'frequency',
-  renderedCount: 60,
+  sortDirection: 'asc',
+  groupBy: 'none',
   scrollY: 0,
   levelInitialized: false,
 };

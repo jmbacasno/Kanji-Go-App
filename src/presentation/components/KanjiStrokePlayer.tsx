@@ -9,6 +9,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { KanjiStrokeData } from '@/domain/entities/stroke';
+import { Button } from '@/presentation/components/ui/primitives';
 import { useStrokes } from '@/presentation/hooks/useStrokes';
 
 interface KanjiStrokePlayerProps {
@@ -232,76 +233,81 @@ function StrokePlayerCanvas({
 
       <div className="flex flex-wrap items-center justify-between gap-2 max-w-[300px] mx-auto w-full">
         <div className="flex items-center gap-1">
-          <button
+          <Button
             type="button"
-            onClick={handleTogglePlay}
+            onPress={handleTogglePlay}
             aria-label={isPlaying ? 'Pause stroke animation' : 'Play stroke animation'}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-lg bg-[#1C1B19] text-white text-xs font-medium hover:bg-[#33312E] transition-colors whitespace-nowrap shrink-0"
+            className="h-10 px-3 text-xs"
           >
-            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {isPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
             <span>{isPlaying ? 'Pause' : revealedCount >= totalStrokes ? 'Replay' : 'Play'}</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
-            onClick={handleStepBack}
-            disabled={revealedCount <= 0}
+            variant="outline"
+            size="icon-lg"
+            onPress={handleStepBack}
+            isDisabled={revealedCount <= 0}
             aria-label="Previous stroke"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-[#1C1B19] dark:text-[#F3EFE6] hover:bg-[#F3EFE6] dark:hover:bg-[#22201D] disabled:opacity-40 disabled:pointer-events-none transition-colors"
           >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+            <ChevronLeft className="size-4" />
+          </Button>
 
-          <button
+          <Button
             type="button"
-            onClick={handleStepForward}
-            disabled={revealedCount >= totalStrokes}
+            variant="outline"
+            size="icon-lg"
+            onPress={handleStepForward}
+            isDisabled={revealedCount >= totalStrokes}
             aria-label="Next stroke"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-[#1C1B19] dark:text-[#F3EFE6] hover:bg-[#F3EFE6] dark:hover:bg-[#22201D] disabled:opacity-40 disabled:pointer-events-none transition-colors"
           >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+            <ChevronRight className="size-4" />
+          </Button>
 
-          <button
+          <Button
             type="button"
-            onClick={handleReplay}
+            variant="outline"
+            size="icon-lg"
+            onPress={handleReplay}
             aria-label="Restart animation"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-[#1C1B19] dark:text-[#F3EFE6] hover:bg-[#F3EFE6] dark:hover:bg-[#22201D] transition-colors"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
+            <RotateCcw className="size-3.5" />
+          </Button>
         </div>
 
         {!compact && (
           <div className="flex items-center gap-1">
             {strokeData.nums.length > 0 && (
-              <button
+              <Button
                 type="button"
-                onClick={() => setShowNumbers((v) => !v)}
+                variant={showNumbers ? 'secondary' : 'outline'}
+                onPress={() => setShowNumbers((v) => !v)}
                 aria-pressed={showNumbers}
                 aria-label="Toggle stroke numbers"
-                className={`inline-flex items-center gap-1 h-10 px-2.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`h-10 px-2.5 text-xs ${
                   showNumbers
-                    ? 'border-[#2B4C7E] bg-[#2B4C7E]/10 text-[#2B4C7E] dark:text-[#6D94CE]'
-                    : 'border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-[#5E5A52] dark:text-[#A39E93]'
+                    ? 'border border-[#2B4C7E]/40 text-[#2B4C7E] dark:text-[#6D94CE]'
+                    : 'text-muted-foreground'
                 }`}
               >
-                <Hash className="w-3.5 h-3.5" />
+                <Hash className="size-3.5" />
                 <span>Numbers</span>
-              </button>
+              </Button>
             )}
 
-            <button
+            <Button
               type="button"
-              onClick={() => {
+              variant="outline"
+              onPress={() => {
                 const idx = SPEED_OPTIONS.indexOf(speed as (typeof SPEED_OPTIONS)[number]);
                 setSpeed(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
               }}
               aria-label="Change animation speed"
-              className="inline-flex items-center justify-center h-10 px-2.5 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] font-mono text-xs tabular-nums text-[#1C1B19] dark:text-[#F3EFE6] hover:bg-[#F3EFE6] dark:hover:bg-[#22201D] transition-colors whitespace-nowrap shrink-0"
+              className="h-10 px-2.5 font-mono text-xs tabular-nums"
             >
               {speed}x
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -340,13 +346,14 @@ export function KanjiStrokePlayer({
           <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
             Stroke order unavailable for {character}.
           </p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="h-9 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-xs font-medium hover:bg-[#FAF8F4] dark:hover:bg-[#22201D]"
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => void refetch()}
+            className="text-xs"
           >
             Retry Fetch
-          </button>
+          </Button>
         </div>
       </div>
     );

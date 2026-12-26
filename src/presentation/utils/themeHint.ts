@@ -1,4 +1,4 @@
-import type { ThemePreference } from '@/domain/entities/settings';
+import type { ThemePreference } from '@/domain/entities/user';
 
 export const THEME_HINT_STORAGE_KEY = 'kanji-go-theme';
 

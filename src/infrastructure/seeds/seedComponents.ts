@@ -2,8 +2,8 @@ import type {
   ComponentEntry,
   KanjiComponentsEntry,
 } from '@/domain/entities/kanji';
-import type { ComponentRepository } from '@/domain/repositories/ComponentRepository';
-import type { KanjiRepository } from '@/domain/repositories/KanjiRepository';
+import type { ComponentRepository } from '@/application/ports/repositories/ComponentRepository';
+import type { KanjiRepository } from '@/application/ports/repositories/KanjiRepository';
 
 const DEFAULT_COMPONENTS_DATA_URL = '/data/components.json';
 const DEFAULT_KANJI_COMPONENTS_DATA_URL = '/data/kanjiComponents.json';

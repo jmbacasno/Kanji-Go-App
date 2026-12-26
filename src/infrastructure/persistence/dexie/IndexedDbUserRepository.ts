@@ -1,5 +1,6 @@
 import { DEFAULT_USER, type UserRecord } from '@/domain/entities/user';
-import type { UserRepository } from '@/domain/repositories/UserRepository';
+import type { UserRepository } from '@/application/ports/repositories/UserRepository';
+import { normalizeGoalType } from '@/domain/services/studyGoals';
 import {
   SINGLETON_ROW_ID,
   type DexieClient,
@@ -13,10 +14,6 @@ export function normalizeUser(
       typeof raw?.displayName === 'string'
         ? raw.displayName
         : DEFAULT_USER.displayName,
-    dateOfBirth:
-      typeof raw?.dateOfBirth === 'string' && raw.dateOfBirth.trim()
-        ? raw.dateOfBirth
-        : null,
     onboardingCompletedAt:
       typeof raw?.onboardingCompletedAt === 'string' &&
       raw.onboardingCompletedAt.trim()
@@ -27,6 +24,21 @@ export function normalizeUser(
       raw.lastBackupExportAt.trim()
         ? raw.lastBackupExportAt
         : null,
+    goalType: normalizeGoalType(raw?.goalType ?? DEFAULT_USER.goalType),
+    dailyReviewTarget:
+      typeof raw?.dailyReviewTarget === 'number' &&
+      Number.isFinite(raw.dailyReviewTarget) &&
+      raw.dailyReviewTarget >= 1
+        ? raw.dailyReviewTarget
+        : DEFAULT_USER.dailyReviewTarget,
+    theme:
+      raw?.theme === 'light' || raw?.theme === 'dark'
+        ? raw.theme
+        : DEFAULT_USER.theme,
+    soundEnabled:
+      typeof raw?.soundEnabled === 'boolean'
+        ? raw.soundEnabled
+        : DEFAULT_USER.soundEnabled,
   };
 }
 

@@ -7,6 +7,7 @@ import {
   StrokeRecallQuizPad,
   type StrokeRecallResult,
 } from '@/presentation/components/StrokeRecallQuizPad';
+import { Button } from '@/presentation/components/ui/primitives';
 import {
   areQuizOptionsJapanese,
   formatQuizExplanation,
@@ -22,6 +23,7 @@ interface QuizQuestionCardProps {
   isLastQuestion: boolean;
   finishLabel: string;
   showStrokePreviewButton?: boolean;
+  animateTransition?: boolean;
   onSelectOption: (optionId: string) => void;
   onStrokeComplete: (result: StrokeRecallResult) => void;
   onNext: () => void;
@@ -42,141 +44,152 @@ function QuizQuestionBody({
   const [showStrokes, setShowStrokes] = useState(false);
   const isAnswered = selectedOptionId !== null;
 
+  const isDrawingQuestion =
+    question.type === 'stroke-recall' ||
+    question.type === 'missing-component';
+
+  const isSingleKanjiPrompt = question.type === 'kanji-to-meaning';
+  const promptClassName = isSingleKanjiPrompt
+    ? 'font-display text-8xl sm:text-9xl font-bold leading-none text-card-foreground select-none'
+    : isQuizPromptJapanese(question.type)
+      ? 'font-display text-6xl sm:text-7xl font-bold tracking-tight text-card-foreground select-none'
+      : 'font-display text-2xl sm:text-3xl font-bold tracking-tight text-card-foreground text-balance';
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-      className="space-y-6"
-    >
-      <div className="text-center space-y-3 py-2">
-        <p className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-          {getQuizPromptLabel(question.type)}
-        </p>
-        <div
-          className={
-            isQuizPromptJapanese(question.type)
-              ? 'font-display text-6xl sm:text-7xl font-bold tracking-tight select-none'
-              : 'font-display text-2xl sm:text-3xl font-bold tracking-tight'
-          }
-        >
-          {question.promptText}
+    <div className="flex-1 flex flex-col justify-between gap-6">
+      <div
+        className={
+          isDrawingQuestion
+            ? 'space-y-5'
+            : 'my-auto py-8 flex flex-col items-center justify-center text-center gap-3'
+        }
+      >
+        <div className="flex flex-col items-center justify-center text-center gap-3">
+          <p className="text-xs font-medium text-muted-foreground">
+            {getQuizPromptLabel(question.type)}
+          </p>
+          <div className={promptClassName}>{question.promptText}</div>
         </div>
+
+        {isDrawingQuestion && (
+          <StrokeRecallQuizPad
+            key={`recall-${questionKey}`}
+            character={question.kanjiCharacter}
+            missingComponentMode={question.type === 'missing-component'}
+            targetGroupIndex={question.targetGroupIndex}
+            selectionSeed={questionKey}
+            onComplete={onStrokeComplete}
+          />
+        )}
       </div>
 
-      {question.type === 'stroke-recall' ? (
-        <StrokeRecallQuizPad
-          key={`recall-${questionKey}`}
-          character={question.kanjiCharacter}
-          onComplete={onStrokeComplete}
-        />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {question.options.map((opt, idx) => {
-            const isCorrectOpt = opt.id === question.correctOptionId;
-            const isSelectedOpt = opt.id === selectedOptionId;
+      <div className="space-y-3 pt-4 border-t border-border">
+        {!isDrawingQuestion && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {question.options.map((opt, idx) => {
+              const isCorrectOpt = opt.id === question.correctOptionId;
+              const isSelectedOpt = opt.id === selectedOptionId;
 
-            let buttonClasses =
-              'border-[#D8D2C5] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311] hover:border-[#2B4C7E]';
-            if (isAnswered) {
-              if (isCorrectOpt) {
-                buttonClasses =
-                  'border-[#2E7D5B] bg-[#2E7D5B]/12 text-[#2E7D5B] dark:text-[#57B389]';
-              } else if (isSelectedOpt) {
-                buttonClasses =
-                  'border-[#C83E3B] bg-[#C83E3B]/12 text-[#C83E3B] dark:text-[#F06B68]';
-              } else {
-                buttonClasses =
-                  'border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4]/50 dark:bg-[#141311]/50 opacity-55';
+              let buttonClasses = 'bg-muted/30 hover:border-ring';
+              if (isAnswered) {
+                if (isCorrectOpt) {
+                  buttonClasses =
+                    'border-[#2E7D5B] bg-[#2E7D5B]/12 text-[#2E7D5B] dark:text-[#57B389] opacity-100 data-disabled:opacity-100';
+                } else if (isSelectedOpt) {
+                  buttonClasses =
+                    'border-[#A92F25] bg-[#A92F25]/12 text-[#A92F25] dark:text-[#F06B68] opacity-100 data-disabled:opacity-100';
+                } else {
+                  buttonClasses = 'bg-muted/20 opacity-55';
+                }
               }
-            }
 
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                disabled={isAnswered}
-                onClick={() => onSelectOption(opt.id)}
-                className={`flex items-center justify-between gap-3 min-h-[56px] px-4 py-3 rounded-xl border text-left transition-colors ${buttonClasses}`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-current/25 font-mono text-xs tabular-nums shrink-0">
-                    {idx + 1}
-                  </span>
-                  <span
-                    className={
-                      areQuizOptionsJapanese(question.type)
-                        ? 'font-display text-xl sm:text-2xl font-bold truncate'
-                        : 'text-sm font-semibold'
-                    }
-                  >
-                    {opt.label}
-                  </span>
-                </div>
-
-                {isAnswered && isCorrectOpt && (
-                  <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                )}
-                {isAnswered && isSelectedOpt && !isCorrectOpt && (
-                  <XCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {isAnswered ? (
-        <div className="pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25] space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <div
-                className={`text-xs font-semibold ${
-                  selectedOptionId === question.correctOptionId
-                    ? 'text-[#2E7D5B] dark:text-[#57B389]'
-                    : 'text-[#C83E3B] dark:text-[#F06B68]'
-                }`}
-              >
-                {question.type === 'stroke-recall'
-                  ? strokeOutcome?.usedHint
-                    ? `Completed with hint (${strokeOutcome.totalMistakes} misses)`
-                    : 'Drawn cleanly!'
-                  : selectedOptionId === question.correctOptionId
-                    ? 'Correct!'
-                    : 'Incorrect'}
-              </div>
-              <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                {formatQuizExplanation(question)}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {showStrokePreviewButton && question.type !== 'stroke-recall' && (
-                <button
+              return (
+                <Button
+                  key={opt.id}
                   type="button"
-                  onClick={() => setShowStrokes((v) => !v)}
-                  className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-xs font-medium hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] transition-colors"
+                  variant="outline"
+                  isDisabled={isAnswered}
+                  onPress={() => onSelectOption(opt.id)}
+                  className={`h-auto justify-between gap-3 min-h-[56px] px-4 py-3 rounded-xl text-left whitespace-normal ${buttonClasses}`}
                 >
-                  <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{showStrokes ? 'Hide Strokes' : 'Strokes'}</span>
-                </button>
-              )}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-current/25 font-mono text-xs tabular-nums shrink-0">
+                      {idx + 1}
+                    </span>
+                    <span
+                      className={
+                        areQuizOptionsJapanese(question.type)
+                          ? 'font-display text-xl sm:text-2xl font-bold truncate'
+                          : 'text-sm font-semibold'
+                      }
+                    >
+                      {opt.label}
+                    </span>
+                  </div>
 
-              <button
-                type="button"
-                onClick={onNext}
-                className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-lg bg-[#1C1B19] dark:bg-[#F3EFE6] text-white dark:text-[#1C1B19] text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-              >
-                <span>{isLastQuestion ? finishLabel : 'Next Question'}</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            </div>
+                  {isAnswered && isCorrectOpt && (
+                    <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+                  )}
+                  {isAnswered && isSelectedOpt && !isCorrectOpt && (
+                    <XCircle className="size-5 shrink-0" aria-hidden="true" />
+                  )}
+                </Button>
+              );
+            })}
           </div>
+        )}
 
-          {showStrokes &&
-            showStrokePreviewButton &&
-            question.type !== 'stroke-recall' && (
+        {isAnswered ? (
+          <div className="space-y-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div
+                  className={`text-xs font-semibold ${
+                    selectedOptionId === question.correctOptionId
+                      ? 'text-[#2E7D5B] dark:text-[#57B389]'
+                      : 'text-[#A92F25] dark:text-[#F06B68]'
+                  }`}
+                >
+                  {isDrawingQuestion
+                    ? strokeOutcome?.usedHint
+                      ? `Completed with hint (${strokeOutcome.totalMistakes} misses)`
+                      : strokeOutcome?.missingElement
+                        ? `Missing part (${strokeOutcome.missingElement}) filled cleanly!`
+                        : 'Drawn cleanly!'
+                    : selectedOptionId === question.correctOptionId
+                      ? 'Correct!'
+                      : 'Incorrect'}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {formatQuizExplanation(question)}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {showStrokePreviewButton && !isDrawingQuestion && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onPress={() => setShowStrokes((v) => !v)}
+                    className="min-h-[44px] px-3 text-xs font-medium"
+                  >
+                    <PenLine className="size-3.5" aria-hidden="true" />
+                    <span>{showStrokes ? 'Hide Strokes' : 'Strokes'}</span>
+                  </Button>
+                )}
+
+                <Button
+                  type="button"
+                  onPress={onNext}
+                  className="min-h-[44px] px-4 text-sm font-semibold"
+                >
+                  <span>{isLastQuestion ? finishLabel : 'Next Question'}</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+
+            {showStrokes && showStrokePreviewButton && !isDrawingQuestion && (
               <div className="pt-2">
                 <KanjiStrokePlayer
                   key={`stroke-preview-${questionKey}`}
@@ -186,22 +199,55 @@ function QuizQuestionBody({
                 />
               </div>
             )}
-        </div>
-      ) : (
-        <p className="text-center text-xs text-[#6E695F] dark:text-[#A39E93]">
-          {question.type === 'stroke-recall'
-            ? 'Draw each stroke in order — matched strokes snap into ink, and a hint appears on your 3rd miss.'
-            : 'Tip: Press keys 1–4 to answer, then Enter for the next question.'}
-        </p>
-      )}
-    </motion.div>
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="hidden sm:inline text-xs text-muted-foreground">
+                Press Enter for {isLastQuestion ? finishLabel.toLowerCase() : 'next question'}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <span
+              className={
+                isDrawingQuestion
+                  ? 'text-xs text-muted-foreground'
+                  : 'hidden sm:inline text-xs text-muted-foreground'
+              }
+            >
+              {question.type === 'missing-component'
+                ? 'Fill the dashed area by drawing the missing strokes in order — tap Clue for a component hint.'
+                : question.type === 'stroke-recall'
+                  ? 'Draw each stroke in order — matched strokes snap into ink, and a hint appears on your 3rd miss.'
+                  : 'Press keys 1–4 to answer'}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
-export function QuizQuestionCard(props: QuizQuestionCardProps) {
+export function QuizQuestionCard({
+  animateTransition = true,
+  ...props
+}: QuizQuestionCardProps) {
+  if (!animateTransition) {
+    return <QuizQuestionBody key={props.questionKey} {...props} />;
+  }
+
   return (
     <AnimatePresence mode="wait">
-      <QuizQuestionBody key={props.questionKey} {...props} />
+      <motion.div
+        key={props.questionKey}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+        className="flex flex-col"
+      >
+        <QuizQuestionBody {...props} />
+      </motion.div>
     </AnimatePresence>
   );
 }

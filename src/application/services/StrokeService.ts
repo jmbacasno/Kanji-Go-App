@@ -1,6 +1,6 @@
 import type { KanjiStrokeData } from '@/domain/entities/stroke';
-import type { StrokeProvider } from '@/domain/repositories/StrokeProvider';
-import type { UnitOfWork } from '@/domain/repositories/UnitOfWork';
+import type { StrokeProvider } from '@/application/ports/providers/StrokeProvider';
+import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
 
 function getKanjiCode(kanji: string): string | null {
   const codePoint = kanji.codePointAt(0);
@@ -20,11 +20,12 @@ export class StrokeService {
 
     try {
       const cached = await this.uow.strokeCache.getByCharacter(character);
-      if (cached && cached.paths.length > 0) {
+      if (cached && cached.paths.length > 0 && Array.isArray(cached.groups)) {
         return {
           code: cached.code,
           paths: cached.paths,
           nums: cached.nums,
+          groups: cached.groups,
         };
       }
     } catch {

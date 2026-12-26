@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { toLocalDateKey } from '@/presentation/utils/dateKey';
+import { toLocalDateKey } from '@/shared/utils/date';
 
 export function useFocusNow(): { now: Date; todayKey: string } {
   const [now, setNow] = useState<Date>(() => new Date());

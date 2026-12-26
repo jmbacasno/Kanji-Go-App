@@ -1,4 +1,8 @@
-import { toLocalDateKey } from '@/presentation/utils/dateKey';
+import {
+  addDaysToDateKey,
+  plainDateKeyToLocalDate,
+  toLocalDateKey,
+} from '@/shared/utils/date';
 
 export function getTimeGreeting(date: Date = new Date()): string {
   const hour = date.getHours();
@@ -26,14 +30,12 @@ export function formatReviewDateLabel(
 ): string | null {
   if (!dateKey) return null;
   const todayKey = toLocalDateKey(now);
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const tomorrowKey = toLocalDateKey(tomorrow);
+  const tomorrowKey = addDaysToDateKey(todayKey, 1);
 
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const formatted = new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  const formatted = plainDateKeyToLocalDate(dateKey).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
-    year: y !== now.getFullYear() ? 'numeric' : undefined,
+    year: dateKey.slice(0, 4) !== todayKey.slice(0, 4) ? 'numeric' : undefined,
   });
 
   if (dateKey <= todayKey) return `Today (${formatted})`;
@@ -50,8 +52,7 @@ export function estimateReviewMinutesLabel(cardCount: number): string {
 }
 
 export function formatFinishEstimateDate(targetDateKey: string): string {
-  const [y, m, d] = targetDateKey.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  return plainDateKeyToLocalDate(targetDateKey).toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

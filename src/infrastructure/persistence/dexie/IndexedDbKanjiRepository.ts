@@ -1,5 +1,5 @@
 import type { KanjiEntry } from '@/domain/entities/kanji';
-import type { KanjiRepository } from '@/domain/repositories/KanjiRepository';
+import type { KanjiRepository } from '@/application/ports/repositories/KanjiRepository';
 import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
 
 export class IndexedDbKanjiRepository implements KanjiRepository {

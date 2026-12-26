@@ -2,7 +2,7 @@ import type {
   ComponentEntry,
   KanjiComponentsEntry,
 } from '@/domain/entities/kanji';
-import type { ComponentRepository } from '@/domain/repositories/ComponentRepository';
+import type { ComponentRepository } from '@/application/ports/repositories/ComponentRepository';
 import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
 
 export class IndexedDbComponentRepository implements ComponentRepository {

@@ -10,10 +10,17 @@ export interface KanjiVGStrokeNumber {
   n: number;
 }
 
+export interface KanjiStrokeGroup {
+  element: string;
+  position?: string;
+  strokeIndices: number[];
+}
+
 export interface KanjiStrokeData {
   code: string;
   paths: KanjiVGStroke[];
   nums: KanjiVGStrokeNumber[];
+  groups?: KanjiStrokeGroup[];
 }
 
 export interface StrokeCacheRecord extends KanjiStrokeData {

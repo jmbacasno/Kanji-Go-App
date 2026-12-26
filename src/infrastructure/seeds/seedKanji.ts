@@ -1,5 +1,5 @@
 import type { JlptLevel, KanjiEntry, KanjiWord } from '@/domain/entities/kanji';
-import type { KanjiRepository } from '@/domain/repositories/KanjiRepository';
+import type { KanjiRepository } from '@/application/ports/repositories/KanjiRepository';
 
 const DEFAULT_KANJI_DATA_URL = '/data/kanji.json';
 const DEFAULT_WORDS_DATA_URL = '/data/words.json';

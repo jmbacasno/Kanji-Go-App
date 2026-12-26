@@ -5,8 +5,7 @@ export type StudyGoalId =
   | 'jlpt-n4'
   | 'jlpt-n3'
   | 'jlpt-n2'
-  | 'jlpt-n1'
-  | 'all-jlpt';
+  | 'jlpt-n1';
 
 export type GoalType = StudyGoalId;
 
@@ -49,16 +48,16 @@ export type LibrarySortOption =
   | 'stroke-count'
   | 'recently-updated';
 
+export type LibrarySortDirection = 'asc' | 'desc';
+
+export type LibraryGroupBy = 'none' | 'jlpt' | 'grade' | 'stroke' | 'status';
+
 export interface RadicalEntry {
   radical: string;
   radicalNumber: number;
   strokes: number;
   meanings: string[];
   variants: string[];
-}
-
-export interface LibraryRadicalOption extends RadicalEntry {
-  count: number;
 }
 
 export interface ComponentEntry {
@@ -90,16 +89,15 @@ export interface KanjiFilterQuery {
   level?: LibraryLevelFilter;
   status: LibraryStatusFilter;
   studyList?: LibraryStudyListFilter;
-  radical?: string | null;
   components?: string[];
   sortBy: LibrarySortOption;
+  sortDirection?: LibrarySortDirection;
 }
 
 export interface FilteredKanjiResult {
   items: KanjiEntry[];
   totalCount: number;
   levelOptions: LibraryLevelOption[];
-  radicalOptions: LibraryRadicalOption[];
   componentOptions: LibraryComponentOption[];
   defaultLevel: LibraryLevelFilter;
 }

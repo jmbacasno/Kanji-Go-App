@@ -41,5 +41,31 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ['src/shared/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/domain',
+                '@/domain/**',
+                '@/application',
+                '@/application/**',
+                '@/infrastructure',
+                '@/infrastructure/**',
+                '@/presentation',
+                '@/presentation/**',
+              ],
+              message:
+                'Shared utilities must remain pure and cannot import from higher layers.',
+            },
+          ],
+        },
+      ],
+    },
   }
 );

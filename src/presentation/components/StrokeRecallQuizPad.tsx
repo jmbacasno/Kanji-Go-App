@@ -4,15 +4,27 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   CheckCircle2,
+  HelpCircle,
   Lightbulb,
   RotateCcw,
 } from 'lucide-react';
-import type { KanjiStrokeData } from '@/domain/entities/stroke';
+import type { KanjiStrokeData, KanjiStrokeGroup } from '@/domain/entities/stroke';
 import { StrokeArrowBadge } from '@/presentation/components/StrokeArrowBadge';
+import { Button } from '@/presentation/components/ui/primitives';
+import { queryKeys } from '@/presentation/hooks/queryKeys';
+import { useUserQuery } from '@/presentation/hooks/useAppData';
+import { useAppServices } from '@/presentation/hooks/useAppServices';
+import { useStrokes } from '@/presentation/hooks/useStrokes';
+import {
+  playCorrectSound,
+  playIncorrectSound,
+  playStrokeMatchSound,
+} from '@/presentation/hooks/soundEffects';
 import {
   getAngleAtSampleIndex,
   polylineLength,
@@ -27,63 +39,216 @@ import {
   pointsToSvgPath,
   sampleSvgPath,
 } from '@/presentation/utils/svgPathSampler';
-import {
-  playCorrectSound,
-  playIncorrectSound,
-  playStrokeMatchSound,
-} from '@/presentation/hooks/soundEffects';
-import { useSettingsQuery } from '@/presentation/hooks/useAppData';
-import { useStrokes } from '@/presentation/hooks/useStrokes';
 
 export interface StrokeRecallResult {
   totalStrokes: number;
   totalMistakes: number;
   usedHint: boolean;
+  missingElement?: string;
+  missingPosition?: string;
+  fallbackToFull?: boolean;
 }
 
 interface StrokeRecallQuizPadProps {
   character: string;
+  missingComponentMode?: boolean;
+  targetGroupIndex?: number;
+  selectionSeed?: string;
   onComplete?: (result: StrokeRecallResult) => void;
 }
 
 interface InnerRecallPadProps {
   character: string;
   strokeData: KanjiStrokeData;
+  missingComponentMode: boolean;
+  targetGroupIndex?: number;
+  selectionSeed: string;
   onComplete?: (result: StrokeRecallResult) => void;
 }
 
-function getMismatchMessage(strokeNumber: number, reason?: MatchFailure): string {
+function hashSeed(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.abs(hash);
+}
+
+function selectMissingComponentGroup(
+  groups: readonly KanjiStrokeGroup[] | undefined,
+  totalStrokes: number,
+  seedKey: string
+): KanjiStrokeGroup | null {
+  if (!groups || groups.length < 2 || totalStrokes < 3) {
+    return null;
+  }
+
+  const valid = groups.filter(
+    (g) =>
+      g.strokeIndices.length >= 1 &&
+      g.strokeIndices.length < totalStrokes &&
+      totalStrokes - g.strokeIndices.length >= 1
+  );
+  if (valid.length === 0) return null;
+
+  const multiStroke = valid.filter((g) => g.strokeIndices.length >= 2);
+  const candidates = multiStroke.length > 0 ? multiStroke : valid;
+  return candidates[hashSeed(seedKey) % candidates.length];
+}
+
+const POSITION_LABELS: Record<string, string> = {
+  kamae: 'enclosure',
+  kamae1: 'enclosure',
+  kamae2: 'enclosure',
+  tare: 'top-left',
+  nyo: 'bottom-left',
+  nyoc: 'bottom-left',
+};
+
+function formatGroupPositionLabel(position?: string): string {
+  if (!position) return 'part';
+  const normalized = position.replace(/\d+$/, '').trim();
+  const mapped = POSITION_LABELS[position] ?? POSITION_LABELS[normalized];
+  if (mapped) return `${mapped} part`;
+  return `${normalized.replace(/-/g, ' ')} part`;
+}
+
+function getMismatchMessage(
+  stepNumber: number,
+  isMissingMode: boolean,
+  reason?: MatchFailure
+): string {
+  const label = isMissingMode ? `missing stroke ${stepNumber}` : `stroke ${stepNumber}`;
   switch (reason) {
     case 'wrong-order':
-      return `That looks like a later stroke — draw stroke ${strokeNumber} first`;
+      return `That looks like a later stroke — draw ${label} first`;
     case 'wrong-direction':
-      return `Right shape, wrong direction for stroke ${strokeNumber}`;
+      return `Right shape, wrong direction for ${label}`;
     case 'too-short':
-      return `Stroke ${strokeNumber} was too short`;
+      return `${label[0].toUpperCase()}${label.slice(1)} was too short`;
     case 'wrong-start':
-      return `Start closer to where stroke ${strokeNumber} begins`;
+      return `Start closer to where ${label} begins`;
     case 'wrong-end':
-      return `End closer to where stroke ${strokeNumber} finishes`;
+      return `End closer to where ${label} finishes`;
     case 'wrong-angle':
-      return `Check the angle of stroke ${strokeNumber}`;
+      return `Check the angle of ${label}`;
     default:
-      return `Not quite stroke ${strokeNumber}`;
+      return `Not quite ${label}`;
   }
 }
 
 function InnerRecallPad({
   character,
   strokeData,
+  missingComponentMode,
+  targetGroupIndex,
+  selectionSeed,
   onComplete,
 }: InnerRecallPadProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const { settings } = useSettingsQuery();
-  const soundEnabled = settings.soundEnabled ?? true;
+  const { kanjiService } = useAppServices();
+  const { user } = useUserQuery();
+  const soundEnabled = user.soundEnabled ?? true;
+
+  const missingGroup = useMemo(() => {
+    if (!missingComponentMode) return null;
+    if (targetGroupIndex !== undefined) {
+      const pinned = strokeData.groups?.[targetGroupIndex];
+      if (
+        pinned &&
+        pinned.strokeIndices.length >= 1 &&
+        pinned.strokeIndices.length < strokeData.paths.length
+      ) {
+        return pinned;
+      }
+    }
+    return selectMissingComponentGroup(
+      strokeData.groups,
+      strokeData.paths.length,
+      selectionSeed
+    );
+  }, [
+    missingComponentMode,
+    targetGroupIndex,
+    strokeData.groups,
+    strokeData.paths.length,
+    selectionSeed,
+  ]);
+
+  const isMissingMode = Boolean(missingGroup);
+  const isFallbackToFull = missingComponentMode && !missingGroup;
+
+  const { targetIndices, anchorIndices } = useMemo(() => {
+    if (!missingGroup) {
+      return {
+        targetIndices: strokeData.paths.map((_, idx) => idx),
+        anchorIndices: [] as number[],
+      };
+    }
+    const targetSet = new Set(missingGroup.strokeIndices);
+    const targets = strokeData.paths
+      .map((_, idx) => idx)
+      .filter((idx) => targetSet.has(idx));
+    const anchors = strokeData.paths
+      .map((_, idx) => idx)
+      .filter((idx) => !targetSet.has(idx));
+    return { targetIndices: targets, anchorIndices: anchors };
+  }, [missingGroup, strokeData.paths]);
+
+  const targetPaths = useMemo(
+    () => targetIndices.map((idx) => strokeData.paths[idx]),
+    [targetIndices, strokeData.paths]
+  );
+
+  const sampledStrokes = useMemo<SampledStroke[]>(() => {
+    return targetPaths
+      .map((p) => sampleSvgPath(p.d, 32))
+      .filter((s): s is SampledStroke => Boolean(s));
+  }, [targetPaths]);
+
+  const missingBounds = useMemo(() => {
+    if (!isMissingMode || sampledStrokes.length === 0) return null;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const stroke of sampledStrokes) {
+      for (const pt of stroke.points) {
+        if (pt.x < minX) minX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y > maxY) maxY = pt.y;
+      }
+    }
+    if (!Number.isFinite(minX)) return null;
+    const pad = 4;
+    const x = Math.max(2.5, minX - pad);
+    const y = Math.max(2.5, minY - pad);
+    const right = Math.min(106.5, maxX + pad);
+    const bottom = Math.min(106.5, maxY + pad);
+    return {
+      x,
+      y,
+      width: Math.max(10, right - x),
+      height: Math.max(10, bottom - y),
+    };
+  }, [isMissingMode, sampledStrokes]);
+
+  const totalTargetStrokes = sampledStrokes.length;
+
+  const initialMessage = isMissingMode
+    ? `Draw the missing ${formatGroupPositionLabel(missingGroup?.position)} (${totalTargetStrokes} ${totalTargetStrokes === 1 ? 'stroke' : 'strokes'}).`
+    : isFallbackToFull
+      ? 'Single-part kanji — draw stroke 1 from memory.'
+      : 'Draw stroke 1 from memory.';
+
   const [matchedCount, setMatchedCount] = useState<number>(0);
   const [strokeMistakes, setStrokeMistakes] = useState<number>(0);
   const [totalMistakes, setTotalMistakes] = useState<number>(0);
   const [usedHint, setUsedHint] = useState<boolean>(false);
   const [showHint, setShowHint] = useState<boolean>(false);
+  const [showPartClue, setShowPartClue] = useState<boolean>(false);
   const [activeDraw, setActiveDraw] = useState<StrokePoint[] | null>(null);
   const [lastMissedPath, setLastMissedPath] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -91,17 +256,21 @@ function InnerRecallPad({
     text: string;
   }>({
     tone: 'neutral',
-    text: 'Draw stroke 1 from memory.',
+    text: initialMessage,
   });
 
-  const sampledStrokes = useMemo<SampledStroke[]>(() => {
-    return strokeData.paths
-      .map((p) => sampleSvgPath(p.d, 32))
-      .filter((s): s is SampledStroke => Boolean(s));
-  }, [strokeData]);
+  const clueQuery = useQuery({
+    queryKey: [
+      ...queryKeys.kanjiLibrary,
+      'component-clue',
+      missingGroup?.element ?? '',
+    ],
+    queryFn: () =>
+      kanjiService.getComponentByGlyph(missingGroup?.element ?? ''),
+    enabled: isMissingMode && Boolean(missingGroup?.element) && showPartClue,
+  });
 
-  const totalStrokes = sampledStrokes.length;
-  const isComplete = matchedCount >= totalStrokes && totalStrokes > 0;
+  const isComplete = matchedCount >= totalTargetStrokes && totalTargetStrokes > 0;
   const showStartGuide = !isComplete && matchedCount === 0 && !showHint;
 
   const toSvgCoords = (e: ReactPointerEvent<SVGSVGElement>): StrokePoint | null => {
@@ -159,22 +328,33 @@ function InnerRecallPad({
       setShowHint(false);
       setLastMissedPath(null);
 
-      if (nextMatched >= totalStrokes) {
+      if (nextMatched >= totalTargetStrokes) {
         playCorrectSound(soundEnabled);
         setFeedback({
           tone: 'success',
-          text: `All ${totalStrokes} strokes matched!`,
+          text: isMissingMode
+            ? `Missing part complete! (${totalTargetStrokes}/${totalTargetStrokes} strokes)`
+            : `All ${totalTargetStrokes} strokes matched!`,
         });
         onComplete?.({
-          totalStrokes,
+          totalStrokes: totalTargetStrokes,
           totalMistakes,
           usedHint,
+          ...(isMissingMode
+            ? {
+                missingElement: missingGroup?.element,
+                missingPosition: missingGroup?.position,
+              }
+            : {}),
+          ...(isFallbackToFull ? { fallbackToFull: true } : {}),
         });
       } else {
         playStrokeMatchSound(soundEnabled);
         setFeedback({
           tone: 'success',
-          text: `Stroke ${nextMatched} matched! Draw stroke ${nextMatched + 1}.`,
+          text: isMissingMode
+            ? `Matched! Draw missing stroke ${nextMatched + 1} of ${totalTargetStrokes}.`
+            : `Stroke ${nextMatched} matched! Draw stroke ${nextMatched + 1}.`,
         });
       }
       return;
@@ -191,12 +371,12 @@ function InnerRecallPad({
       setUsedHint(true);
       setFeedback({
         tone: 'hint',
-        text: `3rd miss on stroke ${matchedCount + 1} — follow the dashed hint & arrow.`,
+        text: `3rd miss — follow the dashed hint & arrow for stroke ${matchedCount + 1}.`,
       });
     } else {
       setFeedback({
         tone: 'error',
-        text: `${getMismatchMessage(matchedCount + 1, result.reason)} (${nextStrokeMisses}/3 before hint).`,
+        text: `${getMismatchMessage(matchedCount + 1, isMissingMode, result.reason)} (${nextStrokeMisses}/3 before hint).`,
       });
     }
   };
@@ -211,7 +391,7 @@ function InnerRecallPad({
     setLastMissedPath(null);
     setFeedback({
       tone: 'neutral',
-      text: 'Draw stroke 1 from memory.',
+      text: initialMessage,
     });
   };
 
@@ -233,7 +413,11 @@ function InnerRecallPad({
           onPointerCancel={finishStroke}
           className="w-full h-full touch-none select-none cursor-crosshair"
           role="img"
-          aria-label={`Stroke recall drawing pad for ${character}`}
+          aria-label={
+            isMissingMode
+              ? `Draw the missing component for ${character}`
+              : `Stroke recall drawing pad for ${character}`
+          }
         >
           <g stroke="#EAE5DB" strokeWidth="0.6" strokeDasharray="2.5 2.5" fill="none">
             <line x1="54.5" y1="0" x2="54.5" y2="109" />
@@ -243,6 +427,41 @@ function InnerRecallPad({
             <line x1="0" y1="0" x2="109" y2="109" />
             <line x1="109" y1="0" x2="0" y2="109" />
           </g>
+
+          {missingBounds && !isComplete && (
+            <rect
+              x={missingBounds.x}
+              y={missingBounds.y}
+              width={missingBounds.width}
+              height={missingBounds.height}
+              rx={3}
+              fill="#C83E3B"
+              fillOpacity="0.035"
+              stroke="#C83E3B"
+              strokeOpacity="0.32"
+              strokeWidth="0.8"
+              strokeDasharray="2.5 2"
+              className="pointer-events-none"
+            />
+          )}
+
+          {anchorIndices.length > 0 && (
+            <g
+              fill="none"
+              stroke={isComplete ? '#1C1B19' : '#4A4640'}
+              strokeWidth="4.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="pointer-events-none"
+            >
+              {anchorIndices.map((idx) => (
+                <path
+                  key={`recall-anchor-${strokeData.paths[idx].id}`}
+                  d={strokeData.paths[idx].d}
+                />
+              ))}
+            </g>
+          )}
 
           <AnimatePresence>
             {showStartGuide && startGuidePos && (
@@ -265,10 +484,10 @@ function InnerRecallPad({
             )}
           </AnimatePresence>
 
-          {showHint && !isComplete && strokeData.paths[matchedCount] && (
+          {showHint && !isComplete && targetPaths[matchedCount] && (
             <g className="pointer-events-none">
               <path
-                d={strokeData.paths[matchedCount].d}
+                d={targetPaths[matchedCount].d}
                 fill="none"
                 stroke="#2B4C7E"
                 strokeOpacity="0.48"
@@ -296,7 +515,7 @@ function InnerRecallPad({
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            {strokeData.paths.slice(0, matchedCount).map((stroke) => (
+            {targetPaths.slice(0, matchedCount).map((stroke) => (
               <path key={`recall-matched-${stroke.id}`} d={stroke.d} />
             ))}
           </g>
@@ -327,13 +546,23 @@ function InnerRecallPad({
         </svg>
 
         <div className="absolute bottom-2.5 right-3 font-mono text-xs tabular-nums text-[#5E5A52] bg-[#FAF8F4]/90 px-2 py-0.5 rounded border border-[#E5E1D8] pointer-events-none">
-          {matchedCount} / {totalStrokes}
+          {matchedCount} / {totalTargetStrokes}
         </div>
       </div>
 
+      {isMissingMode && showPartClue && missingGroup?.element && (
+        <div className="w-full max-w-[300px] px-3 py-1.5 rounded-lg border border-[#2B4C7E]/30 bg-[#2B4C7E]/8 text-xs text-center text-[#2B4C7E] dark:text-[#6D94CE]">
+          Missing {formatGroupPositionLabel(missingGroup.position)}:{' '}
+          <span className="font-display font-bold">{missingGroup.element}</span>
+          {clueQuery.data?.meanings?.[0]
+            ? ` — ${clueQuery.data.meanings.slice(0, 2).join(', ')}`
+            : ''}
+        </div>
+      )}
+
       <div className="flex items-center justify-between gap-2 w-full max-w-[300px]">
         <div
-          className={`text-xs flex items-center gap-1.5 ${
+          className={`text-xs flex items-center gap-1.5 min-w-0 ${
             feedback.tone === 'success'
               ? 'text-[#2E7D5B] dark:text-[#57B389] font-medium'
               : feedback.tone === 'error'
@@ -352,14 +581,32 @@ function InnerRecallPad({
           <span>{feedback.text}</span>
         </div>
 
-        <button
-          type="button"
-          onClick={handleReset}
-          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-xs font-medium hover:bg-[#F3EFE6] dark:hover:bg-[#22201D] transition-colors shrink-0"
-        >
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Reset</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isMissingMode && !isComplete && missingGroup?.element && (
+            <Button
+              type="button"
+              variant={showPartClue ? 'secondary' : 'outline'}
+              size="sm"
+              onPress={() => setShowPartClue((v) => !v)}
+              aria-pressed={showPartClue}
+              className="text-xs"
+            >
+              <HelpCircle className="size-3.5" aria-hidden="true" />
+              <span>{showPartClue ? 'Hide' : 'Clue'}</span>
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onPress={handleReset}
+            className="text-xs"
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            <span>Reset</span>
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -367,6 +614,9 @@ function InnerRecallPad({
 
 export function StrokeRecallQuizPad({
   character,
+  missingComponentMode = false,
+  targetGroupIndex,
+  selectionSeed,
   onComplete,
 }: StrokeRecallQuizPadProps) {
   const { data: strokeData, isPending, isError, refetch } = useStrokes(character);
@@ -386,22 +636,26 @@ export function StrokeRecallQuizPad({
         <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
           Stroke recall unavailable for {character}.
         </p>
-        <button
+        <Button
           type="button"
-          onClick={() => void refetch()}
-          className="h-8 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-xs font-medium"
+          variant="outline"
+          size="sm"
+          onPress={() => void refetch()}
         >
           Retry
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
     <InnerRecallPad
-      key={`recall-${character}-${strokeData.code}`}
+      key={`recall-${character}-${strokeData.code}-${missingComponentMode ? 'missing' : 'full'}-${targetGroupIndex ?? 'auto'}`}
       character={character}
       strokeData={strokeData}
+      missingComponentMode={missingComponentMode}
+      targetGroupIndex={targetGroupIndex}
+      selectionSeed={selectionSeed ?? character}
       onComplete={onComplete}
     />
   );

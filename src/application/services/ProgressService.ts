@@ -4,15 +4,17 @@ import type {
   MasteryStatus,
   ProgressSnapshotEntry,
 } from '@/domain/entities/progress';
-import type { UnitOfWork } from '@/domain/repositories/UnitOfWork';
+import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
 import {
   computeManualStatusRecord,
   createDefaultKanjiRecord,
-  getLocalDateKey,
   spreadReviewDays,
 } from '@/domain/services/kanjiEngine';
-import { addLocalDaysIso } from '@/domain/services/reviewScheduler';
 import { createFsrsStateForManualStatus } from '@/domain/services/scheduler';
+import {
+  addLocalCalendarDaysIso,
+  toLocalDateKey,
+} from '@/shared/utils/date';
 
 export interface MarkKanjiStatusResult {
   updatedRecord: KanjiProgressRecord;
@@ -30,35 +32,37 @@ export class ProgressService {
     character: string,
     status: MasteryStatus
   ): Promise<MarkKanjiStatusResult> {
-    const existing =
-      (await this.uow.progress.getByCharacter(character)) ??
-      createDefaultKanjiRecord(character);
-    const updatedRecord = computeManualStatusRecord(existing, status);
-    const studiedNewKanji = existing.status === 'new' && status !== 'new';
+    return this.uow.transaction(async () => {
+      const existing =
+        (await this.uow.progress.getByCharacter(character)) ??
+        createDefaultKanjiRecord(character);
+      const updatedRecord = computeManualStatusRecord(existing, status);
+      const studiedNewKanji = existing.status === 'new' && status !== 'new';
 
-    await this.uow.progress.save(updatedRecord);
+      await this.uow.progress.save(updatedRecord);
 
-    if (!studiedNewKanji) {
-      return { updatedRecord };
-    }
+      if (!studiedNewKanji) {
+        return { updatedRecord };
+      }
 
-    const todayKey = getLocalDateKey();
-    const prevLog = (await this.uow.activity.getByDateKey(todayKey)) ?? {
-      dateKey: todayKey,
-      reviewedCount: 0,
-      learnedCount: 0,
-    };
-    const updatedActivityLog: ActivityLogRecord = {
-      ...prevLog,
-      learnedCount: prevLog.learnedCount + 1,
-    };
+      const todayKey = toLocalDateKey();
+      const prevLog = (await this.uow.activity.getByDateKey(todayKey)) ?? {
+        dateKey: todayKey,
+        reviewedCount: 0,
+        learnedCount: 0,
+      };
+      const updatedActivityLog: ActivityLogRecord = {
+        ...prevLog,
+        learnedCount: prevLog.learnedCount + 1,
+      };
 
-    await this.uow.activity.save(updatedActivityLog);
+      await this.uow.activity.save(updatedActivityLog);
 
-    return {
-      updatedRecord,
-      updatedActivityLog,
-    };
+      return {
+        updatedRecord,
+        updatedActivityLog,
+      };
+    });
   }
 
   async bulkMarkStatus(
@@ -87,7 +91,6 @@ export class ProgressService {
     });
 
     const now = new Date();
-    const nowMs = now.getTime();
     const nowIso = now.toISOString();
     const newlyMarkedIds = characters.filter(
       (character) => (currentProgress[character]?.status ?? 'new') !== status
@@ -121,7 +124,9 @@ export class ProgressService {
             status: 'learning',
             correctCount: 0,
             intervalDays: 0,
-            nextReviewAt: prev.inStudyList ? addLocalDaysIso(now, 0) : null,
+            nextReviewAt: prev.inStudyList
+              ? addLocalCalendarDaysIso(now, 0)
+              : null,
             lastReviewedAt: prev.inStudyList ? nowIso : prev.lastReviewedAt,
             fsrs: undefined,
           };
@@ -133,9 +138,7 @@ export class ProgressService {
           7,
           35
         );
-        const nextReviewAt = new Date(
-          nowMs + spreadDays * 86400000
-        ).toISOString();
+        const nextReviewAt = addLocalCalendarDaysIso(now, spreadDays);
         return {
           ...prev,
           status: 'mastered',
@@ -184,12 +187,16 @@ export class ProgressService {
       }
     }
 
-    await Promise.all([
-      toSave.length > 0 ? this.uow.progress.saveMany(toSave) : Promise.resolve(),
-      toDelete.length > 0
-        ? this.uow.progress.deleteMany(toDelete)
-        : Promise.resolve(),
-    ]);
+    await this.uow.transaction(async () => {
+      await Promise.all([
+        toSave.length > 0
+          ? this.uow.progress.saveMany(toSave)
+          : Promise.resolve(),
+        toDelete.length > 0
+          ? this.uow.progress.deleteMany(toDelete)
+          : Promise.resolve(),
+      ]);
+    });
   }
 
   async toggleStudyList(character: string): Promise<KanjiProgressRecord> {

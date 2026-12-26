@@ -1,5 +1,5 @@
 import type { RadicalEntry } from '@/domain/entities/kanji';
-import type { RadicalRepository } from '@/domain/repositories/RadicalRepository';
+import type { RadicalRepository } from '@/application/ports/repositories/RadicalRepository';
 
 const DEFAULT_RADICALS_DATA_URL = '/data/radicals.json';
 

@@ -1,5 +1,5 @@
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { ProgressRepository } from '@/domain/repositories/ProgressRepository';
+import type { ProgressRepository } from '@/application/ports/repositories/ProgressRepository';
 import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
 
 export class IndexedDbProgressRepository implements ProgressRepository {

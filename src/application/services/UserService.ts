@@ -1,8 +1,12 @@
-import type { UserRecord } from '@/domain/entities/user';
-import type { UnitOfWork } from '@/domain/repositories/UnitOfWork';
+import type { ThemePreference, UserRecord } from '@/domain/entities/user';
+import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
+import { normalizeGoalType } from '@/domain/services/studyGoals';
 
 export type UpdateUserInput = Partial<
-  Pick<UserRecord, 'displayName' | 'dateOfBirth'>
+  Pick<
+    UserRecord,
+    'displayName' | 'goalType' | 'dailyReviewTarget' | 'theme' | 'soundEnabled'
+  >
 >;
 
 export class UserService {
@@ -20,12 +24,19 @@ export class UserService {
         partial.displayName !== undefined
           ? partial.displayName.trim()
           : current.displayName,
-      dateOfBirth:
-        partial.dateOfBirth !== undefined
-          ? partial.dateOfBirth?.trim()
-            ? partial.dateOfBirth.trim()
-            : null
-          : current.dateOfBirth,
+      goalType:
+        partial.goalType !== undefined
+          ? normalizeGoalType(partial.goalType)
+          : current.goalType,
+      dailyReviewTarget:
+        partial.dailyReviewTarget !== undefined
+          ? partial.dailyReviewTarget
+          : current.dailyReviewTarget,
+      theme: (partial.theme ?? current.theme) as ThemePreference,
+      soundEnabled:
+        partial.soundEnabled !== undefined
+          ? partial.soundEnabled
+          : current.soundEnabled,
     };
     await this.uow.user.save(nextUser);
     return nextUser;

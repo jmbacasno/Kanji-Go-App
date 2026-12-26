@@ -1,6 +1,6 @@
-import type { ComponentRepository } from '@/domain/repositories/ComponentRepository';
-import type { KanjiRepository } from '@/domain/repositories/KanjiRepository';
-import type { RadicalRepository } from '@/domain/repositories/RadicalRepository';
+import type { ComponentRepository } from '@/application/ports/repositories/ComponentRepository';
+import type { KanjiRepository } from '@/application/ports/repositories/KanjiRepository';
+import type { RadicalRepository } from '@/application/ports/repositories/RadicalRepository';
 import { seedComponents } from '@/infrastructure/seeds/seedComponents';
 import { seedKanji } from '@/infrastructure/seeds/seedKanji';
 import { seedRadicals } from '@/infrastructure/seeds/seedRadicals';

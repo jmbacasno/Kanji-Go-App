@@ -5,7 +5,7 @@ import type {
   KanjiEntry,
 } from '@/domain/entities/kanji';
 import type { BoardSummary, MasteryStatus } from '@/domain/entities/progress';
-import type { UnitOfWork } from '@/domain/repositories/UnitOfWork';
+import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
 import {
   computeFinishEstimate,
   computeGoalProgress,
@@ -20,8 +20,8 @@ import {
 import {
   computeBoardSummary,
   getKanjiRecord,
-  getLocalDateKey,
 } from '@/domain/services/kanjiEngine';
+import { addDaysToDateKey, toLocalDateKey } from '@/shared/utils/date';
 
 const HEATMAP_DAYS = 35;
 const JLPT_LEVELS: readonly JlptLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
@@ -69,23 +69,21 @@ export class StudyDashboardService {
   }
 
   async getHomeOverview(now: Date = new Date()): Promise<HomeOverviewResult> {
-    const [kanjiList, progress, activityLogs, user, settings] =
-      await Promise.all([
-        this.uow.kanji.getAll(),
-        this.uow.progress.getAll(),
-        this.uow.activity.getAll(),
-        this.uow.user.get(),
-        this.uow.settings.get(),
-      ]);
+    const [kanjiList, progress, activityLogs, user] = await Promise.all([
+      this.uow.kanji.getAll(),
+      this.uow.progress.getAll(),
+      this.uow.activity.getAll(),
+      this.uow.user.get(),
+    ]);
 
-    const todayKey = getLocalDateKey(now);
+    const todayKey = toLocalDateKey(now);
     const summary = computeBoardSummary(kanjiList, progress, now);
-    const goalStats = computeGoalProgress(settings.goalType, kanjiList, progress);
+    const goalStats = computeGoalProgress(user.goalType, kanjiList, progress);
     const streakStats = computeStreakStats(activityLogs, todayKey);
     const todayLog = activityLogs[todayKey];
     const todaysKanji = selectTodaysKanji({
       allKanji: kanjiList,
-      goalType: settings.goalType,
+      goalType: user.goalType,
       progress,
       pinnedCharacter: todayLog?.dailyKanjiPick,
     });
@@ -136,21 +134,17 @@ export class StudyDashboardService {
     now: Date,
     remainingInGoal: number
   ): Promise<StudyStatsResult> {
-    const [kanjiList, progress, activityLogs, settings] = await Promise.all([
+    const [kanjiList, progress, activityLogs, user] = await Promise.all([
       this.uow.kanji.getAll(),
       this.uow.progress.getAll(),
       this.uow.activity.getAll(),
-      this.uow.settings.get(),
+      this.uow.user.get(),
     ]);
 
+    const todayKey = toLocalDateKey(now);
     const heatmapDays: HeatmapDayStats[] = [];
     for (let offset = HEATMAP_DAYS - 1; offset >= 0; offset -= 1) {
-      const dt = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() - offset
-      );
-      const key = getLocalDateKey(dt);
+      const key = addDaysToDateKey(todayKey, -offset);
       const log = activityLogs[key];
       const reviewedCount = log?.reviewedCount ?? 0;
       const learnedCount = log?.learnedCount ?? 0;
@@ -195,7 +189,7 @@ export class StudyDashboardService {
     const estimate = computeFinishEstimate({
       remainingKanji: remainingInGoal,
       activityLogs,
-      dailyTarget: settings.dailyReviewTarget,
+      dailyTarget: user.dailyReviewTarget,
       now,
     });
 
@@ -205,7 +199,7 @@ export class StudyDashboardService {
       activeDaysTotal,
       levelBreakdown,
       estimate,
-      goalType: settings.goalType,
+      goalType: user.goalType,
     };
   }
 }

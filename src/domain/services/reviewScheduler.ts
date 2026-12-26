@@ -13,6 +13,11 @@ import {
   serializeFsrsCard,
 } from '@/domain/services/scheduler';
 import { getCumulativeKanjiForGoal } from '@/domain/services/studyGoals';
+import {
+  addDaysToDateKey,
+  addLocalCalendarDaysIso,
+  toLocalDateKey,
+} from '@/shared/utils/date';
 
 export const MASTERED_STREAK_THRESHOLD = 3;
 export const DEFAULT_REVIEW_DAILY_LIMIT = 20;
@@ -27,6 +32,22 @@ export type ReviewDayStatus =
   | 'reviews-available'
   | 'daily-goal-done'
   | 'all-caught-up';
+
+export interface ReviewForecastDay {
+  dateKey: string;
+  count: number;
+  isToday: boolean;
+}
+
+export interface StudyListBreakdown {
+  total: number;
+  overdueCount: number;
+  dueTodayCount: number;
+  learningCount: number;
+  masteredCount: number;
+  unstartedCount: number;
+  averageIntervalDays: number | null;
+}
 
 export interface ReviewDayState {
   status: ReviewDayStatus;
@@ -46,46 +67,13 @@ export interface ReviewDayState {
   nextReviewCount: number;
   streakDays: number;
   nextNewKanji: KanjiEntry | null;
-}
-
-export function toLocalDateKey(input: Date | string = new Date()): string {
-  if (typeof input === 'string') {
-    const bareDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.trim());
-    if (bareDateMatch) {
-      const y = Number(bareDateMatch[1]);
-      const m = Number(bareDateMatch[2]);
-      const d = Number(bareDateMatch[3]);
-      return formatDateParts(new Date(y, m - 1, d));
-    }
-    const parsed = new Date(input);
-    if (!Number.isNaN(parsed.getTime())) {
-      return formatDateParts(parsed);
-    }
-  }
-  if (input instanceof Date && !Number.isNaN(input.getTime())) {
-    return formatDateParts(input);
-  }
-  return formatDateParts(new Date());
-}
-
-function formatDateParts(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  forecast7Days: ReviewForecastDay[];
+  studyListBreakdown: StudyListBreakdown;
+  suggestedKanji: KanjiEntry[];
 }
 
 export function addLocalDaysIso(now: Date, days: number): string {
-  const target = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + days,
-    0,
-    0,
-    0,
-    0
-  );
-  return target.toISOString();
+  return addLocalCalendarDaysIso(now, days);
 }
 
 export function getDailyReviewedIds(
@@ -193,43 +181,165 @@ export function buildReviewQueue(
   return dueEntries.slice(0, safeLimit);
 }
 
-export function selectNextNewKanji(
+function compareLearningOrder(a: KanjiEntry, b: KanjiEntry): number {
+  const freqA =
+    typeof a.frequency === 'number' && a.frequency > 0
+      ? a.frequency
+      : Number.MAX_SAFE_INTEGER;
+  const freqB =
+    typeof b.frequency === 'number' && b.frequency > 0
+      ? b.frequency
+      : Number.MAX_SAFE_INTEGER;
+  if (freqA !== freqB) return freqA - freqB;
+  if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+  if (a.grade !== b.grade) return a.grade - b.grade;
+  return a.unicode.localeCompare(b.unicode);
+}
+
+export function selectSuggestedNewKanji(
   allKanji: readonly KanjiEntry[],
   goalType: GoalType,
-  progress: Record<string, KanjiProgressRecord>
-): KanjiEntry | null {
-  const sortByOrder = (a: KanjiEntry, b: KanjiEntry) => {
-    const freqA =
-      typeof a.frequency === 'number' && a.frequency > 0
-        ? a.frequency
-        : Number.MAX_SAFE_INTEGER;
-    const freqB =
-      typeof b.frequency === 'number' && b.frequency > 0
-        ? b.frequency
-        : Number.MAX_SAFE_INTEGER;
-    if (freqA !== freqB) return freqA - freqB;
-    if (a.strokes !== b.strokes) return a.strokes - b.strokes;
-    if (a.grade !== b.grade) return a.grade - b.grade;
-    return a.unicode.localeCompare(b.unicode);
+  progress: Record<string, KanjiProgressRecord>,
+  limit: number = 6
+): KanjiEntry[] {
+  const safeLimit = Math.max(0, limit);
+  if (safeLimit === 0) return [];
+
+  const picked: KanjiEntry[] = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (entries: KanjiEntry[]) => {
+    for (const entry of entries) {
+      if (picked.length >= safeLimit) return;
+      if (!seen.has(entry.character)) {
+        seen.add(entry.character);
+        picked.push(entry);
+      }
+    }
   };
 
-  const studyListNew = [...allKanji]
+  const studyListNew = allKanji
     .filter(
       (k) =>
         progress[k.character]?.inStudyList === true &&
         (progress[k.character]?.status ?? 'new') === 'new'
     )
-    .sort(sortByOrder);
+    .sort(compareLearningOrder);
+  pushUnique(studyListNew);
 
-  if (studyListNew.length > 0) {
-    return studyListNew[0];
+  if (picked.length < safeLimit) {
+    const goalNew = getCumulativeKanjiForGoal(goalType, allKanji)
+      .filter(
+        (k) =>
+          (progress[k.character]?.status ?? 'new') === 'new' &&
+          !progress[k.character]?.inStudyList
+      )
+      .sort(compareLearningOrder);
+    pushUnique(goalNew);
   }
 
-  const goalNew = getCumulativeKanjiForGoal(goalType, allKanji)
-    .filter((k) => (progress[k.character]?.status ?? 'new') === 'new')
-    .sort(sortByOrder);
+  return picked;
+}
 
-  return goalNew[0] ?? null;
+export function selectNextNewKanji(
+  allKanji: readonly KanjiEntry[],
+  goalType: GoalType,
+  progress: Record<string, KanjiProgressRecord>
+): KanjiEntry | null {
+  return selectSuggestedNewKanji(allKanji, goalType, progress, 1)[0] ?? null;
+}
+
+export function computeReviewForecast(
+  allKanji: readonly KanjiEntry[],
+  progress: Record<string, KanjiProgressRecord>,
+  days: number = 7,
+  now: Date = new Date()
+): ReviewForecastDay[] {
+  const safeDays = Math.max(1, Math.floor(days));
+  const todayKey = toLocalDateKey(now);
+  const counts = new Map<string, number>();
+
+  for (let i = 0; i < safeDays; i += 1) {
+    counts.set(addDaysToDateKey(todayKey, i), 0);
+  }
+
+  for (const entry of allKanji) {
+    const rec = progress[entry.character];
+    if (!rec || !rec.inStudyList) continue;
+    const dueKey = rec.nextReviewAt ? toLocalDateKey(rec.nextReviewAt) : todayKey;
+    const bucketKey = dueKey <= todayKey ? todayKey : dueKey;
+    if (counts.has(bucketKey)) {
+      counts.set(bucketKey, (counts.get(bucketKey) ?? 0) + 1);
+    }
+  }
+
+  const forecast: ReviewForecastDay[] = [];
+  for (let i = 0; i < safeDays; i += 1) {
+    const dateKey = addDaysToDateKey(todayKey, i);
+    forecast.push({
+      dateKey,
+      count: counts.get(dateKey) ?? 0,
+      isToday: i === 0,
+    });
+  }
+  return forecast;
+}
+
+export function computeStudyListBreakdown(
+  allKanji: readonly KanjiEntry[],
+  progress: Record<string, KanjiProgressRecord>,
+  now: Date = new Date()
+): StudyListBreakdown {
+  const todayKey = toLocalDateKey(now);
+  let total = 0;
+  let overdueCount = 0;
+  let dueTodayCount = 0;
+  let learningCount = 0;
+  let masteredCount = 0;
+  let unstartedCount = 0;
+  let intervalSum = 0;
+  let intervalCount = 0;
+
+  for (const entry of allKanji) {
+    const rec = progress[entry.character];
+    if (!rec || !rec.inStudyList) continue;
+    total += 1;
+
+    if (rec.status === 'mastered') {
+      masteredCount += 1;
+    } else if (rec.status === 'learning') {
+      learningCount += 1;
+    } else {
+      unstartedCount += 1;
+    }
+
+    if (!rec.nextReviewAt) {
+      dueTodayCount += 1;
+    } else {
+      const dueKey = toLocalDateKey(rec.nextReviewAt);
+      if (dueKey < todayKey) {
+        overdueCount += 1;
+      } else if (dueKey === todayKey) {
+        dueTodayCount += 1;
+      }
+    }
+
+    if (rec.intervalDays > 0) {
+      intervalSum += rec.intervalDays;
+      intervalCount += 1;
+    }
+  }
+
+  return {
+    total,
+    overdueCount,
+    dueTodayCount,
+    learningCount,
+    masteredCount,
+    unstartedCount,
+    averageIntervalDays:
+      intervalCount > 0 ? Math.round((intervalSum / intervalCount) * 10) / 10 : null,
+  };
 }
 
 export function getNextReviewSummary(
@@ -312,8 +422,11 @@ export function computeReviewDayState(params: {
   const totalDueCount = allDueEntries.length;
   const dueWithinLimitEntries = allDueEntries.slice(0, remainingLimit);
 
-  const nextNewKanji = selectNextNewKanji(allKanji, goalType, progress);
+  const suggestedKanji = selectSuggestedNewKanji(allKanji, goalType, progress, 6);
+  const nextNewKanji = suggestedKanji[0] ?? null;
   const nextReview = getNextReviewSummary(allKanji, progress, now);
+  const forecast7Days = computeReviewForecast(allKanji, progress, 7, now);
+  const studyListBreakdown = computeStudyListBreakdown(allKanji, progress, now);
 
   const computedStreak =
     activityLogs !== undefined
@@ -349,6 +462,9 @@ export function computeReviewDayState(params: {
     nextReviewCount: nextReview.count,
     streakDays: computedStreak,
     nextNewKanji,
+    forecast7Days,
+    studyListBreakdown,
+    suggestedKanji,
   };
 }
 

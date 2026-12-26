@@ -1,22 +1,22 @@
 import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { Settings } from '@/domain/entities/settings';
+import type { QuizHistoryRecord } from '@/domain/entities/quiz';
 import type { UserRecord } from '@/domain/entities/user';
 
 export interface KanjiBackupDto {
   version: number;
   exportedAt: string;
-  user?: Partial<UserRecord>;
-  settings: Partial<Settings>;
+  user: Partial<UserRecord>;
   progress: KanjiProgressRecord[];
   activityLogs: ActivityLogRecord[];
+  quizHistory?: Omit<QuizHistoryRecord, 'id'>[];
 }
 
 export function createBackupDto(
   user: UserRecord,
-  settings: Settings,
   progress: Record<string, KanjiProgressRecord>,
   activityLogs: Record<string, ActivityLogRecord>,
+  quizHistory: readonly QuizHistoryRecord[] = [],
   exportedAt: string = new Date().toISOString()
 ): KanjiBackupDto {
   return {
@@ -24,20 +24,37 @@ export function createBackupDto(
     exportedAt,
     user: {
       displayName: user.displayName,
-      dateOfBirth: user.dateOfBirth,
       onboardingCompletedAt: user.onboardingCompletedAt,
       lastBackupExportAt: exportedAt,
-    },
-    settings: {
-      goalType: settings.goalType,
-      dailyReviewTarget: settings.dailyReviewTarget,
-      theme: settings.theme,
-      soundEnabled: settings.soundEnabled,
+      goalType: user.goalType,
+      dailyReviewTarget: user.dailyReviewTarget,
+      theme: user.theme,
+      soundEnabled: user.soundEnabled,
     },
     progress: Object.values(progress),
     activityLogs: Object.values(activityLogs),
+    quizHistory: quizHistory.map((item) => ({
+      sessionId: item.sessionId,
+      character: item.character,
+      quizSource: item.quizSource,
+      quizType: item.quizType,
+      isCorrect: item.isCorrect,
+      answeredAt: item.answeredAt,
+    })),
   };
 }
+
+const VALID_QUIZ_SOURCES = new Set(['practice', 'deck', 'retry']);
+const VALID_QUIZ_TYPES = new Set([
+  'kanji-to-meaning',
+  'meaning-to-kanji',
+  'word-meaning',
+  'meaning-to-word',
+  'word-reading',
+  'reading-to-word',
+  'stroke-recall',
+  'missing-component',
+]);
 
 export function validateBackupDto(raw: string):
   | { valid: true; payload: KanjiBackupDto }
@@ -50,8 +67,8 @@ export function validateBackupDto(raw: string):
     if (typeof parsed.version !== 'number') {
       return { valid: false, error: 'Missing numeric backup version.' };
     }
-    if (!parsed.settings || typeof parsed.settings !== 'object') {
-      return { valid: false, error: 'Missing settings object in backup.' };
+    if (!parsed.user || typeof parsed.user !== 'object') {
+      return { valid: false, error: 'Missing user object in backup.' };
     }
     if (!Array.isArray(parsed.progress)) {
       return { valid: false, error: 'Backup progress must be an array.' };
@@ -68,6 +85,28 @@ export function validateBackupDto(raw: string):
         !validStatuses.has(item.status)
       ) {
         return { valid: false, error: 'Invalid kanji progress entry detected.' };
+      }
+    }
+
+    if (parsed.quizHistory !== undefined) {
+      if (!Array.isArray(parsed.quizHistory)) {
+        return { valid: false, error: 'Backup quizHistory must be an array.' };
+      }
+      for (const item of parsed.quizHistory) {
+        if (
+          !item ||
+          typeof item.sessionId !== 'string' ||
+          typeof item.character !== 'string' ||
+          !VALID_QUIZ_SOURCES.has(item.quizSource) ||
+          !VALID_QUIZ_TYPES.has(item.quizType) ||
+          typeof item.isCorrect !== 'boolean' ||
+          typeof item.answeredAt !== 'number'
+        ) {
+          return {
+            valid: false,
+            error: 'Invalid quiz history entry detected.',
+          };
+        }
       }
     }
 

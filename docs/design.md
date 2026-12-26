@@ -15,36 +15,44 @@ public/data/
   kanjiComponents.json       # jmdict-simplified KRADFILE kanji decomposition mapping
 src/
   domain/                    # Zero external, React, DOM, UI copy, or storage imports
-    entities/                # kanji, progress, user, settings, activity, quiz, stroke
-    repositories/            # Async repository interfaces & UnitOfWork bundle
+    entities/                # kanji, progress, user, activity, quiz, stroke
     services/                # Pure business rules & FSRS scheduling
   application/               # Imports domain only
     dtos/                    # BackupFileDto.ts (JSON backup schema & validation)
-    services/                # KanjiService, StrokeService, StudyDashboardService, ScannerService, ProgressService, ReviewService, OnboardingService, QuizService, BackupService, UserService, SettingsService
+    ports/                   # External & persistence port interfaces
+      repositories/          # Async repository interfaces & UnitOfWork bundle
+      providers/             # StrokeProvider interface
+    services/                # KanjiService, StrokeService, StudyDashboardService, ScannerService, ProgressService, ReviewService, OnboardingService, QuizService, BackupService, UserService
   infrastructure/            # Persistence, external clients, and dataset seeders
     persistence/
-      dexie/                 # DexieClient and IndexedDb repositories (Kanji, Radicals, Components, Progress, Activity, StrokeCache, User, Settings)
+      dexie/                 # DexieClient and IndexedDb repositories (Kanji, Radicals, Components, Progress, Activity, QuizHistory, StrokeCache, User)
       unitOfWork.ts          # Wires Dexie repositories into UnitOfWork
     external/                # KanjiVgCdnClient (implements StrokeProvider)
     seeds/                   # seedDatabase, seedKanji, seedRadicals, seedComponents
   presentation/              # Consumes repository-backed application services via React Context; type-only imports from domain
     pages/                   # HomePage, KanjiListPage, KanjiDetailPage, SettingsPage, CreditsPage, OnboardingPage, ReviewPage, QuizPage, ScannerPage
     components/              # AppShell, StatusIndicator, Stroke players/pads, QuizQuestionCard, StudyStatsSection, ExtraReviewLimitPicker
+      ui/
+        primitives/          # shadcn-styled React Aria primitives (button, card, field, input, input-group, select)
     hooks/                   # useAppServices, useAppData, useStudyMutations, queryKeys, useFocusNow, useQuizSession, useStrokes, soundEffects
     stores/                  # useUiStore (Zustand store for ephemeral UI state like library filters/scroll)
-    utils/                   # dateKey, goalUi, studyFormatters, quizUi, themeHint, geometry, strokeMatcher, svgPathSampler
+    utils/                   # cn, goalUi, studyFormatters, quizUi, themeHint, geometry, strokeMatcher, svgPathSampler
     context/                 # AppServicesContext & AppServicesProvider (DI-only container)
-    theme/                   # theme.css (Washi Light & Sumi Dark tokens)
+  styles/
+    global.css               # Tailwind v4 + shadcn default oklch theme tokens & React Aria animations
+  shared/                    # Pure general utilities shared across layers (no layer/React/DOM/storage imports)
+    utils/                   # collections (shuffleArray), date (toLocalDateKey)
   composition.ts             # Composition root factory wiring repositories & application services
   main.tsx                   # Entry point bootstrapping QueryClientProvider & AppServicesProvider
 ```
 
 ### Dependency Rules
 1. `domain/` imports nothing from `application/`, `infrastructure/`, `presentation/`, React, DOM, UI strings/locale formatting, or browser storage.
-2. `application/` imports only from `domain/` and `application/dtos/`, exposing cohesive repository-backed application services (`application/services/*`).
-3. `infrastructure/` implements async `domain/repositories/` interfaces using Dexie IndexedDB and static JSON fetches.
+2. `application/` imports only from `domain/` and `application/dtos/`, exposing port interfaces (`application/ports/*`) and cohesive repository-backed application services (`application/services/*`).
+3. `infrastructure/` implements async `application/ports/` interfaces using Dexie IndexedDB and static JSON fetches.
 4. `presentation/` imports runtime behaviors exclusively from `application/` (services via `useAppServices`) and UI helpers from `presentation/utils/`. Only `import type` is permitted from `domain/`, and direct `infrastructure/` imports are forbidden (enforced via `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs`).
-5. Only `src/composition.ts` and `src/main.tsx` wire concrete classes into the application.
+5. `shared/` imports nothing from `domain/`, `application/`, `infrastructure/`, `presentation/`, React, DOM, or browser storage (enforced via `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs`).
+6. Only `src/composition.ts` and `src/main.tsx` wire concrete classes into the application.
 
 ## 2. Data Flow Diagram
 ```mermaid
@@ -56,11 +64,11 @@ flowchart LR
   Pages --> Utils["presentation/utils/* (UI formatting, dates & labels)"]
   Pages --> AppServices["application/services/*"]
   AppServices --> Domain["domain/services/* (pure logic)"]
-  AppServices --> UoW["domain/repositories/UnitOfWork"]
-  AppServices --> StrokePort["domain/repositories/StrokeProvider"]
+  AppServices --> UoW["application/ports/repositories/UnitOfWork"]
+  AppServices --> StrokePort["application/ports/providers/StrokeProvider"]
   UoW -. implemented by .-> PersistenceUoW["infrastructure/persistence/unitOfWork.ts"]
   StrokePort -. implemented by .-> CdnClient["external/KanjiVgCdnClient (KanjiVG CDN)"]
-  PersistenceUoW --> IDB["persistence/dexie/* (Kanji, Progress, Activity, StrokeCache, User, Settings)"]
+  PersistenceUoW --> IDB["persistence/dexie/* (Kanji, Progress, Activity, QuizHistory, StrokeCache, User)"]
   IDB --> DexieClient["DexieClient (IndexedDB + meta)"]
   Comp --> Seeds["infrastructure/seeds/* (startup seedDatabase)"]
   Seeds --> IDB
@@ -72,11 +80,8 @@ flowchart LR
 erDiagram
   USER {
     string displayName
-    string dateOfBirth
     string onboardingCompletedAt
     string lastBackupExportAt
-  }
-  SETTINGS {
     string goalType
     number dailyReviewTarget
     string theme
@@ -133,6 +138,15 @@ erDiagram
     number extraReviewLimit
     string dailyKanjiPick
   }
+  QUIZ_HISTORY {
+    number id PK
+    string sessionId
+    string character
+    string quizSource
+    string quizType
+    boolean isCorrect
+    number answeredAt
+  }
   STROKE_CACHE {
     string character PK
     string code
@@ -141,6 +155,7 @@ erDiagram
     string cachedAt
   }
 
-  SETTINGS ||--o{ ACTIVITY_LOGS : configures_daily_limit
-  SETTINGS ||--o{ KANJI_PROGRESS : configures_target
+  USER ||--o{ ACTIVITY_LOGS : configures_daily_limit
+  USER ||--o{ KANJI_PROGRESS : configures_target
+  KANJI ||--o{ QUIZ_HISTORY : tracks_answers
 ```

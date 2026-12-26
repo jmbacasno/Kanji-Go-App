@@ -1,44 +1,52 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Check, X } from 'lucide-react';
+import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  Check,
+  X,
+} from 'lucide-react';
 import type {
   LibraryComponentOption,
+  LibraryGroupBy,
   LibraryLevelFilter,
   LibraryLevelOption,
-  LibraryRadicalOption,
+  LibrarySortDirection,
   LibrarySortOption,
   LibraryStatusFilter,
   LibraryStudyListFilter,
 } from '@/domain/entities/kanji';
 import { ComponentPickerPanel } from '@/presentation/components/ComponentPickerPanel';
-import { RadicalPickerPanel } from '@/presentation/components/RadicalPickerPanel';
+import { Button } from '@/presentation/components/ui/primitives';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { formatLevelFilterOptionLabel } from '@/presentation/utils/goalUi';
+import { LIBRARY_GROUP_OPTIONS } from '@/presentation/utils/libraryGrouping';
 
-export type FilterSheetTab = 'filter' | 'radical' | 'components' | 'sort';
+export type FilterSheetTab = 'filter' | 'components' | 'sort';
 
 interface LibraryFilterSheetProps {
   initialTab: FilterSheetTab;
   levelOptions: readonly LibraryLevelOption[];
-  radicalOptions: readonly LibraryRadicalOption[];
   componentOptions: readonly LibraryComponentOption[];
   currentLevel: LibraryLevelFilter;
   currentStatus: LibraryStatusFilter;
   currentStudyList: LibraryStudyListFilter;
-  currentRadical: string | null;
   currentComponents: readonly string[];
   currentQuery: string;
   currentSort: LibrarySortOption;
+  currentSortDirection: LibrarySortDirection;
+  currentGroupBy: LibraryGroupBy;
   defaultLevel: LibraryLevelFilter;
   onClose: () => void;
   onApply: (next: {
     level: LibraryLevelFilter;
     status: LibraryStatusFilter;
     studyList: LibraryStudyListFilter;
-    radical: string | null;
     components: string[];
     sortBy: LibrarySortOption;
+    sortDirection: LibrarySortDirection;
+    groupBy: LibraryGroupBy;
   }) => void;
 }
 
@@ -58,37 +66,51 @@ const STUDY_LIST_OPTIONS: { value: LibraryStudyListFilter; label: string }[] = [
 const SORT_OPTIONS: {
   value: LibrarySortOption;
   label: string;
-  description: string;
+  defaultDirection: LibrarySortDirection;
+  ascLabel: string;
+  descLabel: string;
 }[] = [
   {
     value: 'frequency',
     label: 'Frequency',
-    description: 'Most common in print first (unranked last)',
+    defaultDirection: 'asc',
+    ascLabel: 'Most common first (unranked last)',
+    descLabel: 'Least common first (unranked last)',
   },
   {
     value: 'stroke-count',
     label: 'Stroke count',
-    description: 'Fewest strokes first',
+    defaultDirection: 'asc',
+    ascLabel: 'Fewest strokes first',
+    descLabel: 'Most strokes first',
   },
   {
     value: 'recently-updated',
     label: 'Recently updated',
-    description: 'Latest studied or marked first',
+    defaultDirection: 'desc',
+    ascLabel: 'Oldest studied first (unstudied last)',
+    descLabel: 'Latest studied first (unstudied last)',
   },
 ];
+
+function getDefaultSortDirection(
+  sortBy: LibrarySortOption
+): LibrarySortDirection {
+  return sortBy === 'recently-updated' ? 'desc' : 'asc';
+}
 
 export function LibraryFilterSheet({
   initialTab,
   levelOptions,
-  radicalOptions,
   componentOptions,
   currentLevel,
   currentStatus,
   currentStudyList,
-  currentRadical,
   currentComponents,
   currentQuery,
   currentSort,
+  currentSortDirection,
+  currentGroupBy,
   defaultLevel,
   onClose,
   onApply,
@@ -100,11 +122,14 @@ export function LibraryFilterSheet({
     useState<LibraryStatusFilter>(currentStatus);
   const [draftStudyList, setDraftStudyList] =
     useState<LibraryStudyListFilter>(currentStudyList);
-  const [draftRadical, setDraftRadical] = useState<string | null>(currentRadical);
   const [draftComponents, setDraftComponents] = useState<string[]>(() => [
     ...currentComponents,
   ]);
   const [draftSort, setDraftSort] = useState<LibrarySortOption>(currentSort);
+  const [draftSortDirection, setDraftSortDirection] =
+    useState<LibrarySortDirection>(currentSortDirection);
+  const [draftGroupBy, setDraftGroupBy] =
+    useState<LibraryGroupBy>(currentGroupBy);
 
   const componentsPreviewQuery = useQuery({
     queryKey: [
@@ -114,7 +139,6 @@ export function LibraryFilterSheet({
       draftLevel,
       draftStatus,
       draftStudyList,
-      draftRadical ?? 'all-radicals',
       draftComponents.join('|'),
     ],
     queryFn: () =>
@@ -123,9 +147,9 @@ export function LibraryFilterSheet({
         level: draftLevel,
         status: draftStatus,
         studyList: draftStudyList,
-        radical: draftRadical,
         components: draftComponents,
         sortBy: draftSort,
+        sortDirection: draftSortDirection,
       }),
     enabled: activeTab === 'components',
     placeholderData: keepPreviousData,
@@ -143,13 +167,19 @@ export function LibraryFilterSheet({
     );
   };
 
+  const handleSelectDraftSort = (nextSort: LibrarySortOption) => {
+    setDraftSort(nextSort);
+    setDraftSortDirection(getDefaultSortDirection(nextSort));
+  };
+
   const handleReset = () => {
     setDraftLevel(defaultLevel);
     setDraftStatus('all');
     setDraftStudyList('all');
-    setDraftRadical(null);
     setDraftComponents([]);
     setDraftSort('frequency');
+    setDraftSortDirection('asc');
+    setDraftGroupBy('none');
   };
 
   const handleApply = () => {
@@ -157,12 +187,16 @@ export function LibraryFilterSheet({
       level: draftLevel,
       status: draftStatus,
       studyList: draftStudyList,
-      radical: draftRadical,
       components: draftComponents,
       sortBy: draftSort,
+      sortDirection: draftSortDirection,
+      groupBy: draftGroupBy,
     });
     onClose();
   };
+
+  const activeSortMeta =
+    SORT_OPTIONS.find((opt) => opt.value === draftSort) ?? SORT_OPTIONS[0];
 
   return (
     <div
@@ -175,85 +209,72 @@ export function LibraryFilterSheet({
         aria-label={
           activeTab === 'filter'
             ? 'Filter kanji'
-            : activeTab === 'radical'
-              ? 'Filter by radical'
-              : activeTab === 'components'
-                ? 'Filter by components'
-                : 'Sort kanji'
+            : activeTab === 'components'
+              ? 'Filter by components'
+              : 'Sort kanji'
         }
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-h-[84vh] flex flex-col rounded-t-3xl bg-[#FAF8F4] dark:bg-[#1A1815] border-t border-[#E5E1D8] dark:border-[#2C2A25]"
+        className="w-full max-h-[84vh] flex flex-col rounded-t-3xl bg-popover text-popover-foreground border-t border-border"
       >
-        <div className="pt-3 pb-2 px-4 shrink-0 space-y-3 border-b border-[#E5E1D8] dark:border-[#2C2A25]">
-          <div className="w-10 h-1.5 bg-[#D8D2C5] dark:bg-[#3A3731] rounded-full mx-auto" />
+        <div className="pt-3 pb-2 px-4 shrink-0 space-y-3 border-b border-border">
+          <div className="w-10 h-1.5 bg-muted rounded-full mx-auto" />
           <div className="flex items-center justify-between gap-2">
             <div
-              role="tablist"
-              aria-label="Filter, radical, parts, or sort"
-              className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#EAE3D3] dark:bg-[#24221E] overflow-x-auto"
+              role="group"
+              aria-label="Filter, parts, or sort"
+              className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-muted overflow-x-auto"
             >
-              <button
+              <Button
                 type="button"
-                role="tab"
-                aria-selected={activeTab === 'filter'}
-                onClick={() => setActiveTab('filter')}
-                className={`min-h-[40px] px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                variant={activeTab === 'filter' ? 'secondary' : 'ghost'}
+                aria-pressed={activeTab === 'filter'}
+                onPress={() => setActiveTab('filter')}
+                className={`min-h-[40px] px-3 text-xs font-semibold ${
                   activeTab === 'filter'
-                    ? 'bg-white dark:bg-[#1A1815] text-[#1C1B19] dark:text-[#F3EFE6] shadow-xs'
-                    : 'text-[#5E5A52] dark:text-[#A39E93]'
+                    ? 'bg-background text-foreground shadow-xs hover:bg-background data-hovered:bg-background'
+                    : 'text-muted-foreground'
                 }`}
               >
                 Filter
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                role="tab"
-                aria-selected={activeTab === 'radical'}
-                onClick={() => setActiveTab('radical')}
-                className={`min-h-[40px] px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
-                  activeTab === 'radical'
-                    ? 'bg-white dark:bg-[#1A1815] text-[#1C1B19] dark:text-[#F3EFE6] shadow-xs'
-                    : 'text-[#5E5A52] dark:text-[#A39E93]'
-                }`}
-              >
-                Radical{draftRadical ? ` (${draftRadical})` : ''}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'components'}
-                onClick={() => setActiveTab('components')}
-                className={`min-h-[40px] px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                variant={activeTab === 'components' ? 'secondary' : 'ghost'}
+                aria-pressed={activeTab === 'components'}
+                onPress={() => setActiveTab('components')}
+                className={`min-h-[40px] px-3 text-xs font-semibold ${
                   activeTab === 'components'
-                    ? 'bg-white dark:bg-[#1A1815] text-[#1C1B19] dark:text-[#F3EFE6] shadow-xs'
-                    : 'text-[#5E5A52] dark:text-[#A39E93]'
+                    ? 'bg-background text-foreground shadow-xs hover:bg-background data-hovered:bg-background'
+                    : 'text-muted-foreground'
                 }`}
               >
                 Parts{draftComponents.length > 0 ? ` (${draftComponents.length})` : ''}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                role="tab"
-                aria-selected={activeTab === 'sort'}
-                onClick={() => setActiveTab('sort')}
-                className={`min-h-[40px] px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                variant={activeTab === 'sort' ? 'secondary' : 'ghost'}
+                aria-pressed={activeTab === 'sort'}
+                onPress={() => setActiveTab('sort')}
+                className={`min-h-[40px] px-3 text-xs font-semibold ${
                   activeTab === 'sort'
-                    ? 'bg-white dark:bg-[#1A1815] text-[#1C1B19] dark:text-[#F3EFE6] shadow-xs'
-                    : 'text-[#5E5A52] dark:text-[#A39E93]'
+                    ? 'bg-background text-foreground shadow-xs hover:bg-background data-hovered:bg-background'
+                    : 'text-muted-foreground'
                 }`}
               >
                 Sort
-              </button>
+              </Button>
             </div>
 
-            <button
+            <Button
               type="button"
-              onClick={onClose}
+              variant="ghost"
+              size="icon-lg"
+              onPress={onClose}
               aria-label="Close sheet"
-              className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-[#5E5A52] dark:text-[#A39E93]"
+              className="text-muted-foreground"
             >
-              <X className="w-5 h-5" />
-            </button>
+              <X className="size-5" />
+            </Button>
           </div>
         </div>
 
@@ -261,77 +282,62 @@ export function LibraryFilterSheet({
           {activeTab === 'filter' ? (
             <>
               <div className="space-y-2.5">
-                <h2 className="font-display text-sm font-bold text-[#1C1B19] dark:text-[#F3EFE6]">
-                  Status
-                </h2>
+                <h2 className="font-display text-sm font-bold">Status</h2>
                 <div className="grid grid-cols-2 gap-2">
                   {STATUS_OPTIONS.map((opt) => {
                     const selected = draftStatus === opt.value;
                     return (
-                      <button
+                      <Button
                         key={opt.value}
                         type="button"
+                        variant={selected ? 'default' : 'outline'}
                         aria-pressed={selected}
-                        onClick={() => setDraftStatus(opt.value)}
-                        className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-medium flex items-center justify-between transition-colors ${
-                          selected
-                            ? 'border-[#C83E3B] bg-[#C83E3B]/10 text-[#C83E3B] dark:text-[#F06B68]'
-                            : 'border-[#DDD6C6] dark:border-[#2C2A25] bg-white dark:bg-[#22201D] text-[#1C1B19] dark:text-[#F3EFE6]'
-                        }`}
+                        onPress={() => setDraftStatus(opt.value)}
+                        className="min-h-[44px] px-3.5 text-xs justify-between"
                       >
                         <span>{opt.label}</span>
-                        {selected && <Check className="w-4 h-4 shrink-0" />}
-                      </button>
+                        {selected && <Check className="size-4 shrink-0" />}
+                      </Button>
                     );
                   })}
                 </div>
               </div>
 
               <div className="space-y-2.5">
-                <h2 className="font-display text-sm font-bold text-[#1C1B19] dark:text-[#F3EFE6]">
-                  Study List
-                </h2>
+                <h2 className="font-display text-sm font-bold">Study List</h2>
                 <div className="grid grid-cols-1 gap-2">
                   {STUDY_LIST_OPTIONS.map((opt) => {
                     const selected = draftStudyList === opt.value;
                     return (
-                      <button
+                      <Button
                         key={opt.value}
                         type="button"
+                        variant={selected ? 'default' : 'outline'}
                         aria-pressed={selected}
-                        onClick={() => setDraftStudyList(opt.value)}
-                        className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-medium flex items-center justify-between transition-colors ${
-                          selected
-                            ? 'border-[#C83E3B] bg-[#C83E3B]/10 text-[#C83E3B] dark:text-[#F06B68]'
-                            : 'border-[#DDD6C6] dark:border-[#2C2A25] bg-white dark:bg-[#22201D] text-[#1C1B19] dark:text-[#F3EFE6]'
-                        }`}
+                        onPress={() => setDraftStudyList(opt.value)}
+                        className="min-h-[44px] px-3.5 text-xs justify-between"
                       >
                         <span>{opt.label}</span>
-                        {selected && <Check className="w-4 h-4 shrink-0" />}
-                      </button>
+                        {selected && <Check className="size-4 shrink-0" />}
+                      </Button>
                     );
                   })}
                 </div>
               </div>
 
               <div className="space-y-2.5">
-                <h2 className="font-display text-sm font-bold text-[#1C1B19] dark:text-[#F3EFE6]">
-                  Level
-                </h2>
+                <h2 className="font-display text-sm font-bold">Level</h2>
                 <div className="space-y-1.5">
                   {levelOptions.map((opt) => {
                     const selected = draftLevel === opt.value;
                     return (
-                      <button
+                      <Button
                         key={opt.value}
                         type="button"
+                        variant={selected ? 'default' : 'outline'}
                         aria-pressed={selected}
-                        onClick={() => setDraftLevel(opt.value)}
-                        className={`w-full min-h-[44px] px-3.5 rounded-lg border text-xs font-medium flex items-center justify-between gap-2 transition-colors ${
-                          selected
-                            ? 'border-[#C83E3B] bg-[#C83E3B]/10 text-[#C83E3B] dark:text-[#F06B68]'
-                            : 'border-[#DDD6C6] dark:border-[#2C2A25] bg-white dark:bg-[#22201D] text-[#1C1B19] dark:text-[#F3EFE6]'
-                        }`}
+                        onPress={() => setDraftLevel(opt.value)}
+                        className="w-full min-h-[44px] px-3.5 text-xs justify-between gap-2"
                       >
                         <span className="truncate">
                           {formatLevelFilterOptionLabel(opt)}
@@ -340,37 +346,21 @@ export function LibraryFilterSheet({
                           <span className="font-mono tabular-nums text-[11px] opacity-75">
                             {opt.count}
                           </span>
-                          {selected && <Check className="w-4 h-4" />}
+                          {selected && <Check className="size-4" />}
                         </span>
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
               </div>
             </>
-          ) : activeTab === 'radical' ? (
-            <div className="space-y-3">
-              <div className="space-y-0.5">
-                <h2 className="font-display text-sm font-bold text-[#1C1B19] dark:text-[#F3EFE6]">
-                  Primary radical
-                </h2>
-                <p className="text-[11px] text-[#5E5A52] dark:text-[#A39E93]">
-                  Grouped by stroke count across all levels.
-                </p>
-              </div>
-              <RadicalPickerPanel
-                options={radicalOptions}
-                selectedRadical={draftRadical}
-                onSelect={setDraftRadical}
-              />
-            </div>
           ) : activeTab === 'components' ? (
             <div className="space-y-3">
               <div className="space-y-0.5">
-                <h2 className="font-display text-sm font-bold text-[#1C1B19] dark:text-[#F3EFE6]">
+                <h2 className="font-display text-sm font-bold">
                   Components (multi-select)
                 </h2>
-                <p className="text-[11px] text-[#5E5A52] dark:text-[#A39E93]">
+                <p className="text-[11px] text-muted-foreground">
                   Combine parts to match kanji across all levels.
                 </p>
               </div>
@@ -383,60 +373,137 @@ export function LibraryFilterSheet({
               />
             </div>
           ) : (
-            <div className="space-y-2">
-              <h2 className="font-display text-sm font-bold text-[#1C1B19] dark:text-[#F3EFE6]">
-                Sort order
-              </h2>
+            <div className="space-y-5">
               <div className="space-y-2">
-                {SORT_OPTIONS.map((opt) => {
-                  const selected = draftSort === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setDraftSort(opt.value)}
-                      className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-lg border text-left flex items-center justify-between gap-3 transition-colors ${
-                        selected
-                          ? 'border-[#C83E3B] bg-[#C83E3B]/10 text-[#1C1B19] dark:text-[#F3EFE6]'
-                          : 'border-[#DDD6C6] dark:border-[#2C2A25] bg-white dark:bg-[#22201D] text-[#1C1B19] dark:text-[#F3EFE6]'
+                <h2 className="font-display text-sm font-bold">Sort by</h2>
+                <div className="space-y-2">
+                  {SORT_OPTIONS.map((opt) => {
+                    const selected = draftSort === opt.value;
+                    const description = selected
+                      ? draftSortDirection === 'asc'
+                        ? opt.ascLabel
+                        : opt.descLabel
+                      : opt.defaultDirection === 'asc'
+                        ? opt.ascLabel
+                        : opt.descLabel;
+                    return (
+                      <Button
+                        key={opt.value}
+                        type="button"
+                        variant={selected ? 'secondary' : 'outline'}
+                        aria-pressed={selected}
+                        onPress={() => handleSelectDraftSort(opt.value)}
+                        className={`w-full h-auto min-h-[52px] px-3.5 py-2.5 text-left justify-between gap-3 whitespace-normal ${
+                          selected ? 'border border-ring' : ''
+                        }`}
+                      >
+                        <div>
+                          <div className="text-xs font-semibold">{opt.label}</div>
+                          <div className="text-[11px] text-muted-foreground font-normal">
+                            {description}
+                          </div>
+                        </div>
+                        {selected && (
+                          <Check className="size-4 shrink-0" aria-hidden="true" />
+                        )}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h2 className="font-display text-sm font-bold">Direction</h2>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={draftSortDirection === 'asc' ? 'default' : 'outline'}
+                    aria-pressed={draftSortDirection === 'asc'}
+                    onPress={() => setDraftSortDirection('asc')}
+                    className="h-auto min-h-[48px] px-3 py-2 text-left flex flex-col items-start justify-center gap-0.5 whitespace-normal"
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                      <ArrowUpNarrowWide className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>Ascending</span>
+                    </span>
+                    <span
+                      className={`text-[10px] leading-tight font-normal ${
+                        draftSortDirection === 'asc'
+                          ? 'text-primary-foreground/80'
+                          : 'text-muted-foreground'
                       }`}
                     >
-                      <div>
-                        <div className="text-xs font-semibold">{opt.label}</div>
-                        <div className="text-[11px] text-[#5E5A52] dark:text-[#A39E93]">
-                          {opt.description}
-                        </div>
-                      </div>
-                      {selected && (
-                        <Check
-                          className="w-4 h-4 text-[#C83E3B] dark:text-[#F06B68] shrink-0"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
+                      {activeSortMeta.ascLabel}
+                    </span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant={draftSortDirection === 'desc' ? 'default' : 'outline'}
+                    aria-pressed={draftSortDirection === 'desc'}
+                    onPress={() => setDraftSortDirection('desc')}
+                    className="h-auto min-h-[48px] px-3 py-2 text-left flex flex-col items-start justify-center gap-0.5 whitespace-normal"
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                      <ArrowDownWideNarrow className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>Descending</span>
+                    </span>
+                    <span
+                      className={`text-[10px] leading-tight font-normal ${
+                        draftSortDirection === 'desc'
+                          ? 'text-primary-foreground/80'
+                          : 'text-muted-foreground'
+                      }`}
+                    >
+                      {activeSortMeta.descLabel}
+                    </span>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h2 className="font-display text-sm font-bold">Group by</h2>
+                <div className="grid grid-cols-2 gap-2">
+                  {LIBRARY_GROUP_OPTIONS.map((opt) => {
+                    const selected = draftGroupBy === opt.value;
+                    return (
+                      <Button
+                        key={opt.value}
+                        type="button"
+                        variant={selected ? 'default' : 'outline'}
+                        aria-pressed={selected}
+                        onPress={() => setDraftGroupBy(opt.value)}
+                        className="min-h-[44px] px-3.5 text-xs justify-between"
+                      >
+                        <span>{opt.label}</span>
+                        {selected && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                      </Button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
         </div>
 
-        <div className="shrink-0 px-4 py-3 border-t border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#1A1815] grid grid-cols-2 gap-3">
-          <button
+        <div className="shrink-0 px-4 py-3 border-t border-border bg-popover grid grid-cols-2 gap-3">
+          <Button
             type="button"
-            onClick={handleReset}
-            className="min-h-[48px] px-4 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#22201D] text-sm font-medium text-[#1C1B19] dark:text-[#F3EFE6]"
+            variant="outline"
+            size="lg"
+            onPress={handleReset}
+            className="min-h-[48px]"
           >
             Reset
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            onClick={handleApply}
-            className="min-h-[48px] px-4 rounded-lg bg-[#C83E3B] text-white text-sm font-medium hover:bg-[#AE322F] transition-colors"
+            size="lg"
+            onPress={handleApply}
+            className="min-h-[48px]"
           >
             Apply
-          </button>
+          </Button>
         </div>
       </div>
     </div>

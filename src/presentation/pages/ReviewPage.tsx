@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
+  ArrowUpRight,
   Award,
   BookmarkCheck,
   BookmarkPlus,
@@ -21,6 +22,18 @@ import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { ReviewRating } from '@/domain/entities/progress';
 import type { ReviewQueueItem } from '@/domain/services/reviewScheduler';
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
+import {
+  ReviewForecastCard,
+  ReviewQueuePreviewCard,
+  StudyListBreakdownCard,
+} from '@/presentation/components/ReviewOverviewPanels';
+import {
+  Button,
+  Card,
+  CardContent,
+  buttonVariants,
+} from '@/presentation/components/ui/primitives';
+import { cn } from '@/presentation/utils/cn';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import {
   useKanjiListQuery,
@@ -53,6 +66,13 @@ interface SessionUndoEntry {
   previousCursor: number;
   previousRememberedCharacters: string[];
   previousForgottenCharacters: string[];
+}
+
+function formatGradeLabel(grade: number): string | null {
+  if (grade >= 1 && grade <= 6) return `Grade ${grade}`;
+  if (grade === 8) return 'Secondary';
+  if (grade === 9) return 'Jinmeiyō';
+  return null;
 }
 
 export function ReviewPage() {
@@ -324,360 +344,409 @@ export function ReviewPage() {
   const recapReviewedTotal = lastSessionRecap
     ? lastSessionRecap.rememberedCount + lastSessionRecap.forgottenCharacters.length
     : 0;
-  const primaryWord = currentKanji?.words[0] ?? null;
+  const exampleWords = currentKanji ? currentKanji.words.slice(0, 3) : [];
+  const gradeLabel = currentKanji ? formatGradeLabel(currentKanji.grade) : null;
 
   if (!reviewState) {
     return (
-      <div className="max-w-2xl mx-auto border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl bg-white dark:bg-[#1D1B18] p-10 text-center text-sm text-[#5E5A52] dark:text-[#A39E93]">
-        Loading review queue...
-      </div>
+      <Card className="w-full">
+        <CardContent className="p-10 text-center text-sm text-muted-foreground">
+          Loading review queue...
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       {effectiveScreen === 'overview' && (
         <section className="space-y-6">
-          <header className="border-b border-[#E5E1D8] dark:border-[#2C2A25] pb-5 space-y-1.5">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-[#1F1D1B] dark:text-[#F3EFE6]">
+          <header className="border-b border-border pb-5 space-y-1.5">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
               Flashcard Review
             </h1>
-            <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
+            <p className="text-sm text-muted-foreground">
               Spaced-repetition recall for kanji in your Study List.
             </p>
           </header>
 
           {lastSessionRecap && (
-            <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-5 sm:p-6 space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <Award
-                    className="w-6 h-6 text-[#4C6632] dark:text-[#57B389] shrink-0"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <h2 className="font-display text-lg font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                      Session complete
-                    </h2>
-                    <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                      <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                        {lastSessionRecap.rememberedCount}
-                      </span>{' '}
-                      of{' '}
-                      <span className="font-mono tabular-nums">
-                        {recapReviewedTotal}
-                      </span>{' '}
-                      remembered
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setLastSessionRecap(null)}
-                  aria-label="Dismiss session summary"
-                  className="inline-flex items-center justify-center w-9 h-9 rounded-[6px] text-[#5E5A52] dark:text-[#A39E93] hover:bg-[#FAF8F4] dark:hover:bg-[#24221E] transition-colors shrink-0"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-
-              {recapForgottenEntries.length > 0 ? (
-                <div className="space-y-2 pt-3 border-t border-[#E5E1D8] dark:border-[#2C2A25]">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[#5E5A52] dark:text-[#A39E93]">
-                    Forgotten kanji
-                  </h3>
-                  <ul className="divide-y divide-[#E5E1D8] dark:divide-[#2C2A25] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-xl overflow-hidden">
-                    {recapForgottenEntries.map((entry) => {
-                      const inList = getProgressRecord(entry.character).inStudyList;
-                      return (
-                        <li
-                          key={entry.character}
-                          className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#FAF8F4]/50 dark:bg-[#141311]/40"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="font-display text-2xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6] shrink-0">
-                              {entry.character}
-                            </span>
-                            <span className="text-sm text-[#5E5A52] dark:text-[#A39E93] truncate">
-                              {entry.meanings.join(', ')}
-                            </span>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void toggleStudyList(entry.character);
-                            }}
-                            className={`min-h-[40px] px-3 rounded-[6px] border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-                              inList
-                                ? 'border-[#4C6632]/40 bg-[#4C6632]/10 text-[#4C6632] dark:text-[#57B389]'
-                                : 'border-[#23406B]/40 bg-white dark:bg-[#1D1B18] text-[#23406B] dark:text-[#6D94CE] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D]'
-                            }`}
-                          >
-                            {inList ? (
-                              <>
-                                <BookmarkCheck
-                                  className="w-3.5 h-3.5"
-                                  aria-hidden="true"
-                                />
-                                <span>In Study List</span>
-                              </>
-                            ) : (
-                              <>
-                                <BookmarkPlus
-                                  className="w-3.5 h-3.5"
-                                  aria-hidden="true"
-                                />
-                                <span>+ Study List</span>
-                              </>
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : (
-                <p className="text-xs text-[#5E5A52] dark:text-[#A39E93] pt-3 border-t border-[#E5E1D8] dark:border-[#2C2A25]">
-                  None forgotten in this session.
-                </p>
-              )}
-            </div>
-          )}
-
-          {reviewState.status === 'no-started' && (
-            <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-10 text-center space-y-6">
-              <BookOpen
-                className="w-10 h-10 text-[#23406B] dark:text-[#6D94CE] mx-auto"
-                aria-hidden="true"
-              />
-              <div className="space-y-2">
-                <h2 className="font-display text-2xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  Nothing to review yet
-                </h2>
-                <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                  Add kanji to your Study List to mark them Learning and queue
-                  them for review.
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
-                {reviewState.nextNewKanji && (
-                  <Link
-                    to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
-                    className="min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <span>Study a new kanji</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                )}
-                <Link
-                  to="/quiz"
-                  className="min-h-[48px] px-5 rounded-[6px] border border-[#D8D2C5] dark:border-[#2C2A25] text-sm font-medium text-[#1F1D1B] dark:text-[#F3EFE6] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <ListChecks className="w-4 h-4" aria-hidden="true" />
-                  <span>Practice quiz</span>
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {reviewState.status === 'reviews-available' && (
-            <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-8 space-y-6">
-              <div className="grid grid-cols-2 gap-4 pb-5 border-b border-[#E5E1D8] dark:border-[#2C2A25]">
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93]">
-                    Due within today&apos;s limit
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-4xl font-bold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                      {reviewState.dueWithinLimitCount}
-                    </span>
-                    <span className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                      kanji
-                    </span>
-                  </div>
-                  {(reviewState.reviewedTodayCount > 0 ||
-                    reviewState.extraLimit > 0 ||
-                    reviewState.totalDueCount > reviewState.dueWithinLimitCount) && (
-                    <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                      {reviewState.reviewedTodayCount}/
-                      {reviewState.effectiveDailyLimit} reviewed today
-                      {reviewState.extraLimit > 0
-                        ? ` (+${reviewState.extraLimit} extra)`
-                        : ''}
-                      {reviewState.totalDueCount > reviewState.dueWithinLimitCount
-                        ? ` · ${reviewState.totalDueCount} total due`
-                        : ''}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-[#5E5A52] dark:text-[#A39E93] flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Estimated time</span>
-                  </div>
-                  <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                    {estimateReviewMinutesLabel(reviewState.dueWithinLimitCount)}
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <button
-                  type="button"
-                  onClick={handleStartReview}
-                  className="w-full min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <span>Start review</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <Link
-                    to="/quiz"
-                    className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
-                  >
-                    <ListChecks className="w-4 h-4" aria-hidden="true" />
-                    <span>Practice quiz</span>
-                  </Link>
-                  <span className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                    Quizzes don&apos;t change the schedule.
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {reviewState.status === 'all-caught-up' && (
-            <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-8 space-y-6">
-              <div className="text-center space-y-2">
-                <CheckCircle2
-                  className="w-10 h-10 text-[#4C6632] dark:text-[#57B389] mx-auto"
-                  aria-hidden="true"
-                />
-                <p className="font-display text-lg font-bold text-[#4C6632] dark:text-[#57B389]">
-                  お疲れさま
-                </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  All caught up for today
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3 py-4 border-y border-[#E5E1D8] dark:border-[#2C2A25] text-center">
-                <div className="space-y-1">
-                  <div className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                    Reviewed today
-                  </div>
-                  <div className="font-mono text-2xl font-bold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                    {reviewState.reviewedTodayCount}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-xs text-[#5E5A52] dark:text-[#A39E93] inline-flex items-center justify-center gap-1">
-                    <Flame className="w-3.5 h-3.5 text-[#A92F25]" aria-hidden="true" />
-                    <span>Streak</span>
-                  </div>
-                  <div className="font-mono text-2xl font-bold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                    {reviewState.streakDays}{' '}
-                    <span className="font-sans text-xs font-normal text-[#5E5A52] dark:text-[#A39E93]">
-                      {reviewState.streakDays === 1 ? 'day' : 'days'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                    Next review
-                  </div>
-                  <div className="font-mono text-sm font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                    {formatReviewDateLabel(reviewState.nextReviewDateKey, now) ??
-                      'None scheduled'}
-                  </div>
-                  {reviewState.nextReviewCount > 0 && (
-                    <div className="font-mono text-xs tabular-nums text-[#5E5A52] dark:text-[#A39E93]">
-                      {reviewState.nextReviewCount} kanji
+            <Card className="py-5 sm:py-6">
+              <CardContent className="space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <Award
+                      className="w-6 h-6 text-[#4C6632] dark:text-[#57B389] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-card-foreground">
+                        Session complete
+                      </h2>
+                      <p className="text-sm text-muted-foreground">
+                        <span className="font-mono font-semibold tabular-nums text-card-foreground">
+                          {lastSessionRecap.rememberedCount}
+                        </span>{' '}
+                        of{' '}
+                        <span className="font-mono tabular-nums">
+                          {recapReviewedTotal}
+                        </span>{' '}
+                        remembered
+                      </p>
                     </div>
-                  )}
-                </div>
-              </div>
+                  </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
-                {reviewState.nextNewKanji && (
-                  <Link
-                    to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
-                    className="min-h-[48px] px-5 rounded-[6px] bg-[#A92F25] hover:bg-[#8E261E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onPress={() => setLastSessionRecap(null)}
+                    aria-label="Dismiss session summary"
+                    className="text-muted-foreground shrink-0"
                   >
-                    <span>Study a new kanji</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </Button>
+                </div>
+
+                {recapForgottenEntries.length > 0 ? (
+                  <div className="space-y-2 pt-3 border-t border-border">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Forgotten kanji
+                    </h3>
+                    <ul className="divide-y divide-border border border-border rounded-xl overflow-hidden">
+                      {recapForgottenEntries.map((entry) => {
+                        const inList = getProgressRecord(entry.character).inStudyList;
+                        return (
+                          <li
+                            key={entry.character}
+                            className="flex items-center justify-between gap-3 px-4 py-2.5 bg-muted/40"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className="font-display text-2xl font-bold text-card-foreground shrink-0">
+                                {entry.character}
+                              </span>
+                              <span className="text-sm text-muted-foreground truncate">
+                                {entry.meanings.join(', ')}
+                              </span>
+                            </div>
+
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onPress={() => {
+                                void toggleStudyList(entry.character);
+                              }}
+                              className={`min-h-[40px] px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                                inList
+                                  ? 'border-[#4C6632]/40 bg-[#4C6632]/10 text-[#4C6632] dark:text-[#57B389] hover:bg-[#4C6632]/15'
+                                  : 'border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE]'
+                              }`}
+                            >
+                              {inList ? (
+                                <>
+                                  <BookmarkCheck
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>In Study List</span>
+                                </>
+                              ) : (
+                                <>
+                                  <BookmarkPlus
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>+ Study List</span>
+                                </>
+                              )}
+                            </Button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground pt-3 border-t border-border">
+                    None forgotten in this session.
+                  </p>
                 )}
-                <Link
-                  to="/quiz"
-                  className="min-h-[48px] px-5 rounded-[6px] bg-[#23406B] hover:bg-[#1B3356] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <ListChecks className="w-4 h-4" aria-hidden="true" />
-                  <span>Practice quiz</span>
-                </Link>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           )}
 
-          {reviewState.status === 'daily-goal-done' && (
-            <div className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-8 space-y-6">
-              <div className="text-center space-y-2">
-                <Award
-                  className="w-10 h-10 text-[#4C6632] dark:text-[#57B389] mx-auto"
-                  aria-hidden="true"
-                />
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                  Daily goal done
-                </h2>
-                <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                  You reviewed{' '}
-                  <span className="font-mono font-semibold tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
-                    {reviewState.reviewedTodayCount}
-                  </span>{' '}
-                  unique kanji today
-                  {reviewState.extraLimit > 0
-                    ? ` (${reviewState.dailyLimit} goal + ${reviewState.extraLimit} extra)`
-                    : ''}
-                  .{' '}
-                  <span className="font-mono font-semibold tabular-nums text-[#A92F25] dark:text-[#F06B68]">
-                    {reviewState.waitingCount}
-                  </span>{' '}
-                  {reviewState.waitingCount === 1 ? 'kanji is' : 'kanji are'}{' '}
-                  still waiting.
-                </p>
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 xl:col-span-8 space-y-6">
+              {reviewState.status === 'no-started' && (
+                <Card className="py-6 sm:py-10">
+                  <CardContent className="text-center space-y-6">
+                    <BookOpen
+                      className="w-10 h-10 text-[#23406B] dark:text-[#6D94CE] mx-auto"
+                      aria-hidden="true"
+                    />
+                    <div className="space-y-2">
+                      <h2 className="font-display text-2xl font-bold text-card-foreground">
+                        Nothing to review yet
+                      </h2>
+                      <p className="text-sm text-muted-foreground">
+                        Add kanji to your Study List to mark them Learning and queue
+                        them for review.
+                      </p>
+                    </div>
 
-              <ExtraReviewLimitPicker
-                key={`${reviewState.dailyLimit}-${reviewState.waitingCount}`}
-                dailyLimit={reviewState.dailyLimit}
-                waitingCount={reviewState.waitingCount}
-                isBusy={isBusy}
-                onConfirm={(amount) => {
-                  void handleIncreaseLimitAndStart(amount);
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+                      {reviewState.nextNewKanji && (
+                        <Link
+                          to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
+                          className={cn(
+                            buttonVariants({ size: 'lg' }),
+                            'min-h-[48px] px-5 bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold'
+                          )}
+                        >
+                          <span>Study a new kanji</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+                      )}
+                      <Link
+                        to="/quiz"
+                        className={cn(
+                          buttonVariants({ variant: 'outline', size: 'lg' }),
+                          'min-h-[48px] px-5 font-medium'
+                        )}
+                      >
+                        <ListChecks className="w-4 h-4" aria-hidden="true" />
+                        <span>Practice quiz</span>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {reviewState.status === 'reviews-available' && (
+                <Card className="py-6 sm:py-8">
+                  <CardContent className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4 pb-5 border-b border-border">
+                      <div className="space-y-1">
+                        <div className="text-xs font-medium text-muted-foreground">
+                          Due within today&apos;s limit
+                        </div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-mono text-4xl font-bold tabular-nums text-card-foreground">
+                            {reviewState.dueWithinLimitCount}
+                          </span>
+                          <span className="text-sm text-muted-foreground">
+                            kanji
+                          </span>
+                        </div>
+                        {(reviewState.reviewedTodayCount > 0 ||
+                          reviewState.extraLimit > 0 ||
+                          reviewState.totalDueCount > reviewState.dueWithinLimitCount) && (
+                          <p className="text-xs text-muted-foreground">
+                            {reviewState.reviewedTodayCount}/
+                            {reviewState.effectiveDailyLimit} reviewed today
+                            {reviewState.extraLimit > 0
+                              ? ` (+${reviewState.extraLimit} extra)`
+                              : ''}
+                            {reviewState.totalDueCount > reviewState.dueWithinLimitCount
+                              ? ` · ${reviewState.totalDueCount} total due`
+                              : ''}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Estimated time</span>
+                        </div>
+                        <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-card-foreground">
+                          {estimateReviewMinutesLabel(reviewState.dueWithinLimitCount)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <Button
+                        size="lg"
+                        onPress={handleStartReview}
+                        className="w-full min-h-[48px] px-5 bg-[#A92F25] hover:bg-[#8E261E] text-white text-base font-semibold"
+                      >
+                        <span>Start review</span>
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </Button>
+
+                      <div className="flex items-center justify-between gap-3 pt-1">
+                        <Link
+                          to="/quiz"
+                          className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
+                        >
+                          <ListChecks className="w-4 h-4" aria-hidden="true" />
+                          <span>Practice quiz</span>
+                        </Link>
+                        <span className="text-xs text-muted-foreground">
+                          Quizzes don&apos;t change the schedule.
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {reviewState.status === 'all-caught-up' && (
+                <Card className="py-6 sm:py-8">
+                  <CardContent className="space-y-6">
+                    <div className="text-center space-y-2">
+                      <CheckCircle2
+                        className="w-10 h-10 text-[#4C6632] dark:text-[#57B389] mx-auto"
+                        aria-hidden="true"
+                      />
+                      <p className="font-display text-lg font-bold text-[#4C6632] dark:text-[#57B389]">
+                        お疲れさま
+                      </p>
+                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-card-foreground">
+                        All caught up for today
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3 py-4 border-y border-border text-center">
+                      <div className="space-y-1">
+                        <div className="text-xs text-muted-foreground">
+                          Reviewed today
+                        </div>
+                        <div className="font-mono text-2xl font-bold tabular-nums text-card-foreground">
+                          {reviewState.reviewedTodayCount}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="text-xs text-muted-foreground inline-flex items-center justify-center gap-1">
+                          <Flame className="w-3.5 h-3.5 text-[#A92F25]" aria-hidden="true" />
+                          <span>Streak</span>
+                        </div>
+                        <div className="font-mono text-2xl font-bold tabular-nums text-card-foreground">
+                          {reviewState.streakDays}{' '}
+                          <span className="font-sans text-xs font-normal text-muted-foreground">
+                            {reviewState.streakDays === 1 ? 'day' : 'days'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="text-xs text-muted-foreground">
+                          Next review
+                        </div>
+                        <div className="font-mono text-sm font-semibold tabular-nums text-card-foreground">
+                          {formatReviewDateLabel(reviewState.nextReviewDateKey, now) ??
+                            'None scheduled'}
+                        </div>
+                        {reviewState.nextReviewCount > 0 && (
+                          <div className="font-mono text-xs tabular-nums text-muted-foreground">
+                            {reviewState.nextReviewCount} kanji
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+                      {reviewState.nextNewKanji && (
+                        <Link
+                          to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
+                          className={cn(
+                            buttonVariants({ size: 'lg' }),
+                            'min-h-[48px] px-5 bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold'
+                          )}
+                        >
+                          <span>Study a new kanji</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+                      )}
+                      <Link
+                        to="/quiz"
+                        className={cn(
+                          buttonVariants({ size: 'lg' }),
+                          'min-h-[48px] px-5 bg-[#23406B] hover:bg-[#1B3356] text-white font-semibold'
+                        )}
+                      >
+                        <ListChecks className="w-4 h-4" aria-hidden="true" />
+                        <span>Practice quiz</span>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {reviewState.status === 'daily-goal-done' && (
+                <Card className="py-6 sm:py-8">
+                  <CardContent className="space-y-6">
+                    <div className="text-center space-y-2">
+                      <Award
+                        className="w-10 h-10 text-[#4C6632] dark:text-[#57B389] mx-auto"
+                        aria-hidden="true"
+                      />
+                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-card-foreground">
+                        Daily goal done
+                      </h2>
+                      <p className="text-sm text-muted-foreground">
+                        You reviewed{' '}
+                        <span className="font-mono font-semibold tabular-nums text-card-foreground">
+                          {reviewState.reviewedTodayCount}
+                        </span>{' '}
+                        unique kanji today
+                        {reviewState.extraLimit > 0
+                          ? ` (${reviewState.dailyLimit} goal + ${reviewState.extraLimit} extra)`
+                          : ''}
+                        .{' '}
+                        <span className="font-mono font-semibold tabular-nums text-[#A92F25] dark:text-[#F06B68]">
+                          {reviewState.waitingCount}
+                        </span>{' '}
+                        {reviewState.waitingCount === 1 ? 'kanji is' : 'kanji are'}{' '}
+                        still waiting.
+                      </p>
+                    </div>
+
+                    <ExtraReviewLimitPicker
+                      key={`${reviewState.dailyLimit}-${reviewState.waitingCount}`}
+                      dailyLimit={reviewState.dailyLimit}
+                      waitingCount={reviewState.waitingCount}
+                      isBusy={isBusy}
+                      onConfirm={(amount) => {
+                        void handleIncreaseLimitAndStart(amount);
+                      }}
+                    />
+
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <Link
+                        to="/quiz"
+                        className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
+                      >
+                        <ListChecks className="w-4 h-4" aria-hidden="true" />
+                        <span>Practice quiz</span>
+                      </Link>
+                      <span className="text-xs text-muted-foreground">
+                        Quizzes don&apos;t change the schedule.
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <ReviewQueuePreviewCard
+                allDueEntries={reviewState.allDueEntries}
+                dueWithinLimitCount={reviewState.dueWithinLimitCount}
+                suggestedKanji={reviewState.suggestedKanji}
+                todayKey={todayKey}
+                getProgressRecord={getProgressRecord}
+                onToggleStudyList={(character) => {
+                  void toggleStudyList(character);
                 }}
               />
-
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <Link
-                  to="/quiz"
-                  className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
-                >
-                  <ListChecks className="w-4 h-4" aria-hidden="true" />
-                  <span>Practice quiz</span>
-                </Link>
-                <span className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                  Quizzes don&apos;t change the schedule.
-                </span>
-              </div>
             </div>
-          )}
+
+            <aside className="lg:col-span-5 xl:col-span-4 space-y-6">
+              <ReviewForecastCard forecast={reviewState.forecast7Days} />
+              <StudyListBreakdownCard
+                breakdown={reviewState.studyListBreakdown}
+              />
+            </aside>
+          </div>
         </section>
       )}
 
@@ -685,16 +754,16 @@ export function ReviewPage() {
         currentKanji && (
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleExit}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[6px] border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-sm font-medium text-[#1F1D1B] dark:text-[#F3EFE6] hover:bg-[#FAF8F4] dark:hover:bg-[#24221E] transition-colors"
+              <Button
+                variant="outline"
+                onPress={handleExit}
+                className="min-h-[44px] px-3 text-sm font-medium"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
                 <span>Exit</span>
-              </button>
+              </Button>
 
-              <div className="flex items-center gap-2 text-xs text-[#5E5A52] dark:text-[#A39E93]">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 {currentItem?.isRetry && (
                   <>
                     <span className="font-medium text-[#A92F25] dark:text-[#F06B68]">
@@ -703,14 +772,14 @@ export function ReviewPage() {
                     <span aria-hidden="true">·</span>
                   </>
                 )}
-                <span className="font-mono font-medium tabular-nums text-[#1F1D1B] dark:text-[#F3EFE6]">
+                <span className="font-mono font-medium tabular-nums text-foreground">
                   {Math.min(cursor + 1, effectiveQueue.length)} /{' '}
                   {effectiveQueue.length}
                 </span>
               </div>
             </div>
 
-            <div className="h-1.5 w-full bg-[#E5E1D8] dark:bg-[#2C2A25] rounded-full overflow-hidden">
+            <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
               <div
                 className="h-full bg-[#A92F25] transition-all duration-200"
                 style={{
@@ -721,233 +790,277 @@ export function ReviewPage() {
 
             <AnimatePresence mode="wait">
               {effectiveScreen === 'question' ? (
-              <motion.div
-                key={`question-${cursor}-${currentKanji.character}`}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-10 min-h-[380px] flex flex-col justify-between gap-6"
-              >
-                <div className="my-auto py-8 flex flex-col items-center justify-center text-center gap-3">
-                  <span className="font-display text-8xl sm:text-9xl font-bold leading-none text-[#1F1D1B] dark:text-[#F3EFE6] select-none">
-                    {currentKanji.character}
-                  </span>
-                </div>
-
-                <div className="space-y-3 pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25]">
-                  <button
-                    type="button"
-                    onClick={handleShowAnswer}
-                    className="w-full min-h-[48px] px-6 rounded-[6px] bg-[#1F1D1B] hover:bg-[#33302D] dark:bg-[#F3EFE6] dark:hover:bg-[#DFDBD0] text-white dark:text-[#1F1D1B] text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <Eye className="w-4 h-4" aria-hidden="true" />
-                    <span>Show answer</span>
-                  </button>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="hidden sm:inline text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                      Press Space to reveal
+                <motion.div
+                  key={`question-${cursor}-${currentKanji.character}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="bg-card text-card-foreground border border-border rounded-2xl p-6 sm:p-10 min-h-[380px] flex flex-col justify-between gap-6 shadow-xs"
+                >
+                  <div className="my-auto py-8 flex flex-col items-center justify-center text-center gap-3">
+                    <span className="font-display text-8xl sm:text-9xl font-bold leading-none text-card-foreground select-none">
+                      {currentKanji.character}
                     </span>
-                    {undoStack.length > 0 && (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => {
+                  </div>
+
+                  <div className="space-y-3 pt-4 border-t border-border">
+                    <Button
+                      size="lg"
+                      onPress={handleShowAnswer}
+                      className="w-full min-h-[48px] px-6 text-base font-semibold"
+                    >
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                      <span>Show answer</span>
+                    </Button>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="hidden sm:inline text-xs text-muted-foreground">
+                        Press Space to reveal
+                      </span>
+                      {undoStack.length > 0 && (
+                        <Button
+                          variant="link"
+                          size="sm"
+                          isDisabled={isBusy}
+                          onPress={() => {
+                            void handleUndoLastAnswer();
+                          }}
+                          className="ml-auto min-h-[40px] px-3 text-xs font-medium text-[#23406B] dark:text-[#6D94CE]"
+                        >
+                          <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Undo last answer</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={`answer-${cursor}-${currentKanji.character}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="bg-card text-card-foreground border border-border rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-xs"
+                >
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                    <div className="lg:col-span-6 space-y-5">
+                      <div className="flex items-start gap-5">
+                        <div className="w-24 h-24 rounded-xl border border-border bg-muted/60 flex items-center justify-center font-display text-6xl font-bold text-foreground shrink-0">
+                          {currentKanji.character}
+                        </div>
+
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          <p className="text-xs text-muted-foreground">
+                            {currentItem?.isRetry
+                              ? 'End-of-session retry · Schedule unchanged'
+                              : currentRecord && currentRecord.intervalDays > 0
+                                ? `Streak ${currentRecord.correctCount} · Interval ${formatIntervalDays(currentRecord.intervalDays)}`
+                                : 'First review · FSRS 90% recall'}
+                          </p>
+                          <h2 className="font-display text-2xl sm:text-3xl font-bold text-card-foreground text-balance">
+                            {currentKanji.meanings.join(', ')}
+                          </h2>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground pt-0.5">
+                            {currentKanji.level && (
+                              <span className="font-medium text-card-foreground">
+                                JLPT {currentKanji.level}
+                              </span>
+                            )}
+                            {currentKanji.level && gradeLabel && (
+                              <span aria-hidden="true">·</span>
+                            )}
+                            {gradeLabel && <span>{gradeLabel}</span>}
+                            {(currentKanji.level || gradeLabel) && (
+                              <span aria-hidden="true">·</span>
+                            )}
+                            <span className="font-mono tabular-nums">
+                              {currentKanji.strokes}{' '}
+                              {currentKanji.strokes === 1 ? 'stroke' : 'strokes'}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <Link
+                              to={`/kanji/${encodeURIComponent(currentKanji.character)}`}
+                              className="inline-flex items-center gap-0.5 font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline whitespace-nowrap"
+                            >
+                              <span>Kanji details</span>
+                              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
+                        <div className="space-y-0.5">
+                          <div className="text-xs text-muted-foreground">
+                            On&apos;yomi
+                          </div>
+                          <div className="font-display text-base font-semibold text-card-foreground">
+                            {currentKanji.onyomi.join('、') || '—'}
+                          </div>
+                        </div>
+                        <div className="space-y-0.5">
+                          <div className="text-xs text-muted-foreground">
+                            Kun&apos;yomi
+                          </div>
+                          <div className="font-display text-base font-semibold text-card-foreground">
+                            {currentKanji.kunyomi.join('、') || '—'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-6 lg:border-l lg:border-border lg:pl-8 border-t lg:border-t-0 border-border pt-4 lg:pt-0 space-y-2.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="text-xs font-medium text-muted-foreground">
+                          Example words
+                        </div>
+                        {exampleWords.length > 0 && (
+                          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                            {exampleWords.length} of {currentKanji.words.length}
+                          </span>
+                        )}
+                      </div>
+
+                      {exampleWords.length > 0 ? (
+                        <ul className="divide-y divide-border">
+                          {exampleWords.map((word) => (
+                            <li
+                              key={`${word.word}-${word.reading}`}
+                              className="py-2.5 first:pt-1 last:pb-0 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
+                            >
+                              <span className="text-sm text-card-foreground">
+                                <strong className="font-display text-base font-bold">
+                                  {word.word}
+                                </strong>{' '}
+                                <span className="text-muted-foreground">
+                                  ({word.reading})
+                                </span>
+                                {word.romaji && (
+                                  <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                                    {word.romaji}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="text-sm text-muted-foreground">
+                                {word.meanings.join(', ')}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">—</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-border space-y-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <Button
+                        variant="outline"
+                        isDisabled={isBusy}
+                        onPress={() => {
+                          void handleAnswer('again');
+                        }}
+                        className="min-h-[56px] px-3 py-2 border-[#A92F25]/50 bg-[#A92F25]/10 text-[#A92F25] dark:text-[#F06B68] hover:bg-[#A92F25]/15 hover:text-[#A92F25] dark:hover:text-[#F06B68] flex-col gap-0.5"
+                      >
+                        <span className="text-sm font-semibold">Again</span>
+                        <span className="font-mono text-[11px] opacity-80">
+                          {currentItem?.isRetry
+                            ? 'Retry'
+                            : ratingPreviews
+                              ? formatIntervalDays(ratingPreviews.again)
+                              : '1d'}
+                        </span>
+                      </Button>
+
+                      <Button
+                        variant="outline"
+                        isDisabled={isBusy}
+                        onPress={() => {
+                          void handleAnswer('hard');
+                        }}
+                        className="min-h-[56px] px-3 py-2 border-[#B45309]/40 bg-[#B45309]/10 text-[#92400E] dark:text-[#FBBF24] hover:bg-[#B45309]/15 hover:text-[#92400E] dark:hover:text-[#FBBF24] flex-col gap-0.5"
+                      >
+                        <span className="text-sm font-semibold">Hard</span>
+                        <span className="font-mono text-[11px] opacity-80">
+                          {currentItem?.isRetry
+                            ? 'No change'
+                            : ratingPreviews
+                              ? formatIntervalDays(ratingPreviews.hard)
+                              : '2d'}
+                        </span>
+                      </Button>
+
+                      <Button
+                        isDisabled={isBusy}
+                        onPress={() => {
+                          void handleAnswer('good');
+                        }}
+                        className="min-h-[56px] px-3 py-2 bg-[#4C6632] hover:bg-[#3E5328] text-white flex-col gap-0.5"
+                      >
+                        <span className="text-sm font-semibold">Good</span>
+                        <span className="font-mono text-[11px] opacity-90">
+                          {currentItem?.isRetry
+                            ? 'No change'
+                            : ratingPreviews
+                              ? formatIntervalDays(ratingPreviews.good)
+                              : '3d'}
+                        </span>
+                      </Button>
+
+                      <Button
+                        isDisabled={isBusy}
+                        onPress={() => {
+                          void handleAnswer('easy');
+                        }}
+                        className="min-h-[56px] px-3 py-2 bg-[#23406B] hover:bg-[#1B3356] text-white flex-col gap-0.5"
+                      >
+                        <span className="text-sm font-semibold">Easy</span>
+                        <span className="font-mono text-[11px] opacity-90">
+                          {currentItem?.isRetry
+                            ? 'No change'
+                            : ratingPreviews
+                              ? formatIntervalDays(ratingPreviews.easy)
+                              : '8d'}
+                        </span>
+                      </Button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="hidden sm:inline text-xs text-muted-foreground">
+                        1 = Again · 2 = Hard · 3 = Good · 4 = Easy
+                      </span>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        isDisabled={undoStack.length === 0 || isBusy}
+                        onPress={() => {
                           void handleUndoLastAnswer();
                         }}
-                        className="ml-auto inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[6px] text-xs font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline disabled:opacity-50"
+                        className="ml-auto min-h-[44px] px-3 text-xs font-medium text-[#23406B] dark:text-[#6D94CE]"
                       >
                         <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Undo last answer</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key={`answer-${cursor}-${currentKanji.character}`}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className="bg-white dark:bg-[#1D1B18] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6"
-              >
-                <div className="space-y-5">
-                  <div className="flex items-center gap-5">
-                    <div className="w-24 h-24 rounded-xl border border-[#E5E1D8] dark:border-[#2C2A25] bg-[#F7F3EA] dark:bg-[#141311] flex items-center justify-center font-display text-6xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6] shrink-0">
-                      {currentKanji.character}
-                    </div>
-
-                    <div className="space-y-1 min-w-0">
-                      <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                        {currentItem?.isRetry
-                          ? 'End-of-session retry · Schedule unchanged'
-                          : currentRecord && currentRecord.intervalDays > 0
-                            ? `Streak ${currentRecord.correctCount} · Interval ${formatIntervalDays(currentRecord.intervalDays)}`
-                            : 'First review · FSRS 90% recall'}
-                      </p>
-                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                        {currentKanji.meanings.join(', ')}
-                      </h2>
+                      </Button>
                     </div>
                   </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
+        )}
 
-                  <div className="grid grid-cols-2 gap-4 border-y border-[#E5E1D8] dark:border-[#2C2A25] py-3.5">
-                    <div className="space-y-0.5">
-                      <div className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                        On&apos;yomi
-                      </div>
-                      <div className="font-display text-base font-semibold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                        {currentKanji.onyomi.join('、') || '—'}
-                      </div>
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                        Kun&apos;yomi
-                      </div>
-                      <div className="font-display text-base font-semibold text-[#1F1D1B] dark:text-[#F3EFE6]">
-                        {currentKanji.kunyomi.join('、') || '—'}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                      Example word
-                    </div>
-                    {primaryWord ? (
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="text-sm text-[#1F1D1B] dark:text-[#F3EFE6]">
-                          <strong className="font-display text-base font-bold">
-                            {primaryWord.word}
-                          </strong>{' '}
-                          <span className="text-[#5E5A52] dark:text-[#A39E93]">
-                            ({primaryWord.reading})
-                          </span>
-                          {primaryWord.romaji && (
-                            <span className="ml-1.5 font-mono text-xs text-[#7A746A] dark:text-[#8E887D]">
-                              {primaryWord.romaji}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                          {primaryWord.meanings.join(', ')}
-                        </span>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-[#5E5A52] dark:text-[#A39E93]">
-                        —
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-[#E5E1D8] dark:border-[#2C2A25] space-y-3">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => {
-                        void handleAnswer('again');
-                      }}
-                      className="min-h-[56px] px-3 py-2 rounded-[6px] border border-[#A92F25]/50 bg-[#A92F25]/10 text-[#A92F25] dark:text-[#F06B68] hover:bg-[#A92F25]/15 flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50"
-                    >
-                      <span className="text-sm font-semibold">Again</span>
-                      <span className="font-mono text-[11px] opacity-80">
-                        {currentItem?.isRetry
-                          ? 'Retry'
-                          : ratingPreviews
-                            ? formatIntervalDays(ratingPreviews.again)
-                            : '1d'}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => {
-                        void handleAnswer('hard');
-                      }}
-                      className="min-h-[56px] px-3 py-2 rounded-[6px] border border-[#B45309]/40 bg-[#B45309]/10 text-[#92400E] dark:text-[#FBBF24] hover:bg-[#B45309]/15 flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50"
-                    >
-                      <span className="text-sm font-semibold">Hard</span>
-                      <span className="font-mono text-[11px] opacity-80">
-                        {currentItem?.isRetry
-                          ? 'No change'
-                          : ratingPreviews
-                            ? formatIntervalDays(ratingPreviews.hard)
-                            : '2d'}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => {
-                        void handleAnswer('good');
-                      }}
-                      className="min-h-[56px] px-3 py-2 rounded-[6px] bg-[#4C6632] hover:bg-[#3E5328] text-white flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50"
-                    >
-                      <span className="text-sm font-semibold">Good</span>
-                      <span className="font-mono text-[11px] opacity-90">
-                        {currentItem?.isRetry
-                          ? 'No change'
-                          : ratingPreviews
-                            ? formatIntervalDays(ratingPreviews.good)
-                            : '3d'}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => {
-                        void handleAnswer('easy');
-                      }}
-                      className="min-h-[56px] px-3 py-2 rounded-[6px] bg-[#23406B] hover:bg-[#1B3356] text-white flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50"
-                    >
-                      <span className="text-sm font-semibold">Easy</span>
-                      <span className="font-mono text-[11px] opacity-90">
-                        {currentItem?.isRetry
-                          ? 'No change'
-                          : ratingPreviews
-                            ? formatIntervalDays(ratingPreviews.easy)
-                            : '8d'}
-                      </span>
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="hidden sm:inline text-xs text-[#5E5A52] dark:text-[#A39E93]">
-                      1 = Again · 2 = Hard · 3 = Good · 4 = Easy
-                    </span>
-
-                    <button
-                      type="button"
-                      disabled={undoStack.length === 0 || isBusy}
-                      onClick={() => {
-                        void handleUndoLastAnswer();
-                      }}
-                      className="ml-auto inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[6px] border border-[#D8D2C5] dark:border-[#2C2A25] text-xs font-medium text-[#23406B] dark:text-[#6D94CE] hover:bg-[#FAF8F4] dark:hover:bg-[#22201D] disabled:opacity-40 transition-colors"
-                    >
-                      <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Undo last answer</span>
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </section>
-      )}
-
-      {(effectiveScreen === 'overview' && lastSessionRecap) && (
+      {effectiveScreen === 'overview' && lastSessionRecap && (
         <div className="pt-1 text-center">
           <Link
             to="/"
-            className="inline-flex items-center justify-center min-h-[44px] px-4 text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
+            className={cn(
+              buttonVariants({ variant: 'link' }),
+              'min-h-[44px] px-4 text-sm font-medium text-[#23406B] dark:text-[#6D94CE]'
+            )}
           >
             Back to Home
           </Link>

@@ -7,15 +7,11 @@ import type {
   RadicalEntry,
 } from '@/domain/entities/kanji';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { Settings } from '@/domain/entities/settings';
+import type { QuizHistoryRecord } from '@/domain/entities/quiz';
 import type { StrokeCacheRecord } from '@/domain/entities/stroke';
 import type { UserRecord } from '@/domain/entities/user';
 
 export interface StoredUserRow extends UserRecord {
-  id: string;
-}
-
-export interface StoredSettingsRow extends Settings {
   id: string;
 }
 
@@ -33,9 +29,9 @@ export class DexieClient extends Dexie {
   kanjiComponents!: Table<KanjiComponentsEntry, string>;
   kanjiProgress!: Table<KanjiProgressRecord, string>;
   activityLogs!: Table<ActivityLogRecord, string>;
+  quizHistory!: Table<QuizHistoryRecord, number>;
   strokeCache!: Table<StrokeCacheRecord, string>;
   user!: Table<StoredUserRow, string>;
-  settings!: Table<StoredSettingsRow, string>;
   meta!: Table<MetaRecord, string>;
 
   constructor() {
@@ -47,9 +43,9 @@ export class DexieClient extends Dexie {
       kanjiComponents: 'character, *components',
       kanjiProgress: 'character, status, nextReviewAt, inStudyList',
       activityLogs: 'dateKey',
+      quizHistory: '++id, sessionId, character, quizType, answeredAt',
       strokeCache: 'character',
       user: 'id',
-      settings: 'id',
       meta: 'key',
     });
   }

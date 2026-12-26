@@ -12,6 +12,7 @@ import {
   Settings,
   X,
 } from 'lucide-react';
+import { Button } from '@/presentation/components/ui/primitives';
 
 interface AppShellProps {
   children: ReactNode;
@@ -55,12 +56,12 @@ export function AppShell({ children }: AppShellProps) {
   );
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#1C1B19] dark:bg-[#141311] dark:text-[#F3EFE6] flex flex-col md:flex-row">
-      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 border-r border-[#E5E1D8] dark:border-[#2C2A25] bg-[#FAF8F4] dark:bg-[#141311]">
-        <div className="flex h-16 items-center px-6 border-b border-[#E5E1D8] dark:border-[#2C2A25]">
+    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row">
+      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+        <div className="flex h-16 items-center px-6 border-b border-sidebar-border">
           <NavLink
             to="/"
-            className="font-display text-xl font-bold tracking-tight text-[#1C1B19] dark:text-[#F3EFE6] whitespace-nowrap shrink-0"
+            className="font-display text-xl font-bold tracking-tight text-sidebar-foreground whitespace-nowrap shrink-0"
           >
             Kanji Go
           </NavLink>
@@ -73,10 +74,10 @@ export function AppShell({ children }: AppShellProps) {
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                `flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'bg-[#C83E3B]/10 text-[#C83E3B] dark:bg-[#C83E3B]/20 dark:text-[#F06B68]'
-                    : 'text-[#5E5A52] hover:text-[#1C1B19] hover:bg-[#EFECE4]/70 dark:text-[#A39E93] dark:hover:text-[#F3EFE6] dark:hover:bg-[#22201D]'
+                    ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                    : 'text-muted-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent/70'
                 }`
               }
             >
@@ -86,14 +87,14 @@ export function AppShell({ children }: AppShellProps) {
           ))}
         </nav>
 
-        <div className="px-4 py-3 border-t border-[#E5E1D8] dark:border-[#2C2A25]">
+        <div className="px-4 py-3 border-t border-sidebar-border">
           <NavLink
             to="/credits"
             className={({ isActive }) =>
-              `flex items-center gap-2.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              `flex items-center gap-2.5 px-2 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'bg-[#C83E3B]/10 text-[#C83E3B] dark:bg-[#C83E3B]/20 dark:text-[#F06B68]'
-                  : 'text-[#6E695F] hover:text-[#1C1B19] hover:bg-[#EFECE4]/70 dark:text-[#A39E93] dark:hover:text-[#F3EFE6] dark:hover:bg-[#22201D]'
+                  ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                  : 'text-muted-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent/70'
               }`
             }
           >
@@ -104,14 +105,14 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       <div className="flex-1 md:pl-60 flex flex-col min-h-screen pb-20 md:pb-0">
-        <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
           {children}
         </main>
       </div>
 
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#FAF8F4]/95 dark:bg-[#1A1815]/95 backdrop-blur-md border-t border-[#E5E1D8] dark:border-[#2C2A25] grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-background/95 backdrop-blur-md border-t border-border grid grid-cols-5 items-center"
       >
         {MOBILE_PRIMARY_NAV.map(({ to, label, Icon }) => (
           <NavLink
@@ -121,9 +122,7 @@ export function AppShell({ children }: AppShellProps) {
             onClick={() => setMoreOpen(false)}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center h-full min-h-[44px] gap-1 text-[11px] font-medium transition-colors ${
-                isActive
-                  ? 'text-[#C83E3B] dark:text-[#F06B68]'
-                  : 'text-[#5E5A52] dark:text-[#A39E93]'
+                isActive ? 'text-primary' : 'text-muted-foreground'
               }`
             }
           >
@@ -132,19 +131,18 @@ export function AppShell({ children }: AppShellProps) {
           </NavLink>
         ))}
 
-        <button
+        <Button
           type="button"
-          onClick={() => setMoreOpen((open) => !open)}
+          variant="ghost"
+          onPress={() => setMoreOpen((open) => !open)}
           aria-expanded={moreOpen}
-          className={`flex flex-col items-center justify-center h-full min-h-[44px] gap-1 text-[11px] font-medium transition-colors ${
-            moreOpen || isMoreRouteActive
-              ? 'text-[#C83E3B] dark:text-[#F06B68]'
-              : 'text-[#5E5A52] dark:text-[#A39E93]'
+          className={`flex flex-col items-center justify-center h-full min-h-[44px] rounded-none gap-1 text-[11px] font-medium px-1 hover:bg-transparent data-hovered:bg-transparent ${
+            moreOpen || isMoreRouteActive ? 'text-primary' : 'text-muted-foreground'
           }`}
         >
-          <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
+          <MoreHorizontal className="size-5" aria-hidden="true" />
           <span>More</span>
-        </button>
+        </Button>
       </nav>
 
       {moreOpen && (
@@ -157,21 +155,23 @@ export function AppShell({ children }: AppShellProps) {
             aria-modal="true"
             aria-label="More navigation options"
             onClick={(e) => e.stopPropagation()}
-            className="w-full rounded-t-2xl bg-[#FAF8F4] dark:bg-[#1A1815] border-t border-[#E5E1D8] dark:border-[#2C2A25] px-4 pt-3 pb-8 space-y-3"
+            className="w-full rounded-t-2xl bg-background border-t border-border px-4 pt-3 pb-8 space-y-3"
           >
-            <div className="w-10 h-1.5 bg-[#D8D2C5] dark:bg-[#3A3731] rounded-full mx-auto" />
+            <div className="w-10 h-1.5 bg-muted rounded-full mx-auto" />
             <div className="flex items-center justify-between px-2">
               <span className="font-display text-base font-bold">More</span>
-              <button
+              <Button
                 type="button"
-                onClick={() => setMoreOpen(false)}
+                variant="ghost"
+                size="icon-lg"
+                onPress={() => setMoreOpen(false)}
                 aria-label="Close menu"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-[#5E5A52] dark:text-[#A39E93]"
+                className="text-muted-foreground"
               >
-                <X className="w-5 h-5" />
-              </button>
+                <X className="size-5" />
+              </Button>
             </div>
-            <div className="divide-y divide-[#E5E1D8] dark:divide-[#2C2A25] border border-[#E5E1D8] dark:border-[#2C2A25] rounded-xl bg-white dark:bg-[#22201D]">
+            <div className="divide-y divide-border border border-border rounded-xl bg-card">
               {MOBILE_MORE_NAV.map(({ to, label, Icon }) => (
                 <NavLink
                   key={to}
@@ -179,9 +179,7 @@ export function AppShell({ children }: AppShellProps) {
                   onClick={() => setMoreOpen(false)}
                   className={({ isActive }) =>
                     `flex items-center gap-3 px-4 min-h-[52px] text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'text-[#C83E3B] dark:text-[#F06B68]'
-                        : 'text-[#1C1B19] dark:text-[#F3EFE6]'
+                      isActive ? 'text-primary' : 'text-card-foreground'
                     }`
                   }
                 >

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } fro
 import { AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
 import type { KanjiStrokeData } from '@/domain/entities/stroke';
 import { StrokeArrowBadge } from '@/presentation/components/StrokeArrowBadge';
+import { Button } from '@/presentation/components/ui/primitives';
 import {
   distanceBetween,
   getAngleAtSampleIndex,
@@ -16,7 +17,7 @@ import {
   playCorrectSound,
   playStrokeMatchSound,
 } from '@/presentation/hooks/soundEffects';
-import { useSettingsQuery } from '@/presentation/hooks/useAppData';
+import { useUserQuery } from '@/presentation/hooks/useAppData';
 import { useStrokes } from '@/presentation/hooks/useStrokes';
 
 interface GuidedStrokeDragPadProps {
@@ -36,8 +37,8 @@ function InnerGuidedPad({
   onComplete,
 }: InnerGuidedPadProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const { settings } = useSettingsQuery();
-  const soundEnabled = settings.soundEnabled ?? true;
+  const { user } = useUserQuery();
+  const soundEnabled = user.soundEnabled ?? true;
   const [completedStrokes, setCompletedStrokes] = useState<number>(0);
   const [sampleIndex, setSampleIndex] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -259,14 +260,16 @@ function InnerGuidedPad({
           )}
         </div>
 
-        <button
+        <Button
           type="button"
-          onClick={handleReset}
-          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] bg-white dark:bg-[#1D1B18] text-xs font-medium hover:bg-[#F3EFE6] dark:hover:bg-[#22201D] transition-colors shrink-0"
+          variant="outline"
+          size="sm"
+          onPress={handleReset}
+          className="text-xs"
         >
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+          <RotateCcw className="size-3.5" aria-hidden="true" />
           <span>Restart</span>
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -293,13 +296,14 @@ export function GuidedStrokeDragPad({
         <p className="text-xs text-[#5E5A52] dark:text-[#A39E93]">
           Stroke guide unavailable for {character}.
         </p>
-        <button
+        <Button
           type="button"
-          onClick={() => void refetch()}
-          className="h-8 px-3 rounded-lg border border-[#D8D2C5] dark:border-[#2C2A25] text-xs font-medium"
+          variant="outline"
+          size="sm"
+          onPress={() => void refetch()}
         >
           Retry
-        </button>
+        </Button>
       </div>
     );
   }

@@ -11,6 +11,7 @@ import type {
   ProgressSnapshotEntry,
   ReviewRating,
 } from '@/domain/entities/progress';
+import type { QuizHistoryRecord } from '@/domain/entities/quiz';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useUiStore } from '@/presentation/stores/useUiStore';
@@ -19,6 +20,7 @@ function invalidateStudyQueries(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.progressAll }),
     queryClient.invalidateQueries({ queryKey: queryKeys.activityLogs }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.quizHistory }),
     queryClient.invalidateQueries({ queryKey: queryKeys.homeOverview }),
     queryClient.invalidateQueries({ queryKey: queryKeys.studyStats }),
     queryClient.invalidateQueries({ queryKey: queryKeys.reviewDayState }),
@@ -46,14 +48,12 @@ export function useCompleteOnboarding() {
   return useMutation({
     mutationFn: (params: {
       displayName: string;
-      dateOfBirth: string | null;
       goalType: GoalType;
       dailyReviewTarget: number;
       knownCharacters: string[];
     }) => services.onboardingService.completeOnboarding(params),
-    onSuccess: ({ updatedUser, updatedSettings }) => {
+    onSuccess: ({ updatedUser }) => {
       queryClient.setQueryData(queryKeys.user, updatedUser);
-      queryClient.setQueryData(queryKeys.settings, updatedSettings);
       resetLibraryLevel();
       void invalidateStudyQueries(queryClient);
     },
@@ -219,13 +219,16 @@ export function useRecordQuizCompletion() {
     mutationFn: async ({
       answeredCount,
       encounteredCharacters = [],
+      historyEntries = [],
     }: {
       answeredCount: number;
       encounteredCharacters?: readonly string[];
+      historyEntries?: readonly Omit<QuizHistoryRecord, 'id'>[];
     }): Promise<string[]> => {
       const result = await services.quizService.recordCompletion(
         answeredCount,
-        encounteredCharacters
+        encounteredCharacters,
+        historyEntries
       );
       await invalidateStudyQueries(queryClient);
       return result.newlyLearnedCharacters;
@@ -256,17 +259,17 @@ export function useBackupActions() {
   const resetLibraryView = useUiStore((s) => s.resetLibraryView);
 
   const exportBackupJson = useCallback(async () => {
-    const [user, settings, progress, activityLogs] = await Promise.all([
+    const [user, progress, activityLogs, quizHistory] = await Promise.all([
       services.userService.get(),
-      services.settingsService.get(),
       services.progressService.getAll(),
       services.studyDashboardService.getActivityLogs(),
+      services.quizService.getAllHistory(),
     ]);
     return services.backupService.exportFromState(
       user,
-      settings,
       progress,
-      activityLogs
+      activityLogs,
+      quizHistory
     );
   }, [services]);
 
@@ -283,7 +286,6 @@ export function useBackupActions() {
         return result;
       }
       queryClient.setQueryData(queryKeys.user, result.user);
-      queryClient.setQueryData(queryKeys.settings, result.settings);
       resetLibraryView();
       await invalidateStudyQueries(queryClient);
       return { ok: true };
@@ -294,7 +296,6 @@ export function useBackupActions() {
   const resetAllData = useCallback(async () => {
     const fresh = await services.backupService.resetAllData();
     queryClient.setQueryData(queryKeys.user, fresh.user);
-    queryClient.setQueryData(queryKeys.settings, fresh.settings);
     queryClient.setQueryData(queryKeys.progressAll, {});
     queryClient.setQueryData(queryKeys.activityLogs, {});
     resetLibraryView();

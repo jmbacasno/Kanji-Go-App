@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { QuizQuestion } from '@/domain/entities/quiz';
+import type { QuizQuestion, QuizQuestionType } from '@/domain/entities/quiz';
 import type { StrokeRecallResult } from '@/presentation/components/StrokeRecallQuizPad';
 import {
   playCorrectSound,
@@ -7,11 +7,32 @@ import {
   playQuizCompleteSound,
 } from '@/presentation/hooks/soundEffects';
 
+export interface DrawingOutcome {
+  type: 'stroke-recall' | 'missing-component';
+  result: StrokeRecallResult;
+}
+
+export interface QuizRecordedAnswer {
+  character: string;
+  quizType: QuizQuestionType;
+  isCorrect: boolean;
+  answeredAt: number;
+}
+
 export interface QuizSessionSummary {
+  sessionId: string;
   questionCount: number;
   correctCount: number;
   missedCharacters: string[];
   encounteredCharacters: string[];
+  answers: QuizRecordedAnswer[];
+}
+
+function createSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `quiz-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 interface UseQuizSessionOptions {
@@ -26,11 +47,14 @@ export function useQuizSession({
   onComplete,
 }: UseQuizSessionOptions) {
   const [roundKey, setRoundKey] = useState(0);
+  const [sessionId, setSessionId] = useState('');
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [cursor, setCursor] = useState(0);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [strokeOutcome, setStrokeOutcome] =
     useState<StrokeRecallResult | null>(null);
+  const [drawingOutcomes, setDrawingOutcomes] = useState<DrawingOutcome[]>([]);
+  const [answers, setAnswers] = useState<QuizRecordedAnswer[]>([]);
   const [correctCount, setCorrectCount] = useState(0);
   const [missedCharacters, setMissedCharacters] = useState<string[]>([]);
   const [isStarting, setIsStarting] = useState(false);
@@ -52,10 +76,13 @@ export function useQuizSession({
         if (generated.length === 0) return false;
 
         setRoundKey((k) => k + 1);
+        setSessionId(createSessionId());
         setQuestions(generated);
         setCursor(0);
         setSelectedOptionId(null);
         setStrokeOutcome(null);
+        setDrawingOutcomes([]);
+        setAnswers([]);
         setCorrectCount(0);
         setMissedCharacters([]);
         return true;
@@ -67,10 +94,13 @@ export function useQuizSession({
   );
 
   const resetSession = useCallback(() => {
+    setSessionId('');
     setQuestions([]);
     setCursor(0);
     setSelectedOptionId(null);
     setStrokeOutcome(null);
+    setDrawingOutcomes([]);
+    setAnswers([]);
     setCorrectCount(0);
     setMissedCharacters([]);
   }, []);
@@ -78,9 +108,19 @@ export function useQuizSession({
   const handleSelectOption = useCallback(
     (optionId: string) => {
       if (!currentQuestion || selectedOptionId !== null) return;
+      const isCorrect = optionId === currentQuestion.correctOptionId;
       setSelectedOptionId(optionId);
+      setAnswers((prev) => [
+        ...prev,
+        {
+          character: currentQuestion.kanjiCharacter,
+          quizType: currentQuestion.type,
+          isCorrect,
+          answeredAt: Date.now(),
+        },
+      ]);
 
-      if (optionId === currentQuestion.correctOptionId) {
+      if (isCorrect) {
         playCorrectSound(soundEnabled);
         setCorrectCount((c) => c + 1);
       } else {
@@ -98,9 +138,26 @@ export function useQuizSession({
   const handleStrokeComplete = useCallback(
     (result: StrokeRecallResult) => {
       if (!currentQuestion || selectedOptionId !== null) return;
+      const isCorrect = !result.usedHint;
       setStrokeOutcome(result);
+      if (
+        currentQuestion.type === 'stroke-recall' ||
+        currentQuestion.type === 'missing-component'
+      ) {
+        const type = currentQuestion.type;
+        setDrawingOutcomes((prev) => [...prev, { type, result }]);
+      }
+      setAnswers((prev) => [
+        ...prev,
+        {
+          character: currentQuestion.kanjiCharacter,
+          quizType: currentQuestion.type,
+          isCorrect,
+          answeredAt: Date.now(),
+        },
+      ]);
 
-      if (!result.usedHint) {
+      if (isCorrect) {
         setSelectedOptionId('stroke-clean');
         setCorrectCount((c) => c + 1);
       } else {
@@ -124,10 +181,12 @@ export function useQuizSession({
         new Set(questions.map((q) => q.kanjiCharacter))
       );
       await onComplete({
+        sessionId: sessionId || createSessionId(),
         questionCount: questions.length,
         correctCount,
         missedCharacters,
         encounteredCharacters,
+        answers,
       });
       return;
     }
@@ -140,8 +199,10 @@ export function useQuizSession({
     selectedOptionId,
     cursor,
     questions,
+    sessionId,
     correctCount,
     missedCharacters,
+    answers,
     onComplete,
     soundEnabled,
   ]);
@@ -150,7 +211,11 @@ export function useQuizSession({
     if (!keyboardActive || !currentQuestion) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (selectedOptionId === null && currentQuestion.type !== 'stroke-recall') {
+      if (
+        selectedOptionId === null &&
+        currentQuestion.type !== 'stroke-recall' &&
+        currentQuestion.type !== 'missing-component'
+      ) {
         const idx = Number.parseInt(e.key, 10) - 1;
         if (idx >= 0 && idx < currentQuestion.options.length) {
           e.preventDefault();
@@ -182,6 +247,7 @@ export function useQuizSession({
     currentQuestion,
     selectedOptionId,
     strokeOutcome,
+    drawingOutcomes,
     isAnswered,
     isLastQuestion,
     answeredSoFar,

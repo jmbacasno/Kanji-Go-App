@@ -4,11 +4,9 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import type { UpdateSettingsInput } from '@/application/services/SettingsService';
 import type { UpdateUserInput } from '@/application/services/UserService';
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { Settings } from '@/domain/entities/settings';
 import type { UserRecord } from '@/domain/entities/user';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
@@ -49,22 +47,6 @@ export function useUserQuery() {
   return {
     ...query,
     user: query.data ?? services.defaultUser,
-    hydrated: hydrated && query.isFetched,
-  };
-}
-
-export function useSettingsQuery() {
-  const services = useAppServices();
-  const { hydrated } = useAppBootstrap();
-  const query = useQuery<Settings>({
-    queryKey: queryKeys.settings,
-    queryFn: () => services.settingsService.get(),
-    enabled: hydrated,
-  });
-
-  return {
-    ...query,
-    settings: query.data ?? services.defaultSettings,
     hydrated: hydrated && query.isFetched,
   };
 }
@@ -112,26 +94,13 @@ export function useProgressMapQuery() {
 export function useUpdateUser() {
   const services = useAppServices();
   const queryClient = useQueryClient();
+  const resetLibraryLevel = useUiStore((s) => s.resetLibraryLevel);
 
   return useMutation({
     mutationFn: (partial: UpdateUserInput) =>
       services.userService.update(partial),
-    onSuccess: (nextUser) => {
+    onSuccess: (nextUser, partial) => {
       queryClient.setQueryData(queryKeys.user, nextUser);
-    },
-  });
-}
-
-export function useUpdateSettings() {
-  const services = useAppServices();
-  const queryClient = useQueryClient();
-  const resetLibraryLevel = useUiStore((s) => s.resetLibraryLevel);
-
-  return useMutation({
-    mutationFn: (partial: UpdateSettingsInput) =>
-      services.settingsService.update(partial),
-    onSuccess: (nextSettings, partial) => {
-      queryClient.setQueryData(queryKeys.settings, nextSettings);
       if (partial.goalType !== undefined) {
         resetLibraryLevel();
       }

@@ -1,6 +1,6 @@
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { MasteryStatus } from '@/domain/entities/progress';
-import type { UnitOfWork } from '@/domain/repositories/UnitOfWork';
+import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
 import {
   extractUniqueKanjiChars,
   getKanjiRecord,

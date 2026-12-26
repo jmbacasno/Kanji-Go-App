@@ -5,15 +5,10 @@ import { ProgressService } from '@/application/services/ProgressService';
 import { QuizService } from '@/application/services/QuizService';
 import { ReviewService } from '@/application/services/ReviewService';
 import { ScannerService } from '@/application/services/ScannerService';
-import { SettingsService } from '@/application/services/SettingsService';
 import { StrokeService } from '@/application/services/StrokeService';
 import { StudyDashboardService } from '@/application/services/StudyDashboardService';
 import { UserService } from '@/application/services/UserService';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import {
-  DEFAULT_SETTINGS,
-  type Settings,
-} from '@/domain/entities/settings';
 import { DEFAULT_USER, type UserRecord } from '@/domain/entities/user';
 import { createDefaultKanjiRecord } from '@/domain/services/kanjiEngine';
 import { kanjiVgCdnClient } from '@/infrastructure/external/KanjiVgCdnClient';
@@ -23,7 +18,6 @@ import { seedDatabase } from '@/infrastructure/seeds/seedDatabase';
 export interface AppServices {
   initialize: () => Promise<void>;
   defaultUser: UserRecord;
-  defaultSettings: Settings;
   createDefaultProgressRecord: (character: string) => KanjiProgressRecord;
   progressService: ProgressService;
   reviewService: ReviewService;
@@ -35,7 +29,6 @@ export interface AppServices {
   quizService: QuizService;
   backupService: BackupService;
   userService: UserService;
-  settingsService: SettingsService;
 }
 
 export function createAppServices(): AppServices {
@@ -56,21 +49,21 @@ export function createAppServices(): AppServices {
     return initPromise;
   };
 
+  const strokeService = new StrokeService(unitOfWork, kanjiVgCdnClient);
+
   return {
     initialize,
     defaultUser: DEFAULT_USER,
-    defaultSettings: DEFAULT_SETTINGS,
     createDefaultProgressRecord: createDefaultKanjiRecord,
     progressService: new ProgressService(unitOfWork),
     reviewService: new ReviewService(unitOfWork),
     onboardingService: new OnboardingService(unitOfWork),
     kanjiService: new KanjiService(unitOfWork),
-    strokeService: new StrokeService(unitOfWork, kanjiVgCdnClient),
+    strokeService,
     studyDashboardService: new StudyDashboardService(unitOfWork),
     scannerService: new ScannerService(unitOfWork),
-    quizService: new QuizService(unitOfWork),
+    quizService: new QuizService(unitOfWork, strokeService),
     backupService: new BackupService(unitOfWork),
     userService: new UserService(unitOfWork),
-    settingsService: new SettingsService(unitOfWork),
   };
 }

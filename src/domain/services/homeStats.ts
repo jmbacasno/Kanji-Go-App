@@ -5,6 +5,11 @@ import {
   STUDY_GOAL_IDS,
   getCumulativeKanjiForGoal,
 } from '@/domain/services/studyGoals';
+import {
+  addDaysToDateKey,
+  diffCalendarDays,
+  toLocalDateKey,
+} from '@/shared/utils/date';
 
 export interface StreakStats {
   streakDays: number;
@@ -51,15 +56,7 @@ const NEXT_GOAL_MAP: Partial<Record<GoalType, StudyGoalId>> = {
   'jlpt-n4': 'jlpt-n3',
   'jlpt-n3': 'jlpt-n2',
   'jlpt-n2': 'jlpt-n1',
-  'jlpt-n1': 'all-jlpt',
 };
-
-function formatDateKeyLocal(date: Date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 export function isStreakDayActive(
   log: ActivityLogRecord | undefined | null
@@ -68,25 +65,18 @@ export function isStreakDayActive(
   return log.reviewedCount > 0 || log.learnedCount > 0;
 }
 
-function shiftDateKey(dateKey: string, deltaDays: number): string {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() + deltaDays);
-  return formatDateKeyLocal(dt);
-}
-
 /**
  * Computes current consecutive streak and total active days from activityLogs.
  * A day counts when the user completed at least one review or studied a new kanji.
  */
 export function computeStreakStats(
   activityLogs: Record<string, ActivityLogRecord>,
-  todayKey: string = formatDateKeyLocal()
+  todayKey: string = toLocalDateKey()
 ): StreakStats {
   const activeDates = Object.values(activityLogs).filter(isStreakDayActive);
   const activeDaysCount = activeDates.length;
   const studiedToday = isStreakDayActive(activityLogs[todayKey]);
-  const yesterdayKey = shiftDateKey(todayKey, -1);
+  const yesterdayKey = addDaysToDateKey(todayKey, -1);
 
   let cursor: string | null = null;
   if (studiedToday) {
@@ -98,7 +88,7 @@ export function computeStreakStats(
   let streakDays = 0;
   while (cursor && isStreakDayActive(activityLogs[cursor])) {
     streakDays += 1;
-    cursor = shiftDateKey(cursor, -1);
+    cursor = addDaysToDateKey(cursor, -1);
   }
 
   return {
@@ -282,24 +272,20 @@ export function computeFinishEstimate(params: {
   );
 
   const daysLeft = Math.ceil(remainingKanji / effectivePace);
-  const targetDate = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + daysLeft
-  );
+  const targetDateKey = addDaysToDateKey(toLocalDateKey(now), daysLeft);
 
   return {
     status: 'estimated',
     activeDays,
     remaining: remainingKanji,
     daysLeft,
-    targetDateKey: formatDateKeyLocal(targetDate),
+    targetDateKey,
   };
 }
 
 /**
  * Shows backup reminder only if the last export (or earliest activity when never exported)
- * is strictly over 14 days old.
+ * is strictly over 14 calendar days ago.
  */
 export function shouldShowBackupReminder(params: {
   lastBackupExportAt: string | null | undefined;
@@ -307,13 +293,15 @@ export function shouldShowBackupReminder(params: {
   now?: Date;
 }): boolean {
   const { lastBackupExportAt, activityLogs, now = new Date() } = params;
-  const nowMs = now.getTime();
-  const thresholdMs = BACKUP_REMINDER_DAYS * 86400000;
+  const todayKey = toLocalDateKey(now);
 
   if (lastBackupExportAt) {
     const exportedMs = Date.parse(lastBackupExportAt);
     if (Number.isFinite(exportedMs)) {
-      return nowMs - exportedMs > thresholdMs;
+      return (
+        diffCalendarDays(toLocalDateKey(lastBackupExportAt), todayKey) >
+        BACKUP_REMINDER_DAYS
+      );
     }
   }
 
@@ -323,7 +311,5 @@ export function shouldShowBackupReminder(params: {
     .sort();
 
   if (activeDates.length === 0) return false;
-  const [y, m, d] = activeDates[0].split('-').map(Number);
-  const firstActiveMs = new Date(y, m - 1, d).getTime();
-  return nowMs - firstActiveMs > thresholdMs;
+  return diffCalendarDays(activeDates[0], todayKey) > BACKUP_REMINDER_DAYS;
 }

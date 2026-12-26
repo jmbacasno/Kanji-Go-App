@@ -4,12 +4,9 @@ import {
 } from '@/application/dtos/BackupFileDto';
 import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import {
-  DEFAULT_SETTINGS,
-  type Settings,
-} from '@/domain/entities/settings';
+import type { QuizHistoryRecord } from '@/domain/entities/quiz';
 import { DEFAULT_USER, type UserRecord } from '@/domain/entities/user';
-import type { UnitOfWork } from '@/domain/repositories/UnitOfWork';
+import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
 import { normalizeGoalType } from '@/domain/services/studyGoals';
 
 export class BackupService {
@@ -17,12 +14,12 @@ export class BackupService {
 
   exportFromState(
     user: UserRecord,
-    settings: Settings,
     progress: Record<string, KanjiProgressRecord>,
-    activityLogs: Record<string, ActivityLogRecord>
+    activityLogs: Record<string, ActivityLogRecord>,
+    quizHistory: readonly QuizHistoryRecord[] = []
   ): string {
     return JSON.stringify(
-      createBackupDto(user, settings, progress, activityLogs),
+      createBackupDto(user, progress, activityLogs, quizHistory),
       null,
       2
     );
@@ -42,7 +39,6 @@ export class BackupService {
     | {
         ok: true;
         user: UserRecord;
-        settings: Settings;
         progress: Record<string, KanjiProgressRecord>;
         activityLogs: Record<string, ActivityLogRecord>;
       }
@@ -55,16 +51,12 @@ export class BackupService {
 
     const { payload } = validation;
     const nowIso = new Date().toISOString();
-    const rawUser = payload.user ?? {};
+    const rawUser = payload.user;
     const nextUser: UserRecord = {
       displayName:
         typeof rawUser.displayName === 'string'
           ? rawUser.displayName.trim()
           : DEFAULT_USER.displayName,
-      dateOfBirth:
-        typeof rawUser.dateOfBirth === 'string' && rawUser.dateOfBirth.trim()
-          ? rawUser.dateOfBirth.trim()
-          : DEFAULT_USER.dateOfBirth,
       onboardingCompletedAt:
         typeof rawUser.onboardingCompletedAt === 'string' &&
         rawUser.onboardingCompletedAt
@@ -72,18 +64,21 @@ export class BackupService {
           : payload.exportedAt || nowIso,
       lastBackupExportAt:
         rawUser.lastBackupExportAt ?? DEFAULT_USER.lastBackupExportAt,
-    };
-
-    const nextSettings: Settings = {
-      goalType: normalizeGoalType(
-        payload.settings.goalType ?? DEFAULT_SETTINGS.goalType
-      ),
+      goalType: normalizeGoalType(rawUser.goalType ?? DEFAULT_USER.goalType),
       dailyReviewTarget:
-        payload.settings.dailyReviewTarget ??
-        DEFAULT_SETTINGS.dailyReviewTarget,
-      theme: payload.settings.theme ?? DEFAULT_SETTINGS.theme,
+        typeof rawUser.dailyReviewTarget === 'number' &&
+        Number.isFinite(rawUser.dailyReviewTarget) &&
+        rawUser.dailyReviewTarget >= 1
+          ? rawUser.dailyReviewTarget
+          : DEFAULT_USER.dailyReviewTarget,
+      theme:
+        rawUser.theme === 'light' || rawUser.theme === 'dark'
+          ? rawUser.theme
+          : DEFAULT_USER.theme,
       soundEnabled:
-        payload.settings.soundEnabled ?? DEFAULT_SETTINGS.soundEnabled,
+        typeof rawUser.soundEnabled === 'boolean'
+          ? rawUser.soundEnabled
+          : DEFAULT_USER.soundEnabled,
     };
 
     const nextProgress: Record<string, KanjiProgressRecord> = {};
@@ -97,26 +92,32 @@ export class BackupService {
     }
     const logsToSave = Object.values(nextLogs);
 
-    await Promise.all([
-      this.uow.progress.clear(),
-      this.uow.activity.clear(),
-    ]);
+    const historyToSave = payload.quizHistory ?? [];
 
-    await Promise.all([
-      this.uow.user.save(nextUser),
-      this.uow.settings.save(nextSettings),
-      payload.progress.length > 0
-        ? this.uow.progress.saveMany(payload.progress)
-        : Promise.resolve(),
-      logsToSave.length > 0
-        ? this.uow.activity.saveMany(logsToSave)
-        : Promise.resolve(),
-    ]);
+    await this.uow.transaction(async () => {
+      await Promise.all([
+        this.uow.progress.clear(),
+        this.uow.activity.clear(),
+        this.uow.quizHistory.clear(),
+      ]);
+
+      await Promise.all([
+        this.uow.user.save(nextUser),
+        payload.progress.length > 0
+          ? this.uow.progress.saveMany(payload.progress)
+          : Promise.resolve(),
+        logsToSave.length > 0
+          ? this.uow.activity.saveMany(logsToSave)
+          : Promise.resolve(),
+        historyToSave.length > 0
+          ? this.uow.quizHistory.saveMany(historyToSave)
+          : Promise.resolve(),
+      ]);
+    });
 
     return {
       ok: true,
       user: nextUser,
-      settings: nextSettings,
       progress: nextProgress,
       activityLogs: nextLogs,
     };
@@ -124,17 +125,17 @@ export class BackupService {
 
   async resetAllData(): Promise<{
     user: UserRecord;
-    settings: Settings;
   }> {
-    await Promise.all([
-      this.uow.user.clear(),
-      this.uow.settings.clear(),
-      this.uow.progress.clear(),
-      this.uow.activity.clear(),
-    ]);
+    await this.uow.transaction(async () => {
+      await Promise.all([
+        this.uow.user.clear(),
+        this.uow.progress.clear(),
+        this.uow.activity.clear(),
+        this.uow.quizHistory.clear(),
+      ]);
+    });
     return {
       user: { ...DEFAULT_USER },
-      settings: { ...DEFAULT_SETTINGS },
     };
   }
 }

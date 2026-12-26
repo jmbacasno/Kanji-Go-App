@@ -3,14 +3,14 @@ import type { KanjiWord } from '@/domain/entities/kanji';
 export type QuizQuestionType =
   | 'kanji-to-meaning'
   | 'meaning-to-kanji'
-  | 'kanji-to-reading'
   | 'word-meaning'
+  | 'meaning-to-word'
   | 'word-reading'
-  | 'stroke-recall';
+  | 'reading-to-word'
+  | 'stroke-recall'
+  | 'missing-component';
 
-export type QuizMode =
-  | 'mixed'
-  | Exclude<QuizQuestionType, 'kanji-to-reading'>;
+export type QuizMode = 'mixed' | QuizQuestionType;
 
 export type QuizPoolFilter = 'all' | 'needs-study' | 'study-list';
 
@@ -30,4 +30,17 @@ export interface QuizQuestion {
   kanjiOnyomi: string[];
   kanjiKunyomi: string[];
   contextWord?: KanjiWord;
+  targetGroupIndex?: number;
+}
+
+export type QuizSource = 'practice' | 'deck' | 'retry';
+
+export interface QuizHistoryRecord {
+  id?: number;
+  sessionId: string;
+  character: string;
+  quizSource: QuizSource;
+  quizType: QuizQuestionType;
+  isCorrect: boolean;
+  answeredAt: number;
 }
