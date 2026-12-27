@@ -12,7 +12,6 @@ import {
   SlidersHorizontal,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react';
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type {
@@ -24,20 +23,16 @@ import type {
 import { QuizHistorySection } from '@/presentation/features/quiz/components/QuizHistorySection';
 import { KanjiLink } from '@/presentation/components/KanjiLink';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
+import {
+  QuizSessionFooter,
+  QuizSessionShell,
+  getQuizFooterTone,
+} from '@/presentation/components/QuizSessionShell';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Button,
   Card,
   CardContent,
-  Progress,
   buttonVariants,
 } from '@/presentation/components/ui/primitives';
 import { cn } from '@/presentation/utils/cn';
@@ -53,7 +48,6 @@ import {
   useAddManyToStudyList,
   useRecordQuizCompletion,
 } from '@/presentation/hooks/useStudyMutations';
-import { QUIZ_TYPE_LABELS } from '@/presentation/utils/quizUi';
 
 const MODE_OPTIONS: {
   mode: QuizMode;
@@ -434,95 +428,42 @@ export function QuizPage() {
       )}
 
       {phase === 'active' && session.currentQuestion && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <AlertDialog isOpen={exitDialogOpen} onOpenChange={setExitDialogOpen}>
-              <Button
-                variant="outline"
-                className="min-h-[44px] px-3 text-sm font-medium"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-                <span>Exit</span>
-              </Button>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Exit quiz?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Your progress in this quiz session will be lost.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Keep Going</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    onPress={() => {
-                      setExitDialogOpen(false);
-                      setPhase('setup');
-                    }}
-                  >
-                    Exit Quiz
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              {quizSource === 'retry' && (
-                <>
-                  <span className="font-medium text-[#A92F25] dark:text-[#F06B68]">
-                    Retry
-                  </span>
-                  <span aria-hidden="true">·</span>
-                </>
-              )}
-              <span className="hidden sm:inline font-medium text-muted-foreground">
-                {QUIZ_TYPE_LABELS[session.currentQuestion.type]}
-              </span>
-              <span className="hidden sm:inline" aria-hidden="true">
-                ·
-              </span>
-              <span className="font-mono tabular-nums">
-                Score {session.correctCount}/{session.answeredSoFar}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono font-medium tabular-nums text-foreground">
-                {Math.min(session.cursor + 1, session.questions.length)} /{' '}
-                {session.questions.length}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onPress={() => {
-                  void updateUser({ soundEnabled: !soundEnabled });
-                }}
-                aria-pressed={soundEnabled}
-                aria-label={
-                  soundEnabled
-                    ? 'Mute quiz sound effects'
-                    : 'Unmute quiz sound effects'
-                }
-                className="ml-1 size-9 text-muted-foreground hover:text-foreground"
-              >
-                {soundEnabled ? (
-                  <Volume2
-                    className="w-4 h-4 text-[#2E7D5B] dark:text-[#57B389]"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <VolumeX className="w-4 h-4" aria-hidden="true" />
-                )}
-              </Button>
-            </div>
-          </div>
-
-          <Progress
-            aria-label="Quiz progress"
-            value={Math.min(session.cursor + 1, session.questions.length)}
-            maxValue={Math.max(1, session.questions.length)}
-            className="h-1.5 bg-muted"
-            indicatorClassName="bg-[#A92F25]"
-          />
-
+        <QuizSessionShell
+          progressValue={session.cursor + (session.isAnswered ? 1 : 0)}
+          progressMax={Math.max(1, session.questions.length)}
+          progressLabel={`${Math.min(session.cursor + 1, session.questions.length)} / ${session.questions.length}`}
+          progressAriaLabel="Quiz progress"
+          exitDialogOpen={exitDialogOpen}
+          onExitDialogOpenChange={setExitDialogOpen}
+          exitTitle="Exit quiz?"
+          exitDescription="Your progress in this quiz session will be lost."
+          exitCancelLabel="Keep Going"
+          exitConfirmLabel="Exit Quiz"
+          onConfirmExit={() => {
+            setExitDialogOpen(false);
+            setPhase('setup');
+          }}
+          footerTone={getQuizFooterTone(session)}
+          footer={
+            <QuizSessionFooter
+              key={`${session.roundKey}-${session.currentQuestion.id}`}
+              question={session.currentQuestion}
+              questionKey={`${session.roundKey}-${session.currentQuestion.id}`}
+              isAnswered={session.isAnswered}
+              isCorrect={session.isCorrect}
+              wasSkipped={session.wasSkipped}
+              canCheck={session.canCheck}
+              strokeOutcome={session.strokeOutcome}
+              isLastQuestion={session.isLastQuestion}
+              finishLabel="View Results"
+              onSkip={session.handleSkip}
+              onCheck={session.handleCheck}
+              onContinue={() => {
+                void session.handleNext();
+              }}
+            />
+          }
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={`${session.roundKey}-${session.currentQuestion.id}`}
@@ -531,27 +472,19 @@ export function QuizPage() {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             >
-              <Card className="py-0 gap-0 rounded-2xl shadow-xs">
-                <CardContent className="p-6 sm:p-10 min-h-[380px] flex flex-col justify-between gap-6">
-                  <QuizQuestionCard
-                    question={session.currentQuestion}
-                    questionKey={`${session.roundKey}-${session.currentQuestion.id}`}
-                    selectedOptionId={session.selectedOptionId}
-                    strokeOutcome={session.strokeOutcome}
-                    isLastQuestion={session.isLastQuestion}
-                    finishLabel="View Results"
-                    animateTransition={false}
-                    onSelectOption={session.handleSelectOption}
-                    onStrokeComplete={session.handleStrokeComplete}
-                    onNext={() => {
-                      void session.handleNext();
-                    }}
-                  />
-                </CardContent>
-              </Card>
+              <QuizQuestionCard
+                question={session.currentQuestion}
+                questionKey={`${session.roundKey}-${session.currentQuestion.id}`}
+                draftOptionId={session.draftOptionId}
+                selectedOptionId={session.selectedOptionId}
+                wasSkipped={session.wasSkipped}
+                animateTransition={false}
+                onSelectOption={session.handleSelectOption}
+                onStrokeComplete={session.handleStrokeComplete}
+              />
             </motion.div>
           </AnimatePresence>
-        </section>
+        </QuizSessionShell>
       )}
 
       {phase === 'summary' && (

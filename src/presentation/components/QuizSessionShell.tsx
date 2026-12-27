@@ -1,0 +1,332 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  CheckCircle2,
+  PenLine,
+  SkipForward,
+  X,
+  XCircle,
+} from 'lucide-react';
+import type { QuizQuestion } from '@/domain/entities/quiz';
+import { KanjiStrokePlayer } from '@/presentation/components/stroke/KanjiStrokePlayer';
+import type { StrokeRecallResult } from '@/presentation/components/stroke/StrokeRecallQuizPad';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  DrawerBody,
+  DrawerClose,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  Progress,
+} from '@/presentation/components/ui/primitives';
+import { cn } from '@/presentation/utils/cn';
+import { formatQuizExplanation } from '@/presentation/utils/quizUi';
+
+export type QuizFooterTone = 'neutral' | 'correct' | 'incorrect' | 'skipped';
+
+export function getQuizFooterTone({
+  isAnswered,
+  isCorrect,
+  wasSkipped,
+}: {
+  isAnswered: boolean;
+  isCorrect: boolean;
+  wasSkipped: boolean;
+}): QuizFooterTone {
+  if (!isAnswered) return 'neutral';
+  if (wasSkipped) return 'skipped';
+  return isCorrect ? 'correct' : 'incorrect';
+}
+
+const FOOTER_TONE_CLASSES: Record<QuizFooterTone, string> = {
+  neutral: 'bg-background border-border',
+  correct:
+    'bg-[#2E7D5B]/12 dark:bg-[#2E7D5B]/20 border-[#2E7D5B]/35 dark:border-[#57B389]/35',
+  incorrect:
+    'bg-[#A92F25]/12 dark:bg-[#A92F25]/20 border-[#A92F25]/35 dark:border-[#F06B68]/35',
+  skipped: 'bg-muted/80 border-border',
+};
+
+interface QuizSessionShellProps {
+  progressValue: number;
+  progressMax: number;
+  progressLabel: string;
+  progressAriaLabel?: string;
+  exitDialogOpen: boolean;
+  onExitDialogOpenChange: (open: boolean) => void;
+  exitTitle: string;
+  exitDescription: string;
+  exitCancelLabel: string;
+  exitConfirmLabel: string;
+  onConfirmExit: () => void;
+  footerTone?: QuizFooterTone;
+  footer: ReactNode;
+  children: ReactNode;
+}
+
+export function QuizSessionShell({
+  progressValue,
+  progressMax,
+  progressLabel,
+  progressAriaLabel = 'Quiz progress',
+  exitDialogOpen,
+  onExitDialogOpenChange,
+  exitTitle,
+  exitDescription,
+  exitCancelLabel,
+  exitConfirmLabel,
+  onConfirmExit,
+  footerTone = 'neutral',
+  footer,
+  children,
+}: QuizSessionShellProps) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  return (
+    <div className="fixed inset-0 z-[45] bg-background flex flex-col">
+      <header className="shrink-0 w-full max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3 sm:gap-5">
+        <AlertDialog
+          isOpen={exitDialogOpen}
+          onOpenChange={onExitDialogOpenChange}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Exit session"
+            className="size-10 shrink-0 text-muted-foreground hover:text-foreground"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </Button>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{exitTitle}</AlertDialogTitle>
+              <AlertDialogDescription>{exitDescription}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{exitCancelLabel}</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onPress={onConfirmExit}>
+                {exitConfirmLabel}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <Progress
+          aria-label={progressAriaLabel}
+          value={progressValue}
+          maxValue={Math.max(1, progressMax)}
+          className="flex-1 h-3 rounded-full bg-muted"
+          indicatorClassName="bg-[#A92F25] rounded-full"
+        />
+
+        <span className="font-mono text-sm font-semibold tabular-nums text-muted-foreground whitespace-nowrap shrink-0">
+          {progressLabel}
+        </span>
+      </header>
+
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-h-full flex flex-col justify-center">
+          {children}
+        </div>
+      </div>
+
+      <footer
+        className={cn(
+          'shrink-0 border-t transition-colors duration-200 pb-[env(safe-area-inset-bottom)]',
+          FOOTER_TONE_CLASSES[footerTone]
+        )}
+      >
+        <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
+          {footer}
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+interface QuizSessionFooterProps {
+  question: QuizQuestion;
+  questionKey: string;
+  isAnswered: boolean;
+  isCorrect: boolean;
+  wasSkipped: boolean;
+  canCheck: boolean;
+  strokeOutcome: StrokeRecallResult | null;
+  isLastQuestion: boolean;
+  finishLabel: string;
+  showStrokePreviewButton?: boolean;
+  onSkip: () => void;
+  onCheck: () => void;
+  onContinue: () => void;
+}
+
+export function QuizSessionFooter({
+  question,
+  questionKey,
+  isAnswered,
+  isCorrect,
+  wasSkipped,
+  canCheck,
+  strokeOutcome,
+  isLastQuestion,
+  finishLabel,
+  showStrokePreviewButton = true,
+  onSkip,
+  onCheck,
+  onContinue,
+}: QuizSessionFooterProps) {
+  const [strokesOpen, setStrokesOpen] = useState(false);
+
+  const isDrawingQuestion =
+    question.type === 'stroke-recall' ||
+    question.type === 'missing-component';
+
+  if (!isAnswered) {
+    return (
+      <div className="flex items-center justify-between gap-4">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          onPress={onSkip}
+          className="min-h-[48px] px-6 text-sm font-semibold"
+        >
+          Skip
+        </Button>
+
+        <Button
+          type="button"
+          size="lg"
+          isDisabled={!canCheck}
+          onPress={onCheck}
+          className="min-h-[48px] px-7 text-sm font-semibold bg-[#2E7D5B] hover:bg-[#256649] text-white disabled:bg-muted disabled:text-muted-foreground data-disabled:bg-muted data-disabled:text-muted-foreground data-disabled:opacity-100"
+        >
+          Check
+        </Button>
+      </div>
+    );
+  }
+
+  let heading = isCorrect ? 'Correct!' : 'Incorrect';
+  if (wasSkipped) {
+    heading = 'Skipped';
+  } else if (isDrawingQuestion) {
+    heading = strokeOutcome?.usedHint
+      ? `Completed with hint (${strokeOutcome.totalMistakes} misses)`
+      : strokeOutcome?.missingElement
+        ? `Missing part (${strokeOutcome.missingElement}) filled cleanly!`
+        : 'Drawn cleanly!';
+  }
+
+  const toneTextClass = wasSkipped
+    ? 'text-foreground'
+    : isCorrect
+      ? 'text-[#2E7D5B] dark:text-[#57B389]'
+      : 'text-[#A92F25] dark:text-[#F06B68]';
+
+  const continueButtonClass = wasSkipped
+    ? 'bg-primary hover:bg-primary/90 text-primary-foreground'
+    : isCorrect
+      ? 'bg-[#2E7D5B] hover:bg-[#256649] text-white'
+      : 'bg-[#A92F25] hover:bg-[#8E261E] text-white';
+
+  return (
+    <>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3 min-w-0">
+          <div
+            className={cn(
+              'shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-background/80',
+              toneTextClass
+            )}
+          >
+            {wasSkipped ? (
+              <SkipForward className="size-5" aria-hidden="true" />
+            ) : isCorrect ? (
+              <CheckCircle2 className="size-5" aria-hidden="true" />
+            ) : (
+              <XCircle className="size-5" aria-hidden="true" />
+            )}
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <div className={cn('text-base font-bold leading-snug', toneTextClass)}>
+              {heading}
+            </div>
+            <p className="text-xs sm:text-sm text-foreground/80 leading-snug">
+              {formatQuizExplanation(question)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {showStrokePreviewButton && !isDrawingQuestion && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onPress={() => setStrokesOpen(true)}
+              className="min-h-[48px] px-4 bg-background/80 text-sm font-medium"
+            >
+              <PenLine className="size-4" aria-hidden="true" />
+              <span>Strokes</span>
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            size="lg"
+            onPress={onContinue}
+            className={cn(
+              'flex-1 sm:flex-none min-h-[48px] px-7 text-sm font-semibold',
+              continueButtonClass
+            )}
+          >
+            {isLastQuestion ? finishLabel : 'Continue'}
+          </Button>
+        </div>
+      </div>
+
+      {showStrokePreviewButton && !isDrawingQuestion && (
+        <DrawerContent
+          isOpen={strokesOpen}
+          onOpenChange={setStrokesOpen}
+          direction="bottom"
+          aria-label={`Stroke order for ${question.kanjiCharacter}`}
+        >
+          <DrawerHeader className="flex-row items-center justify-between pt-2 pb-3">
+            <DrawerTitle className="font-display text-base font-bold">
+              {question.kanjiCharacter} Stroke Order
+            </DrawerTitle>
+            <DrawerClose
+              aria-label="Close stroke order"
+              className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </DrawerClose>
+          </DrawerHeader>
+          <DrawerBody className="flex justify-center pb-8">
+            <KanjiStrokePlayer
+              key={`stroke-preview-${questionKey}`}
+              character={question.kanjiCharacter}
+              autoPlay={true}
+              compact={true}
+            />
+          </DrawerBody>
+        </DrawerContent>
+      )}
+    </>
+  );
+}
