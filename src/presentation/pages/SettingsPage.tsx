@@ -36,6 +36,7 @@ import {
   SelectPopover,
   SelectTrigger,
   SelectValue,
+  Switch,
   buttonVariants,
   toast,
 } from '@/presentation/components/ui/primitives';
@@ -317,37 +318,39 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="pt-5 border-t border-border space-y-2.5">
-            <span className="block text-sm font-medium">
-              Quiz Sound Effects
-            </span>
-            <div className="grid grid-cols-2 gap-3 max-w-sm">
-              <Button
-                type="button"
-                variant={(user.soundEnabled ?? true) ? 'default' : 'outline'}
-                aria-pressed={(user.soundEnabled ?? true) === true}
-                onPress={() => {
-                  void updateUser({ soundEnabled: true });
-                }}
-                className="h-10"
-              >
-                <Volume2 className="size-4" aria-hidden="true" />
-                <span>Sound On</span>
-              </Button>
-
-              <Button
-                type="button"
-                variant={!(user.soundEnabled ?? true) ? 'default' : 'outline'}
-                aria-pressed={(user.soundEnabled ?? true) === false}
-                onPress={() => {
-                  void updateUser({ soundEnabled: false });
-                }}
-                className="h-10"
-              >
-                <VolumeX className="size-4" aria-hidden="true" />
-                <span>Muted</span>
-              </Button>
-            </div>
+          <div className="pt-5 border-t border-border">
+            <Switch
+              isSelected={user.soundEnabled ?? true}
+              onChange={(checked) => {
+                void updateUser({ soundEnabled: checked });
+              }}
+              indicatorPlacement="end"
+              className="gap-4 text-left max-w-md"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                {(user.soundEnabled ?? true) ? (
+                  <Volume2
+                    className="size-4 mt-0.5 shrink-0 text-foreground"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <VolumeX
+                    className="size-4 mt-0.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-foreground">
+                    Quiz Sound Effects
+                  </div>
+                  <div className="text-xs font-normal text-muted-foreground mt-0.5">
+                    {(user.soundEnabled ?? true)
+                      ? 'Play audio cues during quizzes and reviews.'
+                      : 'Muted during quizzes and reviews.'}
+                  </div>
+                </div>
+              </div>
+            </Switch>
           </div>
         </CardContent>
       </Card>

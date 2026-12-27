@@ -1,4 +1,4 @@
-import { Input } from '@/presentation/components/ui/primitives';
+import { Input, Switch } from '@/presentation/components/ui/primitives';
 import type {
   GridStyle,
   PaperSize,
@@ -65,34 +65,21 @@ function ToggleRow({
   onToggle: (next: boolean) => void;
 }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onToggle(!checked)}
-      className="w-full flex items-center justify-between gap-4 py-2.5 text-left cursor-pointer group"
+    <Switch
+      isSelected={checked}
+      onChange={onToggle}
+      indicatorPlacement="end"
+      className="gap-4 py-2.5 text-left"
+      trackClassName="group-data-selected/switch:bg-[#A92F25]"
+      thumbClassName="dark:group-data-selected/switch:bg-white"
     >
       <div className="min-w-0">
         <div className="text-sm font-medium text-foreground">{label}</div>
-        <div className="text-xs text-muted-foreground leading-snug">
+        <div className="text-xs font-normal text-muted-foreground leading-snug mt-0.5">
           {description}
         </div>
       </div>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-          checked ? 'bg-[#A92F25]' : 'bg-muted-foreground/30'
-        )}
-      >
-        <span
-          className={cn(
-            'inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform shadow-xs',
-            checked ? 'translate-x-[18px]' : 'translate-x-[3px]'
-          )}
-        />
-      </span>
-    </button>
+    </Switch>
   );
 }
 

@@ -119,6 +119,12 @@ export {
   type ScrollAreaProps,
   type ScrollBarProps,
 } from '@/presentation/components/ui/primitives/scroll-area';
+export {
+  Switch,
+  switchThumbVariants,
+  switchTrackVariants,
+  type SwitchProps,
+} from '@/presentation/components/ui/primitives/switch';
 export { Textarea } from '@/presentation/components/ui/primitives/textarea';
 
 

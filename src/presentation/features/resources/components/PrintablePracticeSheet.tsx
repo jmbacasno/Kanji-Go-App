@@ -105,15 +105,23 @@ function PracticeCell({
       )}
 
       {showFallbackText && character && (
-        <span
-          className="absolute inset-0 flex items-center justify-center font-kanji leading-none select-none"
-          style={{
-            color: isModel ? C.ink : C.trace,
-            fontSize: 'clamp(1.25rem, 2.5vw, 2.5rem)',
-          }}
+        <svg
+          viewBox="0 0 109 109"
+          className="absolute inset-0 w-full h-full p-[8%] pointer-events-none select-none"
+          aria-hidden="true"
         >
-          {character}
-        </span>
+          <text
+            x="54.5"
+            y="56.5"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill={isModel ? C.ink : C.trace}
+            fontSize="96"
+            className="font-kanji"
+          >
+            {character}
+          </text>
+        </svg>
       )}
     </div>
   );
