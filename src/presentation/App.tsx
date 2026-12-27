@@ -1,5 +1,11 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import {
+  Navigate,
+  Outlet,
+  RouterProvider,
+  ScrollRestoration,
+  createBrowserRouter,
+} from 'react-router-dom';
 import { AppShell } from '@/presentation/components/AppShell';
 import { Toaster } from '@/presentation/components/ui/primitives';
 import { useUserQuery } from '@/presentation/hooks/useAppData';
@@ -54,6 +60,83 @@ function OnboardingRoute() {
   return <OnboardingPage />;
 }
 
+function RootLayout() {
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+      <Toaster />
+    </>
+  );
+}
+
+const router = createBrowserRouter([
+  {
+    element: <RootLayout />,
+    children: [
+      { path: '/onboarding', element: <OnboardingRoute /> },
+      { path: '/', element: <RootRoute /> },
+      {
+        path: '/library',
+        element: (
+          <AppShell>
+            <KanjiListPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/kanji/:character',
+        element: (
+          <AppShell>
+            <KanjiDetailPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/review',
+        element: (
+          <AppShell>
+            <ReviewPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/quiz',
+        element: (
+          <AppShell>
+            <QuizPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/scanner',
+        element: (
+          <AppShell>
+            <ScannerPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/settings',
+        element: (
+          <AppShell>
+            <SettingsPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/credits',
+        element: (
+          <AppShell>
+            <CreditsPage />
+          </AppShell>
+        ),
+      },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+]);
+
 export function App() {
   const { hydrated, user } = useUserQuery();
 
@@ -63,70 +146,5 @@ export function App() {
     writeThemeHint(user.theme);
   }, [hydrated, user.theme]);
 
-  return (
-    <BrowserRouter>
-        <Routes>
-          <Route path="/onboarding" element={<OnboardingRoute />} />
-          <Route path="/" element={<RootRoute />} />
-          <Route
-            path="/library"
-            element={
-              <AppShell>
-                <KanjiListPage />
-              </AppShell>
-            }
-          />
-          <Route
-            path="/kanji/:character"
-            element={
-              <AppShell>
-                <KanjiDetailPage />
-              </AppShell>
-            }
-          />
-          <Route
-            path="/review"
-            element={
-              <AppShell>
-                <ReviewPage />
-              </AppShell>
-            }
-          />
-          <Route
-            path="/quiz"
-            element={
-              <AppShell>
-                <QuizPage />
-              </AppShell>
-            }
-          />
-          <Route
-            path="/scanner"
-            element={
-              <AppShell>
-                <ScannerPage />
-              </AppShell>
-            }
-          />
-          <Route
-            path="/settings"
-            element={
-              <AppShell>
-                <SettingsPage />
-              </AppShell>
-            }
-          />
-          <Route
-            path="/credits"
-            element={
-              <AppShell>
-                <CreditsPage />
-              </AppShell>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        <Toaster />
-    </BrowserRouter>
-  );
+  return <RouterProvider router={router} />;
 }

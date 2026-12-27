@@ -165,12 +165,17 @@ function StrokePlayerCanvas({
         <div className="flex items-center gap-1">
           <Button
             type="button"
+            size="icon-lg"
             onPress={handleTogglePlay}
-            aria-label={isPlaying ? 'Pause stroke animation' : 'Play stroke animation'}
-            className="h-10 px-3 text-xs"
+            aria-label={
+              isPlaying
+                ? 'Pause stroke animation'
+                : revealedCount >= totalStrokes
+                  ? 'Replay stroke animation'
+                  : 'Play stroke animation'
+            }
           >
-            {isPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-            <span>{isPlaying ? 'Pause' : revealedCount >= totalStrokes ? 'Replay' : 'Play'}</span>
+            {isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
           </Button>
 
           <Button
@@ -221,18 +226,18 @@ function StrokePlayerCanvas({
             {strokeData.nums.length > 0 && (
               <Button
                 type="button"
+                size="icon"
                 variant={showNumbers ? 'secondary' : 'outline'}
                 onPress={() => setShowNumbers((v) => !v)}
                 aria-pressed={showNumbers}
                 aria-label="Toggle stroke numbers"
-                className={`h-9 px-2.5 text-xs ${
+                className={
                   showNumbers
                     ? 'border border-stroke-hint/40 text-stroke-hint'
                     : 'text-muted-foreground'
-                }`}
+                }
               >
-                <Hash className="size-3.5" />
-                <span>Numbers</span>
+                <Hash className="size-4" />
               </Button>
             )}
 
@@ -275,7 +280,8 @@ function StrokePlayerCanvas({
         {strokeData.paths.map((stroke, idx) => {
           const isCompleted = idx < revealedCount;
           const isActive = idx === revealedCount && isPlaying;
-          const isJustStepped = idx === revealedCount - 1 && !isPlaying;
+          const isJustStepped =
+            idx === revealedCount - 1 && !isPlaying && revealedCount < totalStrokes;
 
           const strokeColor =
             isActive || isJustStepped
@@ -315,7 +321,7 @@ function StrokePlayerCanvas({
           {strokeData.nums.map((num, idx) => {
             const isActiveNum =
               (isPlaying && idx === revealedCount) ||
-              (!isPlaying && idx === revealedCount - 1);
+              (!isPlaying && revealedCount < totalStrokes && idx === revealedCount - 1);
             const isShown = idx <= revealedCount;
 
             return (

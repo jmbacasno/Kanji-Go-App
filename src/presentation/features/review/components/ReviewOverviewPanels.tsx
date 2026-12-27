@@ -6,6 +6,7 @@ import type {
   ReviewForecastDay,
   StudyListBreakdown,
 } from '@/domain/services/reviewScheduler';
+import { KanjiLink } from '@/presentation/components/KanjiLink';
 import {
   Button,
   Card,
@@ -370,8 +371,8 @@ export function ReviewQueuePreviewCard({
                     key={entry.character}
                     className="sm:border-b sm:border-border"
                   >
-                    <Link
-                      to={`/kanji/${encodeURIComponent(entry.character)}`}
+                    <KanjiLink
+                      character={entry.character}
                       className={`flex items-center gap-3 py-3 group transition-opacity ${
                         isWaiting ? 'opacity-65 hover:opacity-100' : ''
                       }`}
@@ -392,7 +393,7 @@ export function ReviewQueuePreviewCard({
                           </span>
                         </div>
                       </div>
-                    </Link>
+                    </KanjiLink>
                   </li>
                 );
               })}
@@ -413,8 +414,8 @@ export function ReviewQueuePreviewCard({
                   key={entry.character}
                   className="flex items-center justify-between gap-3 py-3 sm:border-b sm:border-border"
                 >
-                  <Link
-                    to={`/kanji/${encodeURIComponent(entry.character)}`}
+                  <KanjiLink
+                    character={entry.character}
                     className="flex items-center gap-3 min-w-0 flex-1 group"
                   >
                     <span className="font-display text-3xl font-bold leading-none group-hover:text-[#A92F25] dark:group-hover:text-[#F06B68] transition-colors shrink-0 w-10 text-center">
@@ -433,7 +434,7 @@ export function ReviewQueuePreviewCard({
                         </span>
                       </div>
                     </div>
-                  </Link>
+                  </KanjiLink>
 
                   <Button
                     type="button"

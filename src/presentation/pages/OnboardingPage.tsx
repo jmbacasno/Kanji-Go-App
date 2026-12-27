@@ -424,7 +424,7 @@ export function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans flex flex-col items-center px-4 py-8 sm:py-12">
+    <div className="min-h-screen bg-background text-foreground font-body flex flex-col items-center px-4 py-8 sm:py-12">
       <main className="w-full max-w-2xl my-auto">
         {step > 1 && (
           <div className="flex items-center gap-3 mb-6">

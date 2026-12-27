@@ -22,6 +22,7 @@ import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { ReviewRating } from '@/domain/entities/progress';
 import type { ReviewQueueItem } from '@/domain/services/reviewScheduler';
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
+import { KanjiLink } from '@/presentation/components/KanjiLink';
 import {
   ReviewForecastCard,
   ReviewQueuePreviewCard,
@@ -495,8 +496,8 @@ export function ReviewPage() {
 
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
                       {reviewState.nextNewKanji && (
-                        <Link
-                          to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
+                        <KanjiLink
+                          character={reviewState.nextNewKanji.character}
                           className={cn(
                             buttonVariants({ size: 'lg' }),
                             'min-h-[48px] px-5 bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold'
@@ -504,7 +505,7 @@ export function ReviewPage() {
                         >
                           <span>Study a new kanji</span>
                           <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                        </Link>
+                        </KanjiLink>
                       )}
                       <Link
                         to="/quiz"
@@ -624,7 +625,7 @@ export function ReviewPage() {
                         </div>
                         <div className="font-mono text-2xl font-bold tabular-nums text-card-foreground">
                           {reviewState.streakDays}{' '}
-                          <span className="font-sans text-xs font-normal text-muted-foreground">
+                          <span className="font-body text-xs font-normal text-muted-foreground">
                             {reviewState.streakDays === 1 ? 'day' : 'days'}
                           </span>
                         </div>
@@ -648,8 +649,8 @@ export function ReviewPage() {
 
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
                       {reviewState.nextNewKanji && (
-                        <Link
-                          to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
+                        <KanjiLink
+                          character={reviewState.nextNewKanji.character}
                           className={cn(
                             buttonVariants({ size: 'lg' }),
                             'min-h-[48px] px-5 bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold'
@@ -657,7 +658,7 @@ export function ReviewPage() {
                         >
                           <span>Study a new kanji</span>
                           <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                        </Link>
+                        </KanjiLink>
                       )}
                       <Link
                         to="/quiz"
@@ -880,13 +881,13 @@ export function ReviewPage() {
                               {currentKanji.strokes === 1 ? 'stroke' : 'strokes'}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <Link
-                              to={`/kanji/${encodeURIComponent(currentKanji.character)}`}
+                            <KanjiLink
+                              character={currentKanji.character}
                               className="inline-flex items-center gap-0.5 font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline whitespace-nowrap"
                             >
                               <span>Kanji details</span>
                               <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                            </Link>
+                            </KanjiLink>
                           </div>
                         </div>
                       </div>

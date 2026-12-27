@@ -17,7 +17,6 @@ export interface LibraryViewState {
   sortBy: LibrarySortOption;
   sortDirection: LibrarySortDirection;
   groupBy: LibraryGroupBy;
-  scrollY: number;
   levelInitialized: boolean;
 }
 
@@ -30,7 +29,6 @@ export const DEFAULT_LIBRARY_VIEW: LibraryViewState = {
   sortBy: 'frequency',
   sortDirection: 'asc',
   groupBy: 'none',
-  scrollY: 0,
   levelInitialized: false,
 };
 

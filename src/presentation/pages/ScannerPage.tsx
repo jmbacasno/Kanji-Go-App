@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   BookmarkPlus,
@@ -8,6 +7,7 @@ import {
   ScanText,
   X,
 } from 'lucide-react';
+import { KanjiLink } from '@/presentation/components/KanjiLink';
 import { KanjiStrokePlayer } from '@/presentation/components/stroke/KanjiStrokePlayer';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {
@@ -223,9 +223,9 @@ export function ScannerPage() {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {analysis.unknownItems.map(({ kanji, status }) => (
-                    <Link
+                    <KanjiLink
                       key={kanji.character}
-                      to={`/kanji/${encodeURIComponent(kanji.character)}`}
+                      character={kanji.character}
                       className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-muted/40 hover:border-[#2B4C7E] transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -244,7 +244,7 @@ export function ScannerPage() {
                         </div>
                       </div>
                       <StatusIndicator status={status} />
-                    </Link>
+                    </KanjiLink>
                   ))}
                 </div>
               )}
@@ -264,9 +264,9 @@ export function ScannerPage() {
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {analysis.masteredEntries.map((kanji) => (
-                      <Link
+                      <KanjiLink
                         key={kanji.character}
-                        to={`/kanji/${encodeURIComponent(kanji.character)}`}
+                        character={kanji.character}
                         className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#2E7D5B]/40 bg-[#2E7D5B]/10 text-sm font-medium hover:border-[#2E7D5B] transition-colors"
                       >
                         <span className="font-display text-lg font-bold">
@@ -275,7 +275,7 @@ export function ScannerPage() {
                         <span className="text-xs text-muted-foreground">
                           {kanji.meanings[0]}
                         </span>
-                      </Link>
+                      </KanjiLink>
                     ))}
                   </div>
                 )}

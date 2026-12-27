@@ -1,5 +1,5 @@
 import { useState, type ComponentType } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,6 +15,10 @@ import type { MasteryStatus } from '@/domain/entities/progress';
 import { useQuery } from '@tanstack/react-query';
 import { KanjiPracticePanel } from '@/presentation/features/kanji-detail/components/KanjiPracticePanel';
 import { getComponentPosition } from '@/presentation/utils/componentFormatters';
+import {
+  getKanjiBackDestination,
+  getKanjiBackLabel,
+} from '@/presentation/components/KanjiLink';
 import { KanjiStrokePlayer } from '@/presentation/components/stroke/KanjiStrokePlayer';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {
@@ -50,7 +54,20 @@ const STATUS_ACTIONS: {
 export function KanjiDetailPage() {
   const { character: rawCharacter } = useParams<{ character: string }>();
   const character = rawCharacter ? decodeURIComponent(rawCharacter) : '';
+  const location = useLocation();
   const navigate = useNavigate();
+
+  const backDestination = getKanjiBackDestination(location.state);
+  const backLabel = getKanjiBackLabel(location.state);
+
+  const handleBack = () => {
+    const historyIdx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (historyIdx > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate(backDestination, { replace: true });
+  };
 
   const [isPracticing, setIsPracticing] = useState(false);
 
@@ -85,13 +102,14 @@ export function KanjiDetailPage() {
           <h1 className="font-display text-2xl font-bold text-card-foreground">
             Kanji not found
           </h1>
-          <Link
-            to="/library"
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#2B4C7E] dark:text-[#6D94CE] hover:underline"
+          <Button
+            variant="ghost"
+            onPress={handleBack}
+            className="h-auto px-0 text-sm font-medium text-[#2B4C7E] dark:text-[#6D94CE] hover:bg-transparent hover:underline"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back to Library</span>
-          </Link>
+            <span>{backLabel}</span>
+          </Button>
         </CardContent>
       </Card>
     );
@@ -124,7 +142,10 @@ export function KanjiDetailPage() {
         onExit={() => setIsPracticing(false)}
         onNextKanji={() => {
           setIsPracticing(false);
-          navigate(`/kanji/${encodeURIComponent(nextKanji.character)}`);
+          navigate(`/kanji/${encodeURIComponent(nextKanji.character)}`, {
+            replace: true,
+            state: location.state,
+          });
         }}
       />
     );
@@ -133,13 +154,14 @@ export function KanjiDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Link
-          to="/library"
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+        <Button
+          variant="ghost"
+          onPress={handleBack}
+          className="h-auto px-0 text-sm font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to Library</span>
-        </Link>
+          <span>{backLabel}</span>
+        </Button>
 
         <div className="flex items-center gap-2">
           <StatusIndicator status={record.status} />
@@ -147,7 +169,12 @@ export function KanjiDetailPage() {
             <Button
               variant="outline"
               size="icon"
-              onPress={() => navigate(`/kanji/${encodeURIComponent(prevKanji.character)}`)}
+              onPress={() =>
+                navigate(`/kanji/${encodeURIComponent(prevKanji.character)}`, {
+                  replace: true,
+                  state: location.state,
+                })
+              }
               aria-label={`Previous kanji ${prevKanji.character}`}
               className="w-10 h-10"
             >
@@ -156,7 +183,12 @@ export function KanjiDetailPage() {
             <Button
               variant="outline"
               size="icon"
-              onPress={() => navigate(`/kanji/${encodeURIComponent(nextKanji.character)}`)}
+              onPress={() =>
+                navigate(`/kanji/${encodeURIComponent(nextKanji.character)}`, {
+                  replace: true,
+                  state: location.state,
+                })
+              }
               aria-label={`Next kanji ${nextKanji.character}`}
               className="w-10 h-10"
             >
@@ -172,7 +204,7 @@ export function KanjiDetailPage() {
             <KanjiStrokePlayer
               key={kanji.character}
               character={kanji.character}
-              autoPlay={true}
+              autoPlay={false}
             />
 
             <div className="w-full max-w-[300px] space-y-3">
@@ -407,7 +439,7 @@ export function KanjiDetailPage() {
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                     {quizHistory.byType.map((item) => (
                       <span key={item.type} className="font-mono tabular-nums">
-                        <span className="font-sans">
+                        <span className="font-body">
                           {QUIZ_TYPE_LABELS[item.type]}:
                         </span>{' '}
                         {item.correct}/{item.total}

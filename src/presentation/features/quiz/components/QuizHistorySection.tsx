@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, BarChart3, Clock, History } from 'lucide-react';
 import type { QuizSource } from '@/domain/entities/quiz';
+import { KanjiLink } from '@/presentation/components/KanjiLink';
 import {
   Button,
   Card,
@@ -175,9 +175,9 @@ export function QuizHistorySection() {
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {summary.weakestKanji.map((item) => (
-                <Link
+                <KanjiLink
                   key={item.character}
-                  to={`/kanji/${encodeURIComponent(item.character)}`}
+                  character={item.character}
                   className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border bg-muted/40 hover:border-ring transition-colors"
                 >
                   <span className="font-display text-2xl font-bold leading-none">
@@ -193,7 +193,7 @@ export function QuizHistorySection() {
                       {item.misses} miss{item.misses === 1 ? '' : 'es'}
                     </div>
                   </div>
-                </Link>
+                </KanjiLink>
               ))}
             </div>
           </div>
@@ -222,23 +222,23 @@ export function QuizHistorySection() {
                   <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5">
                     {session.quizSource === 'practice' &&
                     session.characters[0] ? (
-                      <Link
-                        to={`/kanji/${encodeURIComponent(session.characters[0])}`}
+                      <KanjiLink
+                        character={session.characters[0]}
                         className="font-display font-bold text-sm text-foreground hover:text-[#2B4C7E] dark:hover:text-[#6D94CE]"
                       >
                         {session.characters[0]}
-                      </Link>
+                      </KanjiLink>
                     ) : session.missedCharacters.length > 0 ? (
                       <>
                         <span>Missed:</span>
                         {session.missedCharacters.slice(0, 6).map((ch) => (
-                          <Link
+                          <KanjiLink
                             key={ch}
-                            to={`/kanji/${encodeURIComponent(ch)}`}
+                            character={ch}
                             className="font-display font-semibold text-[#C83E3B] dark:text-[#F06B68] hover:underline"
                           >
                             {ch}
-                          </Link>
+                          </KanjiLink>
                         ))}
                         {session.missedCharacters.length > 6 && (
                           <span>+{session.missedCharacters.length - 6}</span>

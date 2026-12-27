@@ -15,6 +15,7 @@ import {
   Target,
 } from 'lucide-react';
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
+import { KanjiLink } from '@/presentation/components/KanjiLink';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import { StudyStatsSection } from '@/presentation/features/home/components/StudyStatsSection';
 import {
@@ -167,8 +168,8 @@ export function HomePage() {
                   for review.
                 </p>
                 {reviewState.nextNewKanji && (
-                  <Link
-                    to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
+                  <KanjiLink
+                    character={reviewState.nextNewKanji.character}
                     className={cn(
                       buttonVariants({ size: 'lg' }),
                       'w-full min-h-[48px] bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold'
@@ -176,7 +177,7 @@ export function HomePage() {
                   >
                     <span>Study a new kanji</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
+                  </KanjiLink>
                 )}
               </div>
             </>
@@ -347,8 +348,8 @@ export function HomePage() {
 
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   {reviewState.nextNewKanji && (
-                    <Link
-                      to={`/kanji/${encodeURIComponent(reviewState.nextNewKanji.character)}`}
+                    <KanjiLink
+                      character={reviewState.nextNewKanji.character}
                       className={cn(
                         buttonVariants({ size: 'lg' }),
                         'flex-1 min-h-[48px] bg-[#A92F25] hover:bg-[#8E261E] text-white font-semibold'
@@ -356,7 +357,7 @@ export function HomePage() {
                     >
                       <span>Study a new kanji</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Link>
+                    </KanjiLink>
                   )}
                   <Link
                     to="/quiz"
@@ -512,8 +513,8 @@ export function HomePage() {
                 </div>
               </div>
 
-              <Link
-                to={`/kanji/${encodeURIComponent(todaysKanji.character)}`}
+              <KanjiLink
+                character={todaysKanji.character}
                 className={cn(
                   buttonVariants({ size: 'lg' }),
                   'w-full min-h-[48px] bg-[#23406B] hover:bg-[#1B3356] text-white font-semibold'
@@ -521,7 +522,7 @@ export function HomePage() {
               >
                 <span>Study</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
+              </KanjiLink>
             </>
           ) : (
             <p className="text-sm text-muted-foreground">

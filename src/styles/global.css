@@ -1,11 +1,15 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme static {
+  --font-display: 'Zen Old Mincho', serif;
+  --font-heading: 'Zen Old Mincho', serif;
+  --font-body: 'Zen Maru Gothic', system-ui, sans-serif;
+  --font-mono: 'Kosugi Maru', monospace;
+  --font-kanji: 'Klee One', serif;
+}
+
 @theme inline {
-  --font-sans: "Zen Kaku Gothic New", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
-  --font-serif-jp: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* shadcn/ui default semantic color mappings */
   --color-background: var(--background);
@@ -168,7 +172,7 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-body antialiased;
   }
 }
 

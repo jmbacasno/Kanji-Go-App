@@ -22,6 +22,7 @@ import type {
   QuizSource,
 } from '@/domain/entities/quiz';
 import { QuizHistorySection } from '@/presentation/features/quiz/components/QuizHistorySection';
+import { KanjiLink } from '@/presentation/components/KanjiLink';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
 import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {
@@ -663,9 +664,9 @@ export function QuizPage() {
                   {newlyLearnedEntries.map((kanji) => {
                     const rec = getProgressRecord(kanji.character);
                     return (
-                      <Link
+                      <KanjiLink
                         key={kanji.character}
-                        to={`/kanji/${encodeURIComponent(kanji.character)}`}
+                        character={kanji.character}
                         className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-border bg-muted/40 hover:border-[#2B4C7E] transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
@@ -677,7 +678,7 @@ export function QuizPage() {
                           </span>
                         </div>
                         <StatusIndicator status={rec.status} />
-                      </Link>
+                      </KanjiLink>
                     );
                   })}
                 </div>
@@ -738,9 +739,9 @@ export function QuizPage() {
                   {missedEntries.map((kanji) => {
                     const rec = getProgressRecord(kanji.character);
                     return (
-                      <Link
+                      <KanjiLink
                         key={kanji.character}
-                        to={`/kanji/${encodeURIComponent(kanji.character)}`}
+                        character={kanji.character}
                         className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-muted/40 hover:border-[#2B4C7E] transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
@@ -759,7 +760,7 @@ export function QuizPage() {
                           </div>
                         </div>
                         <StatusIndicator status={rec.status} />
-                      </Link>
+                      </KanjiLink>
                     );
                   })}
                 </div>
