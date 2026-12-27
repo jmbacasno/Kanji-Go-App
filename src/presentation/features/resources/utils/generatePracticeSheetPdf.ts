@@ -7,6 +7,7 @@ import {
   type PracticeSheetOptions,
 } from '@/presentation/features/resources/types';
 import {
+  formatGradeLabel,
   getSheetLayoutMetrics,
   paginatePracticeSheet,
   sanitizePdfFilename,
@@ -17,7 +18,7 @@ const FONT_KANJI = "'Klee One', serif";
 const FONT_HEADING = "'Zen Old Mincho', serif";
 const FONT_BODY = "'Zen Maru Gothic', system-ui, sans-serif";
 
-function drawPracticeCellGrid(
+function drawPracticeCellFillAndGuide(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -29,26 +30,78 @@ function drawPracticeCellGrid(
   ctx.fillStyle = isModel ? C.tintBg : C.paper;
   ctx.fillRect(x, y, size, size);
 
-  if (gridStyle !== 'blank') {
+  if (gridStyle === 'crosshair') {
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+    const dash = 1.1 * PX_PER_MM;
+    const gap = 0.9 * PX_PER_MM;
     ctx.strokeStyle = C.guide;
-    ctx.lineWidth = 0.25 * PX_PER_MM;
-    if (gridStyle === 'crosshair') {
-      ctx.setLineDash([1.1 * PX_PER_MM, 0.9 * PX_PER_MM]);
-    } else {
-      ctx.setLineDash([0.35 * PX_PER_MM, 0.9 * PX_PER_MM]);
-    }
+    ctx.lineWidth = 0.24 * PX_PER_MM;
+    ctx.setLineDash([dash, gap]);
+    ctx.lineDashOffset = dash / 2;
     ctx.beginPath();
-    ctx.moveTo(x + size / 2, y);
-    ctx.lineTo(x + size / 2, y + size);
-    ctx.moveTo(x, y + size / 2);
-    ctx.lineTo(x + size, y + size / 2);
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, y);
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, y + size);
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x, cy);
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x + size, cy);
     ctx.stroke();
+  } else if (gridStyle === 'dotted') {
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+    const step = size / 20;
+    const radius = Math.max(0.14 * PX_PER_MM, size * 0.0085);
+    ctx.fillStyle = C.guide;
+    const drawDot = (dx: number, dy: number) => {
+      ctx.beginPath();
+      ctx.arc(dx, dy, radius, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawDot(cx, cy);
+    for (let i = 1; i <= 9; i += 1) {
+      const d = i * step;
+      drawDot(cx, cy - d);
+      drawDot(cx, cy + d);
+      drawDot(cx - d, cy);
+      drawDot(cx + d, cy);
+    }
   }
 
+  ctx.restore();
+}
+
+function drawUnifiedTableBorders(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rows: number,
+  cols: number,
+  cellSize: number
+) {
+  ctx.save();
+  ctx.strokeStyle = C.border;
+  ctx.lineWidth = 0.28 * PX_PER_MM;
   ctx.setLineDash([]);
-  ctx.strokeStyle = isModel ? C.ink : C.border;
-  ctx.lineWidth = (isModel ? 0.35 : 0.28) * PX_PER_MM;
-  ctx.strokeRect(x, y, size, size);
+  ctx.beginPath();
+
+  const totalW = cols * cellSize;
+  const totalH = rows * cellSize;
+
+  for (let r = 0; r <= rows; r += 1) {
+    const ly = y + r * cellSize;
+    ctx.moveTo(x, ly);
+    ctx.lineTo(x + totalW, ly);
+  }
+  for (let c = 0; c <= cols; c += 1) {
+    const lx = x + c * cellSize;
+    ctx.moveTo(lx, y);
+    ctx.lineTo(lx, y + totalH);
+  }
+
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -231,36 +284,90 @@ export async function generatePracticeSheetPdf({
     for (const entry of page.entries) {
       const strokeData = strokesByChar[entry.character] ?? null;
       const leftX = metrics.marginX;
+      const boxSize = metrics.headerKanjiBoxSize;
 
-      if (options.showReadings) {
-        const meanings = entry.meanings.slice(0, 4).join(', ');
-        const metaParts: string[] = [];
-        if (entry.level) metaParts.push(`JLPT ${entry.level}`);
-        metaParts.push(`${entry.strokes} ${entry.strokes === 1 ? 'stroke' : 'strokes'}`);
-
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-
-        // Left: meaning title
-        ctx.fillStyle = C.ink;
-        ctx.font = `700 ${mm(4.2)}px ${FONT_HEADING}`;
-        ctx.fillText(
-          truncateText(ctx, meanings, mm(metrics.contentWidth * 0.62)),
+      // 1. Header: [KANJI] on left, (meaning, strokes, JLPT, grade + readings/example) on right
+      drawPracticeCellFillAndGuide(
+        ctx,
+        mm(leftX),
+        mm(cursorY),
+        mm(boxSize),
+        options.gridStyle,
+        true
+      );
+      if (strokeData?.paths.length) {
+        drawKanjiVGPaths(
+          ctx,
+          strokeData,
           mm(leftX),
-          mm(cursorY + 4.4)
+          mm(cursorY),
+          mm(boxSize),
+          strokeData.paths.length,
+          false,
+          1
         );
-
-        // Right: level + stroke count
-        ctx.fillStyle = C.muted;
-        ctx.font = `500 ${mm(2.7)}px ${FONT_BODY}`;
-        ctx.textAlign = 'right';
-        ctx.fillText(
-          metaParts.join('  ·  '),
-          mm(leftX + metrics.contentWidth),
-          mm(cursorY + 4.1)
+      } else {
+        drawGlyphText(
+          ctx,
+          entry.character,
+          mm(leftX),
+          mm(cursorY),
+          mm(boxSize),
+          C.ink
         );
+      }
+      ctx.save();
+      ctx.strokeStyle = C.border;
+      ctx.lineWidth = mm(0.28);
+      ctx.strokeRect(mm(leftX), mm(cursorY), mm(boxSize), mm(boxSize));
+      ctx.restore();
 
-        // Second line: On / Kun readings + optional example word
+      const infoX = leftX + boxSize + 5;
+      const infoMaxW = metrics.contentWidth - boxSize - 5;
+
+      const meanings = entry.meanings.slice(0, 4).join(', ');
+      const metaParts: string[] = [
+        `${entry.strokes} ${entry.strokes === 1 ? 'stroke' : 'strokes'}`,
+      ];
+      if (entry.level) metaParts.push(`JLPT ${entry.level}`);
+      const gradeLabel = formatGradeLabel(entry.grade);
+      if (gradeLabel) metaParts.push(gradeLabel);
+
+      const hasReadingsLine =
+        options.showReadings &&
+        (entry.onyomi.length > 0 || entry.kunyomi.length > 0);
+      const hasExampleLine =
+        options.showExampleWord && Boolean(entry.words[0]);
+      const lineCount = 2 + (hasReadingsLine ? 1 : 0) + (hasExampleLine ? 1 : 0);
+      const lineStep = 5.2;
+      const totalBlockTextH = 5.4 + (lineCount - 1) * lineStep;
+      let textY = cursorY + (boxSize - totalBlockTextH) / 2 + 4.4;
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      // Meaning
+      ctx.fillStyle = C.ink;
+      ctx.font = `700 ${mm(5.4)}px ${FONT_HEADING}`;
+      ctx.fillText(
+        truncateText(ctx, meanings, mm(infoMaxW)),
+        mm(infoX),
+        mm(textY)
+      );
+      textY += lineStep;
+
+      // Strokes · JLPT · Grade
+      ctx.fillStyle = C.muted;
+      ctx.font = `500 ${mm(3.15)}px ${FONT_BODY}`;
+      ctx.fillText(
+        truncateText(ctx, metaParts.join('  ·  '), mm(infoMaxW)),
+        mm(infoX),
+        mm(textY)
+      );
+      textY += lineStep;
+
+      // Optional readings + example word
+      if (hasReadingsLine) {
         const readingSegments: string[] = [];
         if (entry.onyomi.length > 0) {
           readingSegments.push(`On: ${entry.onyomi.slice(0, 3).join('、')}`);
@@ -268,46 +375,31 @@ export async function generatePracticeSheetPdf({
         if (entry.kunyomi.length > 0) {
           readingSegments.push(`Kun: ${entry.kunyomi.slice(0, 3).join('、')}`);
         }
-        if (options.showExampleWord && entry.words[0]) {
-          const w = entry.words[0];
-          readingSegments.push(
-            `Ex: ${w.word} (${w.reading}) — ${w.meanings[0] ?? ''}`
-          );
-        }
-
-        ctx.textAlign = 'left';
         ctx.fillStyle = C.muted;
-        ctx.font = `400 ${mm(2.75)}px ${FONT_BODY}`;
+        ctx.font = `400 ${mm(3.0)}px ${FONT_BODY}`;
         ctx.fillText(
-          truncateText(ctx, readingSegments.join('   ·   '), mm(metrics.contentWidth)),
-          mm(leftX),
-          mm(cursorY + 9.2)
+          truncateText(ctx, readingSegments.join('   ·   '), mm(infoMaxW)),
+          mm(infoX),
+          mm(textY)
         );
-
-        // Hairline divider
-        ctx.strokeStyle = C.lightBorder;
-        ctx.lineWidth = mm(0.25);
-        ctx.beginPath();
-        ctx.moveTo(mm(leftX), mm(cursorY + 11.8));
-        ctx.lineTo(mm(leftX + metrics.contentWidth), mm(cursorY + 11.8));
-        ctx.stroke();
-
-        cursorY += metrics.metaHeight;
-      } else {
-        // Minimal label row
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillStyle = C.muted;
-        ctx.font = `500 ${mm(2.8)}px ${FONT_BODY}`;
-        ctx.fillText(
-          `${entry.character}  ·  ${entry.meanings[0] ?? ''}  ·  ${entry.strokes} strokes`,
-          mm(leftX),
-          mm(cursorY + 4.2)
-        );
-        cursorY += 7.5;
+        textY += lineStep;
       }
 
-      // Stroke order step strip
+      if (hasExampleLine && entry.words[0]) {
+        const w = entry.words[0];
+        const exampleText = `Ex: ${w.word} (${w.reading}) — ${w.meanings[0] ?? ''}`;
+        ctx.fillStyle = C.muted;
+        ctx.font = `400 ${mm(2.9)}px ${FONT_BODY}`;
+        ctx.fillText(
+          truncateText(ctx, exampleText, mm(infoMaxW)),
+          mm(infoX),
+          mm(textY)
+        );
+      }
+
+      cursorY += metrics.metaHeight;
+
+      // 2. Stroke order diagram strip
       if (options.showStrokeOrder && entry.strokes > 0 && strokeData?.paths.length) {
         const total = strokeData.paths.length;
         for (let i = 0; i < total; i += 1) {
@@ -340,22 +432,21 @@ export async function generatePracticeSheetPdf({
         cursorY +=
           strokeRows * metrics.strokeBoxSize +
           Math.max(0, strokeRows - 1) * metrics.strokeBoxGap +
-          3.2;
+          2.5;
       } else if (options.showStrokeOrder && entry.strokes > 0) {
-        // Reserve consistent space if stroke data failed to load
-        cursorY += 3.2;
+        cursorY += 2.5;
       }
 
-      // Writing practice grid rows
+      // 3. Kanji practice table (unified, synced borders — zero gaps or double seams)
+      const tableTopY = cursorY;
       for (let r = 0; r < options.rowsPerKanji; r += 1) {
         for (let c = 0; c < options.boxesPerRow; c += 1) {
           const cx = leftX + c * metrics.cellSize;
-          const cy = cursorY;
+          const cy = tableTopY + r * metrics.cellSize;
           const isModel = r === 0 && c === 0;
-          const isTrace =
-            r === 0 && c > 0 && c <= options.traceCount;
+          const isTrace = r === 0 && c > 0 && c <= options.traceCount;
 
-          drawPracticeCellGrid(
+          drawPracticeCellFillAndGuide(
             ctx,
             mm(cx),
             mm(cy),
@@ -365,14 +456,27 @@ export async function generatePracticeSheetPdf({
           );
 
           if (isModel) {
-            drawGlyphText(
-              ctx,
-              entry.character,
-              mm(cx),
-              mm(cy),
-              mm(metrics.cellSize),
-              C.ink
-            );
+            if (strokeData?.paths.length) {
+              drawKanjiVGPaths(
+                ctx,
+                strokeData,
+                mm(cx),
+                mm(cy),
+                mm(metrics.cellSize),
+                strokeData.paths.length,
+                false,
+                1
+              );
+            } else {
+              drawGlyphText(
+                ctx,
+                entry.character,
+                mm(cx),
+                mm(cy),
+                mm(metrics.cellSize),
+                C.ink
+              );
+            }
           } else if (isTrace) {
             if (strokeData?.paths.length) {
               drawKanjiVGPaths(
@@ -397,10 +501,18 @@ export async function generatePracticeSheetPdf({
             }
           }
         }
-        cursorY += metrics.cellSize + (r < options.rowsPerKanji - 1 ? metrics.rowGap : 0);
       }
 
-      cursorY += metrics.blockGap;
+      drawUnifiedTableBorders(
+        ctx,
+        mm(leftX),
+        mm(tableTopY),
+        options.rowsPerKanji,
+        options.boxesPerRow,
+        mm(metrics.cellSize)
+      );
+
+      cursorY = tableTopY + options.rowsPerKanji * metrics.cellSize + metrics.blockGap;
     }
 
     // Quiet footer

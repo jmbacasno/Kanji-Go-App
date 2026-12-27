@@ -7,7 +7,7 @@ export interface PracticeSheetOptions {
   paperSize: PaperSize;
   gridStyle: GridStyle;
   rowsPerKanji: 1 | 2 | 3;
-  boxesPerRow: 6 | 8 | 10;
+  boxesPerRow: 8 | 10 | 12;
   traceCount: 0 | 2 | 3 | 4;
   showStrokeOrder: boolean;
   showReadings: boolean;

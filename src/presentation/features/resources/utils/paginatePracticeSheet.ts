@@ -13,6 +13,7 @@ export interface SheetLayoutMetrics {
   footerHeight: number;
   headerHeight: number;
   contentWidth: number;
+  headerKanjiBoxSize: number;
   cellSize: number;
   rowGap: number;
   blockGap: number;
@@ -28,6 +29,13 @@ export interface PracticeSheetPage {
   entries: KanjiEntry[];
 }
 
+export function formatGradeLabel(grade: number): string | null {
+  if (grade >= 1 && grade <= 6) return `Grade ${grade}`;
+  if (grade === 8) return 'Secondary';
+  if (grade === 9) return 'Jinmeiyō';
+  return null;
+}
+
 export function getSheetLayoutMetrics(
   options: PracticeSheetOptions
 ): SheetLayoutMetrics {
@@ -38,10 +46,11 @@ export function getSheetLayoutMetrics(
   const footerHeight = 7;
   const headerHeight = 16;
   const contentWidth = widthMm - marginX * 2;
+  const headerKanjiBoxSize = contentWidth / 6;
   const cellSize = contentWidth / options.boxesPerRow;
-  const rowGap = 1.6;
-  const blockGap = 6.5;
-  const metaHeight = options.showReadings ? 15 : 8;
+  const rowGap = 0;
+  const blockGap = 7;
+  const metaHeight = headerKanjiBoxSize + 3;
   const strokeBoxSize = 9.2;
   const strokeBoxGap = 1.2;
   const strokeStepsPerRow = Math.max(
@@ -58,6 +67,7 @@ export function getSheetLayoutMetrics(
     footerHeight,
     headerHeight,
     contentWidth,
+    headerKanjiBoxSize,
     cellSize,
     rowGap,
     blockGap,
@@ -82,14 +92,11 @@ export function estimateKanjiBlockHeight(
     strokeRows > 0
       ? strokeRows * metrics.strokeBoxSize +
         Math.max(0, strokeRows - 1) * metrics.strokeBoxGap +
-        3.2
+        2.5
       : 0;
-  const gridHeight =
-    options.rowsPerKanji * metrics.cellSize +
-    Math.max(0, options.rowsPerKanji - 1) * metrics.rowGap;
-  const metaHeight = options.showReadings ? metrics.metaHeight : 7.5;
+  const gridHeight = options.rowsPerKanji * metrics.cellSize;
 
-  return metaHeight + strokeStripHeight + gridHeight;
+  return metrics.metaHeight + strokeStripHeight + gridHeight;
 }
 
 export function paginatePracticeSheet(

@@ -155,13 +155,13 @@ export function SheetOptionsPanel({ options, onChange }: SheetOptionsPanelProps)
           onSelect={(v) => onChange('rowsPerKanji', v)}
         />
 
-        <SegmentedOption<6 | 8 | 10>
+        <SegmentedOption<8 | 10 | 12>
           label="Boxes per row"
           value={options.boxesPerRow}
           items={[
-            { value: 6, label: '6' },
             { value: 8, label: '8' },
             { value: 10, label: '10' },
+            { value: 12, label: '12' },
           ]}
           onSelect={(v) => onChange('boxesPerRow', v)}
         />

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
+  ChevronLeft,
+  ChevronRight,
   Download,
   FileText,
   Loader2,
@@ -46,6 +48,7 @@ export function ResourcesPage() {
     Record<string, KanjiStrokeData | null>
   >({});
   const [isExporting, setIsExporting] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
 
   const kanjiByChar = useMemo(() => {
     const map = new Map<string, KanjiEntry>();
@@ -75,6 +78,9 @@ export function ResourcesPage() {
     () => paginatePracticeSheet(selectedEntries, options),
     [selectedEntries, options]
   );
+
+  const safePageIndex =
+    pages.length === 0 ? 0 : Math.min(currentPage, pages.length - 1);
 
   const missingStrokeChars = useMemo(
     () => selectedChars.filter((ch) => !(ch in strokesByChar)),
@@ -297,7 +303,7 @@ export function ResourcesPage() {
 
         {/* Live Paper Preview & Print Output Column */}
         <div className="lg:col-span-7 space-y-3">
-          <div className="print:hidden flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <div className="print:hidden flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
             <div className="flex items-center gap-2">
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="font-medium text-foreground">Live preview</span>
@@ -307,13 +313,50 @@ export function ResourcesPage() {
               <span className="font-mono tabular-nums">
                 {pages.length} {pages.length === 1 ? 'page' : 'pages'}
               </span>
+              {isLoadingStrokes && options.showStrokeOrder && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 text-muted-foreground">
+                    <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                    <span>Loading strokes…</span>
+                  </span>
+                </>
+              )}
             </div>
 
-            {isLoadingStrokes && options.showStrokeOrder && (
-              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-                <span>Loading stroke order…</span>
-              </span>
+            {pages.length > 1 && (
+              <div
+                className="flex items-center gap-1"
+                aria-label="Preview pagination"
+              >
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Previous page"
+                  isDisabled={safePageIndex <= 0}
+                  onPress={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                  className="size-8"
+                >
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                </Button>
+                <span className="font-mono text-xs font-medium tabular-nums text-foreground px-2 whitespace-nowrap">
+                  {safePageIndex + 1} / {pages.length}
+                </span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Next page"
+                  isDisabled={safePageIndex >= pages.length - 1}
+                  onPress={() =>
+                    setCurrentPage((p) =>
+                      Math.min(pages.length - 1, p + 1)
+                    )
+                  }
+                  className="size-8"
+                >
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </Button>
+              </div>
             )}
           </div>
 
@@ -358,6 +401,7 @@ export function ResourcesPage() {
               entries={selectedEntries}
               options={options}
               strokesByChar={strokesByChar}
+              activePageIndex={safePageIndex}
             />
           )}
         </div>
