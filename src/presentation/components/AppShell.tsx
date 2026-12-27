@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   BookOpenCheck,
   Compass,
+  FolderOpen,
   Home,
   Info,
   Layers,
@@ -51,6 +52,7 @@ const DESKTOP_NAV: NavItem[] = [
   { to: '/review', label: 'Review', Icon: BookOpenCheck },
   { to: '/quiz', label: 'Quiz', Icon: ListChecks },
   { to: '/scanner', label: 'Scanner', Icon: ScanText },
+  { to: '/resources', label: 'Resources', Icon: FolderOpen },
   { to: '/settings', label: 'Settings', Icon: Settings },
 ];
 
@@ -63,6 +65,7 @@ const MOBILE_PRIMARY_NAV: NavItem[] = [
 
 const MOBILE_MORE_NAV: NavItem[] = [
   { to: '/quiz', label: 'Daily Quiz', Icon: ListChecks },
+  { to: '/resources', label: 'Resources', Icon: FolderOpen },
   { to: '/settings', label: 'Settings & Backup', Icon: Settings },
   { to: '/credits', label: 'Credits & Attributions', Icon: Info },
   { to: '/onboarding', label: 'Setup & Onboarding', Icon: Compass },
@@ -73,7 +76,7 @@ function DesktopSidebar() {
   const isCollapsed = state === 'collapsed';
 
   return (
-    <Sidebar>
+    <Sidebar className="print:hidden">
       <SidebarHeader
         className={cn(
           'h-16 gap-2',
@@ -145,23 +148,27 @@ export function AppShell({ children }: AppShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
 
-  const isMoreRouteActive = ['/quiz', '/settings', '/credits', '/onboarding'].includes(
-    location.pathname
-  );
+  const isMoreRouteActive = [
+    '/quiz',
+    '/resources',
+    '/settings',
+    '/credits',
+    '/onboarding',
+  ].includes(location.pathname);
 
   return (
     <SidebarProvider>
       <DesktopSidebar />
 
-      <SidebarInset className="pb-20 md:pb-0">
-        <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+      <SidebarInset className="pb-20 md:pb-0 print:pb-0 print:ml-0">
+        <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10 print:p-0">
           {children}
         </main>
       </SidebarInset>
 
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-background/95 backdrop-blur-md border-t border-border grid grid-cols-5 items-center"
+        className="md:hidden print:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-background/95 backdrop-blur-md border-t border-border grid grid-cols-5 items-center"
       >
         {MOBILE_PRIMARY_NAV.map(({ to, label, Icon }) => (
           <NavLink

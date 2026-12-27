@@ -15,6 +15,7 @@ import { KanjiDetailPage } from '@/presentation/pages/KanjiDetailPage';
 import { KanjiListPage } from '@/presentation/pages/KanjiListPage';
 import { OnboardingPage } from '@/presentation/pages/OnboardingPage';
 import { QuizPage } from '@/presentation/pages/QuizPage';
+import { ResourcesPage } from '@/presentation/pages/ResourcesPage';
 import { ReviewPage } from '@/presentation/pages/ReviewPage';
 import { ScannerPage } from '@/presentation/pages/ScannerPage';
 import { SettingsPage } from '@/presentation/pages/SettingsPage';
@@ -113,6 +114,14 @@ const router = createBrowserRouter([
         element: (
           <AppShell>
             <ScannerPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/resources',
+        element: (
+          <AppShell>
+            <ResourcesPage />
           </AppShell>
         ),
       },

@@ -59,13 +59,15 @@ interface QuizSessionShellProps {
   progressMax: number;
   progressLabel: string;
   progressAriaLabel?: string;
-  exitDialogOpen: boolean;
-  onExitDialogOpenChange: (open: boolean) => void;
-  exitTitle: string;
-  exitDescription: string;
-  exitCancelLabel: string;
-  exitConfirmLabel: string;
-  onConfirmExit: () => void;
+  onExit?: () => void;
+  exitDialogOpen?: boolean;
+  onExitDialogOpenChange?: (open: boolean) => void;
+  exitTitle?: string;
+  exitDescription?: string;
+  exitCancelLabel?: string;
+  exitConfirmLabel?: string;
+  onConfirmExit?: () => void;
+  bodyClassName?: string;
   footerTone?: QuizFooterTone;
   footer: ReactNode;
   children: ReactNode;
@@ -76,13 +78,15 @@ export function QuizSessionShell({
   progressMax,
   progressLabel,
   progressAriaLabel = 'Quiz progress',
-  exitDialogOpen,
+  onExit,
+  exitDialogOpen = false,
   onExitDialogOpenChange,
-  exitTitle,
-  exitDescription,
-  exitCancelLabel,
-  exitConfirmLabel,
+  exitTitle = 'Exit session?',
+  exitDescription = 'Your progress in this session will be lost.',
+  exitCancelLabel = 'Keep Going',
+  exitConfirmLabel = 'Exit',
   onConfirmExit,
+  bodyClassName,
   footerTone = 'neutral',
   footer,
   children,
@@ -95,34 +99,43 @@ export function QuizSessionShell({
     };
   }, []);
 
+  const exitButton = (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Exit session"
+      onPress={onExit}
+      className="size-10 shrink-0 text-muted-foreground hover:text-foreground"
+    >
+      <X className="size-5" aria-hidden="true" />
+    </Button>
+  );
+
   return (
     <div className="fixed inset-0 z-[45] bg-background flex flex-col">
       <header className="shrink-0 w-full max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3 sm:gap-5">
-        <AlertDialog
-          isOpen={exitDialogOpen}
-          onOpenChange={onExitDialogOpenChange}
-        >
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Exit session"
-            className="size-10 shrink-0 text-muted-foreground hover:text-foreground"
+        {onExit ? (
+          exitButton
+        ) : (
+          <AlertDialog
+            isOpen={exitDialogOpen}
+            onOpenChange={onExitDialogOpenChange}
           >
-            <X className="size-5" aria-hidden="true" />
-          </Button>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{exitTitle}</AlertDialogTitle>
-              <AlertDialogDescription>{exitDescription}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{exitCancelLabel}</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onPress={onConfirmExit}>
-                {exitConfirmLabel}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+            {exitButton}
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{exitTitle}</AlertDialogTitle>
+                <AlertDialogDescription>{exitDescription}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{exitCancelLabel}</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onPress={onConfirmExit}>
+                  {exitConfirmLabel}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
 
         <Progress
           aria-label={progressAriaLabel}
@@ -138,7 +151,12 @@ export function QuizSessionShell({
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-h-full flex flex-col justify-center">
+        <div
+          className={cn(
+            'w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-h-full flex flex-col justify-center',
+            bodyClassName
+          )}
+        >
           {children}
         </div>
       </div>

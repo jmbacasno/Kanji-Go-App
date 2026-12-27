@@ -23,6 +23,7 @@ import type { ReviewRating } from '@/domain/entities/progress';
 import type { ReviewQueueItem } from '@/domain/services/reviewScheduler';
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
 import { KanjiLink } from '@/presentation/components/KanjiLink';
+import { QuizSessionShell } from '@/presentation/components/QuizSessionShell';
 import {
   ReviewForecastCard,
   ReviewQueuePreviewCard,
@@ -32,7 +33,6 @@ import {
   Button,
   Card,
   CardContent,
-  Progress,
   buttonVariants,
 } from '@/presentation/components/ui/primitives';
 import { cn } from '@/presentation/utils/cn';
@@ -304,10 +304,12 @@ export function ReviewPage() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       if (effectiveScreen === 'question' && e.code === 'Space') {
+        if (target?.closest('button, a')) return;
         e.preventDefault();
         handleShowAnswer();
       } else if (effectiveScreen === 'answer' && e.key === '1') {
@@ -754,41 +756,151 @@ export function ReviewPage() {
 
       {(effectiveScreen === 'question' || effectiveScreen === 'answer') &&
         currentKanji && (
-          <section className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <Button
-                variant="outline"
-                onPress={handleExit}
-                className="min-h-[44px] px-3 text-sm font-medium"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-                <span>Exit</span>
-              </Button>
+          <QuizSessionShell
+            progressValue={Math.min(
+              cursor + (effectiveScreen === 'answer' ? 0.5 : 0),
+              effectiveQueue.length
+            )}
+            progressMax={Math.max(1, effectiveQueue.length)}
+            progressLabel={`${Math.min(cursor + 1, effectiveQueue.length)} / ${effectiveQueue.length}`}
+            progressAriaLabel="Review progress"
+            onExit={handleExit}
+            bodyClassName={effectiveScreen === 'answer' ? 'max-w-3xl' : undefined}
+            footer={
+              effectiveScreen === 'question' ? (
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    {undoStack.length > 0 ? (
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        isDisabled={isBusy}
+                        onPress={() => {
+                          void handleUndoLastAnswer();
+                        }}
+                        className="min-h-[48px] px-4 text-sm font-medium text-[#23406B] dark:text-[#6D94CE]"
+                      >
+                        <Undo2 className="w-4 h-4" aria-hidden="true" />
+                        <span className="hidden sm:inline">Undo last answer</span>
+                        <span className="sm:hidden">Undo</span>
+                      </Button>
+                    ) : (
+                      <span className="hidden sm:inline text-xs text-muted-foreground">
+                        Press Space to reveal
+                      </span>
+                    )}
+                  </div>
 
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                {currentItem?.isRetry && (
-                  <>
-                    <span className="font-medium text-[#A92F25] dark:text-[#F06B68]">
-                      Retry
+                  <Button
+                    size="lg"
+                    onPress={handleShowAnswer}
+                    className={cn(
+                      'min-h-[48px] px-8 text-sm font-semibold',
+                      undoStack.length === 0 && 'w-full sm:w-auto'
+                    )}
+                  >
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                    <span>Show answer</span>
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <Button
+                      variant="outline"
+                      isDisabled={isBusy}
+                      onPress={() => {
+                        void handleAnswer('again');
+                      }}
+                      className="min-h-[56px] px-3 py-2 border-[#A92F25]/50 bg-[#A92F25]/10 text-[#A92F25] dark:text-[#F06B68] hover:bg-[#A92F25]/15 hover:text-[#A92F25] dark:hover:text-[#F06B68] flex-col gap-0.5"
+                    >
+                      <span className="text-sm font-semibold">Again</span>
+                      <span className="font-mono text-[11px] opacity-80">
+                        {currentItem?.isRetry
+                          ? 'Retry'
+                          : ratingPreviews
+                            ? formatIntervalDays(ratingPreviews.again)
+                            : '1d'}
+                      </span>
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      isDisabled={isBusy}
+                      onPress={() => {
+                        void handleAnswer('hard');
+                      }}
+                      className="min-h-[56px] px-3 py-2 border-[#B45309]/40 bg-[#B45309]/10 text-[#92400E] dark:text-[#FBBF24] hover:bg-[#B45309]/15 hover:text-[#92400E] dark:hover:text-[#FBBF24] flex-col gap-0.5"
+                    >
+                      <span className="text-sm font-semibold">Hard</span>
+                      <span className="font-mono text-[11px] opacity-80">
+                        {currentItem?.isRetry
+                          ? 'No change'
+                          : ratingPreviews
+                            ? formatIntervalDays(ratingPreviews.hard)
+                            : '2d'}
+                      </span>
+                    </Button>
+
+                    <Button
+                      isDisabled={isBusy}
+                      onPress={() => {
+                        void handleAnswer('good');
+                      }}
+                      className="min-h-[56px] px-3 py-2 bg-[#4C6632] hover:bg-[#3E5328] text-white flex-col gap-0.5"
+                    >
+                      <span className="text-sm font-semibold">Good</span>
+                      <span className="font-mono text-[11px] opacity-90">
+                        {currentItem?.isRetry
+                          ? 'No change'
+                          : ratingPreviews
+                            ? formatIntervalDays(ratingPreviews.good)
+                            : '3d'}
+                      </span>
+                    </Button>
+
+                    <Button
+                      isDisabled={isBusy}
+                      onPress={() => {
+                        void handleAnswer('easy');
+                      }}
+                      className="min-h-[56px] px-3 py-2 bg-[#23406B] hover:bg-[#1B3356] text-white flex-col gap-0.5"
+                    >
+                      <span className="text-sm font-semibold">Easy</span>
+                      <span className="font-mono text-[11px] opacity-90">
+                        {currentItem?.isRetry
+                          ? 'No change'
+                          : ratingPreviews
+                            ? formatIntervalDays(ratingPreviews.easy)
+                            : '8d'}
+                      </span>
+                    </Button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="hidden sm:inline text-xs text-muted-foreground">
+                      1 = Again · 2 = Hard · 3 = Good · 4 = Easy
                     </span>
-                    <span aria-hidden="true">·</span>
-                  </>
-                )}
-                <span className="font-mono font-medium tabular-nums text-foreground">
-                  {Math.min(cursor + 1, effectiveQueue.length)} /{' '}
-                  {effectiveQueue.length}
-                </span>
-              </div>
-            </div>
 
-            <Progress
-              aria-label="Review progress"
-              value={Math.min(cursor + 1, effectiveQueue.length)}
-              maxValue={Math.max(1, effectiveQueue.length)}
-              className="h-1.5 bg-muted"
-              indicatorClassName="bg-[#A92F25]"
-            />
-
+                    {undoStack.length > 0 && (
+                      <Button
+                        variant="link"
+                        size="sm"
+                        isDisabled={isBusy}
+                        onPress={() => {
+                          void handleUndoLastAnswer();
+                        }}
+                        className="ml-auto min-h-[36px] px-2 text-xs font-medium text-[#23406B] dark:text-[#6D94CE]"
+                      >
+                        <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Undo last answer</span>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )
+            }
+          >
             <AnimatePresence mode="wait">
               {effectiveScreen === 'question' ? (
                 <motion.div
@@ -797,44 +909,20 @@ export function ReviewPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className="bg-card text-card-foreground border border-border rounded-2xl p-6 sm:p-10 min-h-[380px] flex flex-col justify-between gap-6 shadow-xs"
+                  className="flex flex-col items-center justify-center text-center gap-4 py-8"
                 >
-                  <div className="my-auto py-8 flex flex-col items-center justify-center text-center gap-3">
-                    <span className="font-display text-8xl sm:text-9xl font-bold leading-none text-card-foreground select-none">
-                      {currentKanji.character}
-                    </span>
-                  </div>
-
-                  <div className="space-y-3 pt-4 border-t border-border">
-                    <Button
-                      size="lg"
-                      onPress={handleShowAnswer}
-                      className="w-full min-h-[48px] px-6 text-base font-semibold"
-                    >
-                      <Eye className="w-4 h-4" aria-hidden="true" />
-                      <span>Show answer</span>
-                    </Button>
-
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="hidden sm:inline text-xs text-muted-foreground">
-                        Press Space to reveal
+                  <p className="text-sm font-semibold text-muted-foreground">
+                    {currentItem?.isRetry ? (
+                      <span className="text-[#A92F25] dark:text-[#F06B68]">
+                        Retry · Recall meaning and readings
                       </span>
-                      {undoStack.length > 0 && (
-                        <Button
-                          variant="link"
-                          size="sm"
-                          isDisabled={isBusy}
-                          onPress={() => {
-                            void handleUndoLastAnswer();
-                          }}
-                          className="ml-auto min-h-[40px] px-3 text-xs font-medium text-[#23406B] dark:text-[#6D94CE]"
-                        >
-                          <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Undo last answer</span>
-                        </Button>
-                      )}
-                    </div>
-                  </div>
+                    ) : (
+                      'Recall meaning and readings'
+                    )}
+                  </p>
+                  <span className="font-kanji text-8xl sm:text-9xl font-bold leading-none text-foreground select-none">
+                    {currentKanji.character}
+                  </span>
                 </motion.div>
               ) : (
                 <motion.div
@@ -843,215 +931,120 @@ export function ReviewPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className="bg-card text-card-foreground border border-border rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-xs"
+                  className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
                 >
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-                    <div className="lg:col-span-6 space-y-5">
-                      <div className="flex items-start gap-5">
-                        <div className="w-24 h-24 rounded-xl border border-border bg-muted/60 flex items-center justify-center font-display text-6xl font-bold text-foreground shrink-0">
-                          {currentKanji.character}
-                        </div>
-
-                        <div className="space-y-1.5 min-w-0 flex-1">
-                          <p className="text-xs text-muted-foreground">
-                            {currentItem?.isRetry
-                              ? 'End-of-session retry · Schedule unchanged'
-                              : currentRecord && currentRecord.intervalDays > 0
-                                ? `Streak ${currentRecord.correctCount} · Interval ${formatIntervalDays(currentRecord.intervalDays)}`
-                                : 'First review · FSRS 90% recall'}
-                          </p>
-                          <h2 className="font-display text-2xl sm:text-3xl font-bold text-card-foreground text-balance">
-                            {currentKanji.meanings.join(', ')}
-                          </h2>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground pt-0.5">
-                            {currentKanji.level && (
-                              <span className="font-medium text-card-foreground">
-                                JLPT {currentKanji.level}
-                              </span>
-                            )}
-                            {currentKanji.level && gradeLabel && (
-                              <span aria-hidden="true">·</span>
-                            )}
-                            {gradeLabel && <span>{gradeLabel}</span>}
-                            {(currentKanji.level || gradeLabel) && (
-                              <span aria-hidden="true">·</span>
-                            )}
-                            <span className="font-mono tabular-nums">
-                              {currentKanji.strokes}{' '}
-                              {currentKanji.strokes === 1 ? 'stroke' : 'strokes'}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <KanjiLink
-                              character={currentKanji.character}
-                              className="inline-flex items-center gap-0.5 font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline whitespace-nowrap"
-                            >
-                              <span>Kanji details</span>
-                              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                            </KanjiLink>
-                          </div>
-                        </div>
+                  <div className="lg:col-span-6 space-y-5">
+                    <div className="flex items-start gap-5">
+                      <div className="w-24 h-24 rounded-2xl border border-border bg-muted/50 flex items-center justify-center font-kanji text-6xl font-bold text-foreground shrink-0">
+                        {currentKanji.character}
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
-                        <div className="space-y-0.5">
-                          <div className="text-xs text-muted-foreground">
-                            On&apos;yomi
-                          </div>
-                          <div className="font-display text-base font-semibold text-card-foreground">
-                            {currentKanji.onyomi.join('、') || '—'}
-                          </div>
-                        </div>
-                        <div className="space-y-0.5">
-                          <div className="text-xs text-muted-foreground">
-                            Kun&apos;yomi
-                          </div>
-                          <div className="font-display text-base font-semibold text-card-foreground">
-                            {currentKanji.kunyomi.join('、') || '—'}
-                          </div>
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <p className="text-xs text-muted-foreground">
+                          {currentItem?.isRetry
+                            ? 'End-of-session retry · Schedule unchanged'
+                            : currentRecord && currentRecord.intervalDays > 0
+                              ? `Streak ${currentRecord.correctCount} · Interval ${formatIntervalDays(currentRecord.intervalDays)}`
+                              : 'First review · FSRS 90% recall'}
+                        </p>
+                        <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground text-balance">
+                          {currentKanji.meanings.join(', ')}
+                        </h2>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground pt-0.5">
+                          {currentKanji.level && (
+                            <span className="font-medium text-foreground">
+                              JLPT {currentKanji.level}
+                            </span>
+                          )}
+                          {currentKanji.level && gradeLabel && (
+                            <span aria-hidden="true">·</span>
+                          )}
+                          {gradeLabel && <span>{gradeLabel}</span>}
+                          {(currentKanji.level || gradeLabel) && (
+                            <span aria-hidden="true">·</span>
+                          )}
+                          <span className="font-mono tabular-nums">
+                            {currentKanji.strokes}{' '}
+                            {currentKanji.strokes === 1 ? 'stroke' : 'strokes'}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <KanjiLink
+                            character={currentKanji.character}
+                            className="inline-flex items-center gap-0.5 font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline whitespace-nowrap"
+                          >
+                            <span>Kanji details</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                          </KanjiLink>
                         </div>
                       </div>
                     </div>
 
-                    <div className="lg:col-span-6 lg:border-l lg:border-border lg:pl-8 border-t lg:border-t-0 border-border pt-4 lg:pt-0 space-y-2.5">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <div className="text-xs font-medium text-muted-foreground">
-                          Example words
+                    <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
+                      <div className="space-y-0.5">
+                        <div className="text-xs text-muted-foreground">
+                          On&apos;yomi
                         </div>
-                        {exampleWords.length > 0 && (
-                          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                            {exampleWords.length} of {currentKanji.words.length}
-                          </span>
-                        )}
+                        <div className="font-kanji text-base font-semibold text-foreground">
+                          {currentKanji.onyomi.join('、') || '—'}
+                        </div>
                       </div>
-
-                      {exampleWords.length > 0 ? (
-                        <ul className="divide-y divide-border">
-                          {exampleWords.map((word) => (
-                            <li
-                              key={`${word.word}-${word.reading}`}
-                              className="py-2.5 first:pt-1 last:pb-0 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
-                            >
-                              <span className="text-sm text-card-foreground">
-                                <strong className="font-display text-base font-bold">
-                                  {word.word}
-                                </strong>{' '}
-                                <span className="text-muted-foreground">
-                                  ({word.reading})
-                                </span>
-                                {word.romaji && (
-                                  <span className="ml-1.5 font-mono text-xs text-muted-foreground">
-                                    {word.romaji}
-                                  </span>
-                                )}
-                              </span>
-                              <span className="text-sm text-muted-foreground">
-                                {word.meanings.join(', ')}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">—</p>
-                      )}
+                      <div className="space-y-0.5">
+                        <div className="text-xs text-muted-foreground">
+                          Kun&apos;yomi
+                        </div>
+                        <div className="font-kanji text-base font-semibold text-foreground">
+                          {currentKanji.kunyomi.join('、') || '—'}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-border space-y-3">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      <Button
-                        variant="outline"
-                        isDisabled={isBusy}
-                        onPress={() => {
-                          void handleAnswer('again');
-                        }}
-                        className="min-h-[56px] px-3 py-2 border-[#A92F25]/50 bg-[#A92F25]/10 text-[#A92F25] dark:text-[#F06B68] hover:bg-[#A92F25]/15 hover:text-[#A92F25] dark:hover:text-[#F06B68] flex-col gap-0.5"
-                      >
-                        <span className="text-sm font-semibold">Again</span>
-                        <span className="font-mono text-[11px] opacity-80">
-                          {currentItem?.isRetry
-                            ? 'Retry'
-                            : ratingPreviews
-                              ? formatIntervalDays(ratingPreviews.again)
-                              : '1d'}
+                  <div className="lg:col-span-6 lg:border-l lg:border-border lg:pl-8 border-t lg:border-t-0 border-border pt-4 lg:pt-0 space-y-2.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="text-xs font-medium text-muted-foreground">
+                        Example words
+                      </div>
+                      {exampleWords.length > 0 && (
+                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                          {exampleWords.length} of {currentKanji.words.length}
                         </span>
-                      </Button>
-
-                      <Button
-                        variant="outline"
-                        isDisabled={isBusy}
-                        onPress={() => {
-                          void handleAnswer('hard');
-                        }}
-                        className="min-h-[56px] px-3 py-2 border-[#B45309]/40 bg-[#B45309]/10 text-[#92400E] dark:text-[#FBBF24] hover:bg-[#B45309]/15 hover:text-[#92400E] dark:hover:text-[#FBBF24] flex-col gap-0.5"
-                      >
-                        <span className="text-sm font-semibold">Hard</span>
-                        <span className="font-mono text-[11px] opacity-80">
-                          {currentItem?.isRetry
-                            ? 'No change'
-                            : ratingPreviews
-                              ? formatIntervalDays(ratingPreviews.hard)
-                              : '2d'}
-                        </span>
-                      </Button>
-
-                      <Button
-                        isDisabled={isBusy}
-                        onPress={() => {
-                          void handleAnswer('good');
-                        }}
-                        className="min-h-[56px] px-3 py-2 bg-[#4C6632] hover:bg-[#3E5328] text-white flex-col gap-0.5"
-                      >
-                        <span className="text-sm font-semibold">Good</span>
-                        <span className="font-mono text-[11px] opacity-90">
-                          {currentItem?.isRetry
-                            ? 'No change'
-                            : ratingPreviews
-                              ? formatIntervalDays(ratingPreviews.good)
-                              : '3d'}
-                        </span>
-                      </Button>
-
-                      <Button
-                        isDisabled={isBusy}
-                        onPress={() => {
-                          void handleAnswer('easy');
-                        }}
-                        className="min-h-[56px] px-3 py-2 bg-[#23406B] hover:bg-[#1B3356] text-white flex-col gap-0.5"
-                      >
-                        <span className="text-sm font-semibold">Easy</span>
-                        <span className="font-mono text-[11px] opacity-90">
-                          {currentItem?.isRetry
-                            ? 'No change'
-                            : ratingPreviews
-                              ? formatIntervalDays(ratingPreviews.easy)
-                              : '8d'}
-                        </span>
-                      </Button>
+                      )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="hidden sm:inline text-xs text-muted-foreground">
-                        1 = Again · 2 = Hard · 3 = Good · 4 = Easy
-                      </span>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        isDisabled={undoStack.length === 0 || isBusy}
-                        onPress={() => {
-                          void handleUndoLastAnswer();
-                        }}
-                        className="ml-auto min-h-[44px] px-3 text-xs font-medium text-[#23406B] dark:text-[#6D94CE]"
-                      >
-                        <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Undo last answer</span>
-                      </Button>
-                    </div>
+                    {exampleWords.length > 0 ? (
+                      <ul className="divide-y divide-border">
+                        {exampleWords.map((word) => (
+                          <li
+                            key={`${word.word}-${word.reading}`}
+                            className="py-2.5 first:pt-1 last:pb-0 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
+                          >
+                            <span className="text-sm text-foreground">
+                              <strong className="font-kanji text-base font-bold">
+                                {word.word}
+                              </strong>{' '}
+                              <span className="text-muted-foreground">
+                                ({word.reading})
+                              </span>
+                              {word.romaji && (
+                                <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                                  {word.romaji}
+                                </span>
+                              )}
+                            </span>
+                            <span className="text-sm text-muted-foreground">
+                              {word.meanings.join(', ')}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">—</p>
+                    )}
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
-          </section>
+          </QuizSessionShell>
         )}
 
       {effectiveScreen === 'overview' && lastSessionRecap && (

@@ -406,3 +406,35 @@
     animation: none !important;
   }
 }
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #1f1d1b !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #practice-sheet-print-root {
+    gap: 0 !important;
+    display: block !important;
+  }
+
+  .practice-sheet-page {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .practice-sheet-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
