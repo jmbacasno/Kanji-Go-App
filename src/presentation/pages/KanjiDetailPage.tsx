@@ -8,6 +8,7 @@ import {
   BookOpen,
   CheckCircle2,
   CircleDashed,
+  FileText,
   PenLine,
 } from 'lucide-react';
 import { toLocalDateKey } from '@/shared/utils/date';
@@ -24,9 +25,11 @@ import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {
   Badge,
   Button,
+  buttonVariants,
   Card,
   CardContent,
 } from '@/presentation/components/ui/primitives';
+import { cn } from '@/presentation/utils/cn';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import {
   useKanjiListQuery,
@@ -243,6 +246,18 @@ export function KanjiDetailPage() {
                     {record.lastPracticedAt ? 'Practice Again' : 'Practice Now'}
                   </span>
                 </Button>
+
+                <Link
+                  to={`/kanji/${encodeURIComponent(kanji.character)}/practice-sheet`}
+                  state={location.state}
+                  className={cn(
+                    buttonVariants({ variant: 'outline' }),
+                    'w-full h-11 px-4 text-xs font-medium whitespace-nowrap shrink-0'
+                  )}
+                >
+                  <FileText className="w-4 h-4" aria-hidden="true" />
+                  <span>Practice Sheet PDF</span>
+                </Link>
               </div>
 
                 <div className="pt-2 space-y-2 border-t border-border">

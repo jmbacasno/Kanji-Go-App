@@ -51,6 +51,30 @@ function registerFonts(
   }
 }
 
+export async function loadPracticeSheetPdfRuntime(
+  needsKleeFallback: boolean
+) {
+  const [
+    { createElement },
+    { Font, PDFViewer, pdf },
+    { PracticeSheetPdfDocument },
+  ] = await Promise.all([
+    import('react'),
+    import('@react-pdf/renderer'),
+    import('@/presentation/features/resources/pdf/PracticeSheetPdfDocument'),
+  ]);
+
+  registerFonts(Font, needsKleeFallback);
+
+  return {
+    createElement,
+    PDFViewer,
+    pdf,
+    PracticeSheetPdfDocument,
+    kleeFallbackLoaded: kleeFontRegistered,
+  };
+}
+
 export interface GeneratePracticeSheetPdfInput {
   entries: KanjiEntry[];
   options: PracticeSheetOptions;
@@ -69,20 +93,14 @@ export async function generatePracticeSheetPdf({
   );
 
   // Lazy-load @react-pdf/renderer and the document component only when exporting
-  const [{ createElement }, { Font, pdf }, { PracticeSheetPdfDocument }] =
-    await Promise.all([
-      import('react'),
-      import('@react-pdf/renderer'),
-      import('@/presentation/features/resources/pdf/PracticeSheetPdfDocument'),
-    ]);
-
-  registerFonts(Font, needsKleeFallback);
+  const { createElement, pdf, PracticeSheetPdfDocument, kleeFallbackLoaded } =
+    await loadPracticeSheetPdfRuntime(needsKleeFallback);
 
   const documentElement = createElement(PracticeSheetPdfDocument, {
     entries,
     options,
     strokesByChar,
-    kleeFallbackLoaded: kleeFontRegistered,
+    kleeFallbackLoaded,
   }) as unknown as ReactElement<DocumentProps>;
 
   const blob = await pdf(documentElement).toBlob();

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Bookmark,
   ChevronLeft,
@@ -36,11 +37,24 @@ import { paginatePracticeSheet } from '@/presentation/features/resources/utils/p
 const STARTER_KANJI = ['日', '月', '水', '火', '木'];
 
 export function ResourcesPage() {
+  const [searchParams] = useSearchParams();
   const { strokeService } = useAppServices();
   const { kanjiList, isLoading: kanjiLoading } = useKanjiListQuery();
   const { progress } = useProgressMapQuery();
 
-  const [selectedChars, setSelectedChars] = useState<string[]>(STARTER_KANJI);
+  const [selectedChars, setSelectedChars] = useState<string[]>(() => {
+    const initialParam = searchParams.get('kanji')?.trim();
+    if (!initialParam) return STARTER_KANJI;
+    const chars = Array.from(
+      new Set(
+        initialParam
+          .split(',')
+          .flatMap((part) => [...part.trim()])
+          .filter(Boolean)
+      )
+    );
+    return chars.length > 0 ? chars : STARTER_KANJI;
+  });
   const [options, setOptions] = useState<PracticeSheetOptions>(
     DEFAULT_PRACTICE_SHEET_OPTIONS
   );

@@ -13,6 +13,7 @@ import { writeThemeHint } from '@/presentation/utils/themeHint';
 import { HomePage } from '@/presentation/pages/HomePage';
 import { KanjiDetailPage } from '@/presentation/pages/KanjiDetailPage';
 import { KanjiListPage } from '@/presentation/pages/KanjiListPage';
+import { KanjiPracticeSheetPage } from '@/presentation/pages/KanjiPracticeSheetPage';
 import { OnboardingPage } from '@/presentation/pages/OnboardingPage';
 import { QuizPage } from '@/presentation/pages/QuizPage';
 import { ResourcesPage } from '@/presentation/pages/ResourcesPage';
@@ -92,6 +93,10 @@ const router = createBrowserRouter([
             <KanjiDetailPage />
           </AppShell>
         ),
+      },
+      {
+        path: '/kanji/:character/practice-sheet',
+        element: <KanjiPracticeSheetPage />,
       },
       {
         path: '/review',
