@@ -17,17 +17,17 @@ const STATUS_META: Record<
 > = {
   new: {
     label: 'New',
-    colorClass: 'text-[#6E695F] dark:text-[#A39E93]',
+    colorClass: 'text-muted-foreground',
     Icon: CircleDashed,
   },
   learning: {
     label: 'Learning',
-    colorClass: 'text-[#2B4C7E] dark:text-[#6D94CE]',
+    colorClass: 'text-info',
     Icon: BookOpen,
   },
   mastered: {
     label: 'Mastered',
-    colorClass: 'text-[#2E7D5B] dark:text-[#57B389]',
+    colorClass: 'text-success',
     Icon: CheckCircle2,
   },
 };

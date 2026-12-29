@@ -92,7 +92,7 @@ export function KanjiPickerPanel({
       if (filter === 'study-list') {
         if (!progress[entry.character]?.inStudyList) return false;
       } else if (filter !== 'all') {
-        if (entry.level !== filter) return false;
+        if (entry.jlptLevel !== filter) return false;
       }
 
       if (!q) return true;
@@ -163,7 +163,7 @@ export function KanjiPickerPanel({
             {selectedEntries.map((entry, idx) => (
               <div
                 key={`sel-${entry.character}`}
-                className="group inline-flex items-center rounded-lg border border-[#23406B]/30 dark:border-[#6D94CE]/40 bg-[#23406B]/[0.08] dark:bg-[#6D94CE]/[0.16] overflow-hidden"
+                className="group inline-flex items-center rounded-lg border border-info/35 bg-info/10 overflow-hidden"
               >
                 <button
                   type="button"
@@ -190,7 +190,7 @@ export function KanjiPickerPanel({
                   type="button"
                   onClick={() => onRemoveChar(entry.character)}
                   aria-label={`Remove ${entry.character}`}
-                  className="pr-1.5 pl-0.5 py-1.5 text-muted-foreground hover:text-[#A92F25] dark:hover:text-[#F06B68] transition-colors cursor-pointer"
+                  className="pr-1.5 pl-0.5 py-1.5 text-muted-foreground hover:text-danger transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -244,7 +244,7 @@ export function KanjiPickerPanel({
             variant="outline"
             size="sm"
             onPress={handleAddPastedMatches}
-            className="w-full h-9 justify-center text-xs font-medium text-[#23406B] dark:text-[#6D94CE] border-[#23406B]/30 dark:border-[#6D94CE]/40"
+            className="w-full h-9 justify-center text-xs font-medium text-info border-info/35"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
@@ -285,7 +285,7 @@ export function KanjiPickerPanel({
               variant="ghost"
               size="sm"
               onPress={() => onAddChars(studyListChars)}
-              className="h-8 px-2.5 text-xs font-medium text-[#23406B] dark:text-[#6D94CE]"
+              className="h-8 px-2.5 text-xs font-medium text-info"
             >
               <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Add study list ({studyListChars.length})</span>
@@ -316,8 +316,8 @@ export function KanjiPickerPanel({
                   className={cn(
                     'relative flex flex-col items-center justify-center rounded-lg border px-1 py-2 transition-colors cursor-pointer min-h-[60px]',
                     isSelected
-                      ? 'border-[#23406B] bg-[#23406B] text-white dark:border-[#6D94CE] dark:bg-[#23406B]'
-                      : 'border-border bg-background text-foreground hover:border-[#23406B]/60 hover:bg-muted/50'
+                      ? 'border-info bg-info-solid text-white'
+                      : 'border-border bg-background text-foreground hover:border-info/60 hover:bg-muted/50'
                   )}
                 >
                   {isSelected && (

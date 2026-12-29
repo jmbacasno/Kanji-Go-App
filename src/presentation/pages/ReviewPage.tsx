@@ -14,21 +14,30 @@ import {
   Eye,
   Flame,
   ListChecks,
-  Undo2,
   X,
 } from 'lucide-react';
-import type { ReviewAnswerSnapshot } from '@/application/services/ReviewService';
+import {
+  getCardStage,
+  type ReviewAnswerSnapshot,
+} from '@/application/services/ReviewService';
 import type { KanjiEntry } from '@/domain/entities/kanji';
-import type { ReviewRating } from '@/domain/entities/progress';
+import type {
+  KanjiProgressRecord,
+  ReviewRating,
+} from '@/domain/entities/progress';
 import type { ReviewQueueItem } from '@/domain/services/reviewScheduler';
 import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
 import { KanjiLink } from '@/presentation/components/KanjiLink';
-import { QuizSessionShell } from '@/presentation/components/QuizSessionShell';
 import {
   ReviewForecastCard,
   ReviewQueuePreviewCard,
   StudyListBreakdownCard,
 } from '@/presentation/features/review/components/ReviewOverviewPanels';
+import {
+  ReviewSessionShell,
+  type ReviewCounterBucket,
+  type ReviewSessionCounts,
+} from '@/presentation/features/review/components/ReviewSessionShell';
 import {
   Button,
   Card,
@@ -51,6 +60,7 @@ import {
 } from '@/presentation/hooks/useStudyMutations';
 import {
   estimateReviewMinutesLabel,
+  formatDurationMinutes,
   formatIntervalDays,
   formatReviewDateLabel,
 } from '@/presentation/utils/studyFormatters';
@@ -113,6 +123,9 @@ export function ReviewPage() {
   const [cursor, setCursor] = useState<number>(0);
   const [rememberedCharacters, setRememberedCharacters] = useState<string[]>([]);
   const [forgottenCharacters, setForgottenCharacters] = useState<string[]>([]);
+  const [sessionProgressOverrides, setSessionProgressOverrides] = useState<
+    Record<string, KanjiProgressRecord>
+  >({});
   const [lastSessionRecap, setLastSessionRecap] = useState<SessionRecap | null>(
     null
   );
@@ -139,12 +152,19 @@ export function ReviewPage() {
     [isAutoMorePending, reviewState, queue]
   );
 
+  const getSessionRecord = useCallback(
+    (character: string): KanjiProgressRecord =>
+      sessionProgressOverrides[character] ?? getProgressRecord(character),
+    [sessionProgressOverrides, getProgressRecord]
+  );
+
   const startBatch = useCallback((entries: KanjiEntry[]) => {
     if (entries.length === 0) return;
     setQueue(entries.map((k) => ({ character: k.character, isRetry: false })));
     setCursor(0);
     setRememberedCharacters([]);
     setForgottenCharacters([]);
+    setSessionProgressOverrides({});
     setLastSessionRecap(null);
     setUndoStack([]);
     setScreen('question');
@@ -156,7 +176,7 @@ export function ReviewPage() {
     [currentItem, kanjiByCharacter]
   );
   const currentRecord = currentKanji
-    ? getProgressRecord(currentKanji.character)
+    ? getSessionRecord(currentKanji.character)
     : null;
 
   const handleStartReview = useCallback(() => {
@@ -188,6 +208,7 @@ export function ReviewPage() {
     setScreen('overview');
     setQueue([]);
     setCursor(0);
+    setSessionProgressOverrides({});
     setUndoStack([]);
   }, [searchParams, setSearchParams]);
 
@@ -207,14 +228,14 @@ export function ReviewPage() {
       setIsBusy(true);
 
       try {
-        const snapshot = await submitReviewOutcome({
+        const result = await submitReviewOutcome({
           character: currentItem.character,
           rating,
           isRetry: currentItem.isRetry,
         });
 
         const undoEntry: SessionUndoEntry = {
-          storeSnapshot: snapshot,
+          storeSnapshot: result.snapshot,
           previousQueue: queue.map((item) => ({ ...item })),
           previousCursor: cursor,
           previousRememberedCharacters: [...rememberedCharacters],
@@ -224,7 +245,11 @@ export function ReviewPage() {
         const { nextQueue, nextCursor } = reviewService.advanceQueue(
           queue,
           cursor,
-          rating
+          rating,
+          {
+            staysInSession: result.staysInSession,
+            scheduledMinutes: result.scheduledMinutes,
+          }
         );
 
         let nextRememberedCharacters = rememberedCharacters;
@@ -235,8 +260,23 @@ export function ReviewPage() {
               ? forgottenCharacters
               : [...forgottenCharacters, currentItem.character];
           } else {
-            nextRememberedCharacters = [...rememberedCharacters, currentItem.character];
+            nextRememberedCharacters = rememberedCharacters.includes(currentItem.character)
+              ? rememberedCharacters
+              : [...rememberedCharacters, currentItem.character];
           }
+        } else if (
+          rating === 'again' &&
+          !forgottenCharacters.includes(currentItem.character)
+        ) {
+          // If a card passed initially in-session (e.g. Good -> 10m) and then lapsed
+          // on its learning step, reflect it as forgotten in the recap.
+          nextRememberedCharacters = rememberedCharacters.filter(
+            (ch) => ch !== currentItem.character
+          );
+          nextForgottenCharacters = [
+            ...forgottenCharacters,
+            currentItem.character,
+          ];
         }
 
         if (nextCursor >= nextQueue.length) {
@@ -251,9 +291,14 @@ export function ReviewPage() {
           setCursor(0);
           setRememberedCharacters([]);
           setForgottenCharacters([]);
+          setSessionProgressOverrides({});
           setUndoStack([]);
           setScreen('overview');
         } else {
+          setSessionProgressOverrides((prev) => ({
+            ...prev,
+            [result.updatedProgress.character]: result.updatedProgress,
+          }));
           setRememberedCharacters(nextRememberedCharacters);
           setForgottenCharacters(nextForgottenCharacters);
           setUndoStack((prev) => [...prev, undoEntry]);
@@ -289,6 +334,16 @@ export function ReviewPage() {
       const last = undoStack[undoStack.length - 1];
       await restoreReviewAnswer(last.storeSnapshot);
 
+      setSessionProgressOverrides((prev) => {
+        const next = { ...prev };
+        if (last.storeSnapshot.previousProgress) {
+          next[last.storeSnapshot.character] =
+            last.storeSnapshot.previousProgress;
+        } else {
+          delete next[last.storeSnapshot.character];
+        }
+        return next;
+      });
       setUndoStack((prev) => prev.slice(0, -1));
       setQueue(last.previousQueue);
       setCursor(last.previousCursor);
@@ -341,9 +396,44 @@ export function ReviewPage() {
 
   const ratingPreviews = useMemo(() => {
     if (!currentKanji) return null;
-    const record = currentRecord ?? getProgressRecord(currentKanji.character);
-    return reviewService.previewRatings(record, now);
-  }, [currentKanji, currentRecord, getProgressRecord, reviewService, now]);
+    const record = currentRecord ?? getSessionRecord(currentKanji.character);
+    const lastReviewMs = record.fsrs?.last_review
+      ? Date.parse(record.fsrs.last_review)
+      : 0;
+    const previewNow = lastReviewMs > now.getTime() ? new Date(lastReviewMs) : now;
+    return reviewService.previewRatings(record, previewNow);
+  }, [currentKanji, currentRecord, getSessionRecord, reviewService, now]);
+
+  const currentStage = getCardStage(currentRecord?.fsrs);
+  const activeCounterBucket: ReviewCounterBucket =
+    currentStage === 'learning' || currentStage === 'relearning'
+      ? 'learning'
+      : currentStage === 'review'
+        ? 'review'
+        : 'new';
+
+  const remainingStageCounts = useMemo<ReviewSessionCounts>(() => {
+    const seen = new Set<string>();
+    let newCount = 0;
+    let learningCount = 0;
+    let reviewCount = 0;
+
+    for (let i = cursor; i < effectiveQueue.length; i += 1) {
+      const ch = effectiveQueue[i]?.character;
+      if (!ch || seen.has(ch)) continue;
+      seen.add(ch);
+      const stage = getCardStage(getSessionRecord(ch).fsrs);
+      if (stage === 'learning' || stage === 'relearning') {
+        learningCount += 1;
+      } else if (stage === 'review') {
+        reviewCount += 1;
+      } else {
+        newCount += 1;
+      }
+    }
+
+    return { newCount, learningCount, reviewCount };
+  }, [effectiveQueue, cursor, getSessionRecord]);
 
   const recapReviewedTotal = lastSessionRecap
     ? lastSessionRecap.rememberedCount + lastSessionRecap.forgottenCharacters.length
@@ -380,7 +470,7 @@ export function ReviewPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <Award
-                      className="w-6 h-6 text-[#4C6632] dark:text-[#57B389] shrink-0"
+                      className="w-6 h-6 text-success shrink-0"
                       aria-hidden="true"
                     />
                     <div>
@@ -441,8 +531,8 @@ export function ReviewPage() {
                               }}
                               className={`min-h-[40px] px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
                                 inList
-                                  ? 'border-[#4C6632]/40 bg-[#4C6632]/10 text-[#4C6632] dark:text-[#57B389] hover:bg-[#4C6632]/15'
-                                  : 'border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE]'
+                                  ? 'border-success/40 bg-success/10 text-success hover:bg-success/15'
+                                  : 'border-info/40 text-info'
                               }`}
                             >
                               {inList ? (
@@ -483,7 +573,7 @@ export function ReviewPage() {
                 <Card className="py-6 sm:py-10">
                   <CardContent className="text-center space-y-6">
                     <BookOpen
-                      className="w-10 h-10 text-[#23406B] dark:text-[#6D94CE] mx-auto"
+                      className="w-10 h-10 text-info mx-auto"
                       aria-hidden="true"
                     />
                     <div className="space-y-2">
@@ -540,6 +630,26 @@ export function ReviewPage() {
                             kanji
                           </span>
                         </div>
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-medium">
+                          {reviewState.dueStageCounts.newCount > 0 && (
+                            <span className="font-mono tabular-nums text-info">
+                              {reviewState.dueStageCounts.newCount}{' '}
+                              <span className="font-body">new</span>
+                            </span>
+                          )}
+                          {reviewState.dueStageCounts.learningCount > 0 && (
+                            <span className="font-mono tabular-nums text-danger">
+                              {reviewState.dueStageCounts.learningCount}{' '}
+                              <span className="font-body">learning</span>
+                            </span>
+                          )}
+                          {reviewState.dueStageCounts.reviewCount > 0 && (
+                            <span className="font-mono tabular-nums text-success">
+                              {reviewState.dueStageCounts.reviewCount}{' '}
+                              <span className="font-body">review</span>
+                            </span>
+                          )}
+                        </div>
                         {(reviewState.reviewedTodayCount > 0 ||
                           reviewState.extraLimit > 0 ||
                           reviewState.totalDueCount > reviewState.dueWithinLimitCount) && (
@@ -580,7 +690,7 @@ export function ReviewPage() {
                       <div className="flex items-center justify-between gap-3 pt-1">
                         <Link
                           to="/quiz"
-                          className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
+                          className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-info hover:underline"
                         >
                           <ListChecks className="w-4 h-4" aria-hidden="true" />
                           <span>Practice quiz</span>
@@ -599,10 +709,10 @@ export function ReviewPage() {
                   <CardContent className="space-y-6">
                     <div className="text-center space-y-2">
                       <CheckCircle2
-                        className="w-10 h-10 text-[#4C6632] dark:text-[#57B389] mx-auto"
+                        className="w-10 h-10 text-success mx-auto"
                         aria-hidden="true"
                       />
-                      <p className="font-display text-lg font-bold text-[#4C6632] dark:text-[#57B389]">
+                      <p className="font-display text-lg font-bold text-success">
                         お疲れさま
                       </p>
                       <h2 className="font-display text-2xl sm:text-3xl font-bold text-card-foreground">
@@ -682,7 +792,7 @@ export function ReviewPage() {
                   <CardContent className="space-y-6">
                     <div className="text-center space-y-2">
                       <Award
-                        className="w-10 h-10 text-[#4C6632] dark:text-[#57B389] mx-auto"
+                        className="w-10 h-10 text-success mx-auto"
                         aria-hidden="true"
                       />
                       <h2 className="font-display text-2xl sm:text-3xl font-bold text-card-foreground">
@@ -698,7 +808,7 @@ export function ReviewPage() {
                           ? ` (${reviewState.dailyLimit} goal + ${reviewState.extraLimit} extra)`
                           : ''}
                         .{' '}
-                        <span className="font-mono font-semibold tabular-nums text-[#A92F25] dark:text-[#F06B68]">
+                        <span className="font-mono font-semibold tabular-nums text-danger">
                           {reviewState.waitingCount}
                         </span>{' '}
                         {reviewState.waitingCount === 1 ? 'kanji is' : 'kanji are'}{' '}
@@ -719,7 +829,7 @@ export function ReviewPage() {
                     <div className="flex items-center justify-between gap-3 pt-1">
                       <Link
                         to="/quiz"
-                        className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
+                        className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-info hover:underline"
                       >
                         <ListChecks className="w-4 h-4" aria-hidden="true" />
                         <span>Practice quiz</span>
@@ -756,48 +866,27 @@ export function ReviewPage() {
 
       {(effectiveScreen === 'question' || effectiveScreen === 'answer') &&
         currentKanji && (
-          <QuizSessionShell
-            progressValue={Math.min(
-              cursor + (effectiveScreen === 'answer' ? 0.5 : 0),
-              effectiveQueue.length
-            )}
-            progressMax={Math.max(1, effectiveQueue.length)}
-            progressLabel={`${Math.min(cursor + 1, effectiveQueue.length)} / ${effectiveQueue.length}`}
-            progressAriaLabel="Review progress"
+          <ReviewSessionShell
+            counts={remainingStageCounts}
+            activeBucket={activeCounterBucket}
             onExit={handleExit}
+            canUndo={undoStack.length > 0}
+            undoDisabled={isBusy}
+            onUndo={() => {
+              void handleUndoLastAnswer();
+            }}
             bodyClassName={effectiveScreen === 'answer' ? 'max-w-3xl' : undefined}
             footer={
               effectiveScreen === 'question' ? (
                 <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    {undoStack.length > 0 ? (
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        isDisabled={isBusy}
-                        onPress={() => {
-                          void handleUndoLastAnswer();
-                        }}
-                        className="min-h-[48px] px-4 text-sm font-medium text-[#23406B] dark:text-[#6D94CE]"
-                      >
-                        <Undo2 className="w-4 h-4" aria-hidden="true" />
-                        <span className="hidden sm:inline">Undo last answer</span>
-                        <span className="sm:hidden">Undo</span>
-                      </Button>
-                    ) : (
-                      <span className="hidden sm:inline text-xs text-muted-foreground">
-                        Press Space to reveal
-                      </span>
-                    )}
-                  </div>
+                  <span className="hidden sm:inline text-xs text-muted-foreground">
+                    Press Space to reveal
+                  </span>
 
                   <Button
                     size="lg"
                     onPress={handleShowAnswer}
-                    className={cn(
-                      'min-h-[48px] px-8 text-sm font-semibold',
-                      undoStack.length === 0 && 'w-full sm:w-auto'
-                    )}
+                    className="min-h-[48px] px-8 text-sm font-semibold w-full sm:w-auto"
                   >
                     <Eye className="w-4 h-4" aria-hidden="true" />
                     <span>Show answer</span>
@@ -812,15 +901,13 @@ export function ReviewPage() {
                       onPress={() => {
                         void handleAnswer('again');
                       }}
-                      className="min-h-[56px] px-3 py-2 border-[#A92F25]/50 bg-[#A92F25]/10 text-[#A92F25] dark:text-[#F06B68] hover:bg-[#A92F25]/15 hover:text-[#A92F25] dark:hover:text-[#F06B68] flex-col gap-0.5"
+                      className="min-h-[56px] px-3 py-2 border-danger/50 bg-danger/10 text-danger hover:bg-danger/15 hover:text-danger flex-col gap-0.5"
                     >
                       <span className="text-sm font-semibold">Again</span>
                       <span className="font-mono text-[11px] opacity-80">
-                        {currentItem?.isRetry
-                          ? 'Retry'
-                          : ratingPreviews
-                            ? formatIntervalDays(ratingPreviews.again)
-                            : '1d'}
+                        {ratingPreviews
+                          ? formatDurationMinutes(ratingPreviews.again.scheduledMinutes)
+                          : '1m'}
                       </span>
                     </Button>
 
@@ -830,15 +917,13 @@ export function ReviewPage() {
                       onPress={() => {
                         void handleAnswer('hard');
                       }}
-                      className="min-h-[56px] px-3 py-2 border-[#B45309]/40 bg-[#B45309]/10 text-[#92400E] dark:text-[#FBBF24] hover:bg-[#B45309]/15 hover:text-[#92400E] dark:hover:text-[#FBBF24] flex-col gap-0.5"
+                      className="min-h-[56px] px-3 py-2 border-warning/40 bg-warning/10 text-warning hover:bg-warning/15 hover:text-warning flex-col gap-0.5"
                     >
                       <span className="text-sm font-semibold">Hard</span>
                       <span className="font-mono text-[11px] opacity-80">
-                        {currentItem?.isRetry
-                          ? 'No change'
-                          : ratingPreviews
-                            ? formatIntervalDays(ratingPreviews.hard)
-                            : '2d'}
+                        {ratingPreviews
+                          ? formatDurationMinutes(ratingPreviews.hard.scheduledMinutes)
+                          : '6m'}
                       </span>
                     </Button>
 
@@ -851,11 +936,9 @@ export function ReviewPage() {
                     >
                       <span className="text-sm font-semibold">Good</span>
                       <span className="font-mono text-[11px] opacity-90">
-                        {currentItem?.isRetry
-                          ? 'No change'
-                          : ratingPreviews
-                            ? formatIntervalDays(ratingPreviews.good)
-                            : '3d'}
+                        {ratingPreviews
+                          ? formatDurationMinutes(ratingPreviews.good.scheduledMinutes)
+                          : '10m'}
                       </span>
                     </Button>
 
@@ -868,35 +951,16 @@ export function ReviewPage() {
                     >
                       <span className="text-sm font-semibold">Easy</span>
                       <span className="font-mono text-[11px] opacity-90">
-                        {currentItem?.isRetry
-                          ? 'No change'
-                          : ratingPreviews
-                            ? formatIntervalDays(ratingPreviews.easy)
-                            : '8d'}
+                        {ratingPreviews
+                          ? formatDurationMinutes(ratingPreviews.easy.scheduledMinutes)
+                          : '8d'}
                       </span>
                     </Button>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="hidden sm:inline text-xs text-muted-foreground">
-                      1 = Again · 2 = Hard · 3 = Good · 4 = Easy
-                    </span>
-
-                    {undoStack.length > 0 && (
-                      <Button
-                        variant="link"
-                        size="sm"
-                        isDisabled={isBusy}
-                        onPress={() => {
-                          void handleUndoLastAnswer();
-                        }}
-                        className="ml-auto min-h-[36px] px-2 text-xs font-medium text-[#23406B] dark:text-[#6D94CE]"
-                      >
-                        <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Undo last answer</span>
-                      </Button>
-                    )}
-                  </div>
+                  <p className="hidden sm:block text-xs text-muted-foreground">
+                    1 = Again · 2 = Hard · 3 = Good · 4 = Easy
+                  </p>
                 </div>
               )
             }
@@ -912,9 +976,13 @@ export function ReviewPage() {
                   className="flex flex-col items-center justify-center text-center gap-4 py-8"
                 >
                   <p className="text-sm font-semibold text-muted-foreground">
-                    {currentItem?.isRetry ? (
-                      <span className="text-[#A92F25] dark:text-[#F06B68]">
-                        Retry · Recall meaning and readings
+                    {currentStage === 'relearning' ? (
+                      <span className="text-danger">
+                        Relearning · Recall meaning and readings
+                      </span>
+                    ) : currentStage === 'learning' ? (
+                      <span className="text-info">
+                        Learning · Recall meaning and readings
                       </span>
                     ) : (
                       'Recall meaning and readings'
@@ -941,36 +1009,38 @@ export function ReviewPage() {
 
                       <div className="space-y-1.5 min-w-0 flex-1">
                         <p className="text-xs text-muted-foreground">
-                          {currentItem?.isRetry
-                            ? 'End-of-session retry · Schedule unchanged'
-                            : currentRecord && currentRecord.intervalDays > 0
-                              ? `Streak ${currentRecord.correctCount} · Interval ${formatIntervalDays(currentRecord.intervalDays)}`
-                              : 'First review · FSRS 90% recall'}
+                          {currentStage === 'relearning'
+                            ? 'Relearning step · Pass to return to review'
+                            : currentStage === 'learning'
+                              ? 'Learning step · Pass steps to graduate'
+                              : currentRecord && currentRecord.intervalDays > 0
+                                ? `Streak ${currentRecord.correctCount} · Interval ${formatIntervalDays(currentRecord.intervalDays)}`
+                                : 'New card · FSRS 90% recall'}
                         </p>
                         <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground text-balance">
                           {currentKanji.meanings.join(', ')}
                         </h2>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground pt-0.5">
-                          {currentKanji.level && (
+                          {currentKanji.jlptLevel && (
                             <span className="font-medium text-foreground">
-                              JLPT {currentKanji.level}
+                              JLPT {currentKanji.jlptLevel}
                             </span>
                           )}
-                          {currentKanji.level && gradeLabel && (
+                          {currentKanji.jlptLevel && gradeLabel && (
                             <span aria-hidden="true">·</span>
                           )}
                           {gradeLabel && <span>{gradeLabel}</span>}
-                          {(currentKanji.level || gradeLabel) && (
+                          {(currentKanji.jlptLevel || gradeLabel) && (
                             <span aria-hidden="true">·</span>
                           )}
                           <span className="font-mono tabular-nums">
-                            {currentKanji.strokes}{' '}
-                            {currentKanji.strokes === 1 ? 'stroke' : 'strokes'}
+                            {currentKanji.strokeCount}{' '}
+                            {currentKanji.strokeCount === 1 ? 'stroke' : 'strokes'}
                           </span>
                           <span aria-hidden="true">·</span>
                           <KanjiLink
                             character={currentKanji.character}
-                            className="inline-flex items-center gap-0.5 font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline whitespace-nowrap"
+                            className="inline-flex items-center gap-0.5 font-medium text-info hover:underline whitespace-nowrap"
                           >
                             <span>Kanji details</span>
                             <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1044,7 +1114,7 @@ export function ReviewPage() {
                 </motion.div>
               )}
             </AnimatePresence>
-          </QuizSessionShell>
+          </ReviewSessionShell>
         )}
 
       {effectiveScreen === 'overview' && lastSessionRecap && (
@@ -1053,7 +1123,7 @@ export function ReviewPage() {
             to="/"
             className={cn(
               buttonVariants({ variant: 'link' }),
-              'min-h-[44px] px-4 text-sm font-medium text-[#23406B] dark:text-[#6D94CE]'
+              'min-h-[44px] px-4 text-sm font-medium text-info'
             )}
           >
             Back to Home

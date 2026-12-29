@@ -91,7 +91,7 @@ export function groupKanjiEntries(
   if (groupBy === 'jlpt') {
     const buckets = new Map<string, KanjiEntry[]>();
     for (const entry of entries) {
-      const key = entry.level ?? 'unassigned';
+      const key = entry.jlptLevel ?? 'unassigned';
       const list = buckets.get(key);
       if (list) list.push(entry);
       else buckets.set(key, [entry]);
@@ -145,8 +145,8 @@ export function groupKanjiEntries(
   if (groupBy === 'stroke') {
     const buckets = new Map<number, KanjiEntry[]>();
     for (const entry of entries) {
-      const strokes = Number.isFinite(entry.strokes) && entry.strokes > 0
-        ? entry.strokes
+      const strokes = Number.isFinite(entry.strokeCount) && entry.strokeCount > 0
+        ? entry.strokeCount
         : 0;
       const list = buckets.get(strokes);
       if (list) list.push(entry);

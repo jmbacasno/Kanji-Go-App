@@ -11,7 +11,7 @@ export class IndexedDbComponentRepository implements ComponentRepository {
   async getAllComponents(): Promise<ComponentEntry[]> {
     const rows = await this.db.components.toArray();
     rows.sort((a, b) => {
-      if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+      if (a.strokeCount !== b.strokeCount) return a.strokeCount - b.strokeCount;
       return a.componentNumber - b.componentNumber;
     });
     return rows;

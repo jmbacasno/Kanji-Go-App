@@ -108,7 +108,7 @@ function compareKanjiOrder(a: KanjiEntry, b: KanjiEntry): number {
       ? b.frequency
       : Number.MAX_SAFE_INTEGER;
   if (aFreq !== bFreq) return aFreq - bFreq;
-  if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+  if (a.strokeCount !== b.strokeCount) return a.strokeCount - b.strokeCount;
   if (a.grade !== b.grade) return a.grade - b.grade;
   return a.unicode.localeCompare(b.unicode);
 }

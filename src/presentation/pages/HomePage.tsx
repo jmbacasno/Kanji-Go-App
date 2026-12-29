@@ -114,11 +114,11 @@ export function HomePage() {
         {showBackupReminder && (
           <div
             role="status"
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-[#A92F25]/30 bg-[#A92F25]/8 dark:bg-[#A92F25]/15 px-4 py-3 text-sm"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm"
           >
             <div className="flex items-start sm:items-center gap-2.5 text-foreground">
               <AlertTriangle
-                className="w-4 h-4 text-[#A92F25] dark:text-[#F06B68] shrink-0 mt-0.5 sm:mt-0"
+                className="w-4 h-4 text-danger shrink-0 mt-0.5 sm:mt-0"
                 aria-hidden="true"
               />
               <span>
@@ -130,7 +130,7 @@ export function HomePage() {
               to="/settings"
               className={cn(
                 buttonVariants({ variant: 'outline' }),
-                'min-h-[48px] px-4 border-[#A92F25]/40 text-xs font-semibold text-[#A92F25] dark:text-[#F06B68] hover:bg-muted whitespace-nowrap shrink-0'
+                'min-h-[48px] px-4 border-danger/40 text-xs font-semibold text-danger hover:bg-muted whitespace-nowrap shrink-0'
               )}
             >
               Export backup
@@ -157,7 +157,7 @@ export function HomePage() {
                   </h2>
                 </div>
                 <BookOpen
-                  className="w-5 h-5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
+                  className="w-5 h-5 text-info shrink-0"
                   aria-hidden="true"
                 />
               </div>
@@ -201,7 +201,7 @@ export function HomePage() {
                 </div>
 
                 <BookOpenCheck
-                  className="w-5 h-5 text-[#A92F25] dark:text-[#F06B68] shrink-0"
+                  className="w-5 h-5 text-danger shrink-0"
                   aria-hidden="true"
                 />
               </div>
@@ -242,7 +242,7 @@ export function HomePage() {
                   </h2>
                 </div>
                 <Award
-                  className="w-5 h-5 text-[#4C6632] dark:text-[#57B389] shrink-0"
+                  className="w-5 h-5 text-success shrink-0"
                   aria-hidden="true"
                 />
               </div>
@@ -257,7 +257,7 @@ export function HomePage() {
                     ? ` (+${reviewState.extraLimit} extra)`
                     : ''}{' '}
                   ·{' '}
-                  <span className="font-mono font-semibold tabular-nums text-[#A92F25] dark:text-[#F06B68]">
+                  <span className="font-mono font-semibold tabular-nums text-danger">
                     {reviewState.waitingCount}
                   </span>{' '}
                   waiting
@@ -298,7 +298,7 @@ export function HomePage() {
                       to="/quiz"
                       className={cn(
                         buttonVariants({ variant: 'outline', size: 'lg' }),
-                        'min-h-[48px] border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE] font-semibold'
+                        'min-h-[48px] border-info/40 text-info font-semibold'
                       )}
                     >
                       <ListChecks className="w-4 h-4" aria-hidden="true" />
@@ -314,7 +314,7 @@ export function HomePage() {
             <>
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <span className="text-xs font-medium text-[#4C6632] dark:text-[#57B389]">
+                  <span className="text-xs font-medium text-success">
                     お疲れさま
                   </span>
                   <h2 className="font-display text-2xl font-bold text-card-foreground">
@@ -322,7 +322,7 @@ export function HomePage() {
                   </h2>
                 </div>
                 <CheckCircle2
-                  className="w-5 h-5 text-[#4C6632] dark:text-[#57B389] shrink-0"
+                  className="w-5 h-5 text-success shrink-0"
                   aria-hidden="true"
                 />
               </div>
@@ -363,7 +363,7 @@ export function HomePage() {
                     to="/quiz"
                     className={cn(
                       buttonVariants({ variant: 'outline', size: 'lg' }),
-                      'flex-1 min-h-[48px] border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE] font-semibold'
+                      'flex-1 min-h-[48px] border-info/40 text-info font-semibold'
                     )}
                   >
                     <ListChecks className="w-4 h-4" aria-hidden="true" />
@@ -386,7 +386,7 @@ export function HomePage() {
             <div className="space-y-2 pr-2 border-r border-border">
               <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <Target
-                  className="w-3.5 h-3.5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
+                  className="w-3.5 h-3.5 text-info shrink-0"
                   aria-hidden="true"
                 />
                 <span className="truncate">{GOAL_LABELS[user.goalType]}</span>
@@ -396,14 +396,14 @@ export function HomePage() {
                 <span className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-card-foreground">
                   {goalStats.mastered}/{goalStats.total}
                 </span>
-                <span className="font-mono text-xs font-semibold tabular-nums text-[#4C6632] dark:text-[#57B389]">
+                <span className="font-mono text-xs font-semibold tabular-nums text-success">
                   {goalStats.percentage}%
                 </span>
               </div>
 
               <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#4C6632] dark:bg-[#57B389] transition-all duration-200"
+                  className="h-full bg-success transition-all duration-200"
                   style={{ width: `${goalStats.percentage}%` }}
                 />
               </div>
@@ -419,7 +419,7 @@ export function HomePage() {
                 <Flame
                   className={`w-4 h-4 shrink-0 ${
                     streakStats.streakDays > 0
-                      ? 'text-[#A92F25] dark:text-[#F06B68]'
+                      ? 'text-danger'
                       : 'text-muted-foreground'
                   }`}
                   aria-hidden="true"
@@ -446,7 +446,7 @@ export function HomePage() {
           {goalStats.isComplete && (
             <div className="pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-xs text-card-foreground space-y-0.5">
-                <div className="font-semibold text-[#4C6632] dark:text-[#57B389]">
+                <div className="font-semibold text-success">
                   Congratulations! You mastered all {goalStats.total} kanji in{' '}
                   {GOAL_LABELS[user.goalType]}.
                 </div>
@@ -554,7 +554,7 @@ export function HomePage() {
             </div>
 
             <Bookmark
-              className="w-5 h-5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
+              className="w-5 h-5 text-info shrink-0"
               aria-hidden="true"
             />
           </div>

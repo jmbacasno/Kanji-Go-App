@@ -39,7 +39,7 @@ export function LibraryBulkActionBar({
             size="sm"
             isDisabled={!hasVisibleItems || allVisibleSelected}
             onPress={onSelectAll}
-            className="min-h-[40px] px-2.5 sm:px-3 text-xs font-medium bg-card hover:border-[#23406B] whitespace-nowrap"
+            className="min-h-[40px] px-2.5 sm:px-3 text-xs font-medium bg-card hover:border-info whitespace-nowrap"
           >
             Select all
           </Button>
@@ -69,7 +69,7 @@ export function LibraryBulkActionBar({
             size="sm"
             isDisabled={selectedCount === 0}
             onPress={onBulkAddToStudyList}
-            className="min-h-[40px] px-3 border-[#23406B]/40 bg-[#23406B]/10 text-[#23406B] dark:text-[#6D94CE] text-xs font-semibold hover:bg-[#23406B]/15 hover:text-[#23406B] dark:hover:text-[#6D94CE] whitespace-nowrap"
+            className="min-h-[40px] px-3 border-info/40 bg-info/10 text-info text-xs font-semibold hover:bg-info/15 hover:text-info whitespace-nowrap"
           >
             <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Add to Study List</span>
@@ -88,7 +88,7 @@ export function LibraryBulkActionBar({
             size="sm"
             isDisabled={selectedCount === 0}
             onPress={() => onBulkUpdateStatus('learning')}
-            className="min-h-[40px] px-3 border-[#23406B]/30 dark:border-[#6D94CE]/40 bg-[#23406B]/[0.11] dark:bg-[#6D94CE]/[0.18] text-[#23406B] dark:text-[#A9C4EC] text-xs font-semibold hover:bg-[#23406B]/[0.16] hover:text-[#23406B] dark:hover:bg-[#6D94CE]/[0.24] dark:hover:text-[#A9C4EC] whitespace-nowrap"
+            className="min-h-[40px] px-3 border-info/35 bg-info/12 text-info-strong text-xs font-semibold hover:bg-info/20 hover:text-info-strong whitespace-nowrap"
           >
             Learning
           </Button>

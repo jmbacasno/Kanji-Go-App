@@ -239,7 +239,7 @@ function AttributionCard({ entry }: { entry: AttributionEntry }) {
                 href={entry.url}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 min-h-[40px] text-[#C83E3B] dark:text-[#F06B68] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E3B] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-[40px] text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger whitespace-nowrap shrink-0"
               >
                 <span>Project page</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -250,7 +250,7 @@ function AttributionCard({ entry }: { entry: AttributionEntry }) {
                 href={entry.licenseUrl}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 min-h-[40px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C83E3B] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-[40px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger whitespace-nowrap shrink-0"
               >
                 <span>License text</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

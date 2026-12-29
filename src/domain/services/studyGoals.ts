@@ -11,11 +11,11 @@ export const STUDY_GOAL_IDS: readonly StudyGoalId[] = [
 const STUDY_GOAL_ID_SET = new Set<string>(STUDY_GOAL_IDS);
 
 const STUDY_GOAL_MATCHERS: Record<StudyGoalId, (entry: KanjiEntry) => boolean> = {
-  'jlpt-n5': (k) => k.level === 'N5',
-  'jlpt-n4': (k) => k.level === 'N4',
-  'jlpt-n3': (k) => k.level === 'N3',
-  'jlpt-n2': (k) => k.level === 'N2',
-  'jlpt-n1': (k) => k.level === 'N1',
+  'jlpt-n5': (k) => k.jlptLevel === 'N5',
+  'jlpt-n4': (k) => k.jlptLevel === 'N4',
+  'jlpt-n3': (k) => k.jlptLevel === 'N3',
+  'jlpt-n2': (k) => k.jlptLevel === 'N2',
+  'jlpt-n1': (k) => k.jlptLevel === 'N1',
 };
 
 const JLPT_CUMULATIVE_LEVELS: Record<GoalType, readonly string[]> = {
@@ -41,7 +41,7 @@ export function getKanjiForGoal(
   allKanji: readonly KanjiEntry[]
 ): KanjiEntry[] {
   const matcher = STUDY_GOAL_MATCHERS[goalId];
-  return matcher ? allKanji.filter(matcher) : allKanji.filter((k) => k.level !== undefined);
+  return matcher ? allKanji.filter(matcher) : allKanji.filter((k) => k.jlptLevel !== undefined);
 }
 
 /**
@@ -54,6 +54,6 @@ export function getCumulativeKanjiForGoal(
 ): KanjiEntry[] {
   const jlptLevels = JLPT_CUMULATIVE_LEVELS[goalId];
   return allKanji.filter(
-    (k) => k.level !== undefined && jlptLevels.includes(k.level)
+    (k) => k.jlptLevel !== undefined && jlptLevels.includes(k.jlptLevel)
   );
 }

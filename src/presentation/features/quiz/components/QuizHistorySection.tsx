@@ -33,15 +33,15 @@ function formatQuizTimestamp(timestampMs: number): string {
 }
 
 function getAccuracyColorClass(pct: number): string {
-  if (pct >= 80) return 'text-[#2E7D5B] dark:text-[#57B389]';
-  if (pct >= 50) return 'text-[#2B4C7E] dark:text-[#6D94CE]';
-  return 'text-[#C83E3B] dark:text-[#F06B68]';
+  if (pct >= 80) return 'text-success';
+  if (pct >= 50) return 'text-info';
+  return 'text-danger';
 }
 
 function getAccuracyBarClass(pct: number): string {
-  if (pct >= 80) return 'bg-[#2E7D5B] dark:bg-[#57B389]';
-  if (pct >= 50) return 'bg-[#2B4C7E] dark:bg-[#6D94CE]';
-  return 'bg-[#C83E3B] dark:bg-[#F06B68]';
+  if (pct >= 80) return 'bg-success';
+  if (pct >= 50) return 'bg-info';
+  return 'bg-danger';
 }
 
 export function QuizHistorySection() {
@@ -94,7 +94,7 @@ export function QuizHistorySection() {
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <History
-            className="size-4 text-[#2B4C7E] dark:text-[#6D94CE]"
+            className="size-4 text-info"
             aria-hidden="true"
           />
           <CardTitle className="font-display text-lg font-bold">
@@ -168,7 +168,7 @@ export function QuizHistorySection() {
           <div className="space-y-3 pt-4 border-t border-border">
             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <AlertCircle
-                className="size-3.5 text-[#C83E3B] dark:text-[#F06B68]"
+                className="size-3.5 text-danger"
                 aria-hidden="true"
               />
               <span>Most Missed Kanji</span>
@@ -224,7 +224,7 @@ export function QuizHistorySection() {
                     session.characters[0] ? (
                       <KanjiLink
                         character={session.characters[0]}
-                        className="font-display font-bold text-sm text-foreground hover:text-[#2B4C7E] dark:hover:text-[#6D94CE]"
+                        className="font-display font-bold text-sm text-foreground hover:text-info "
                       >
                         {session.characters[0]}
                       </KanjiLink>
@@ -235,7 +235,7 @@ export function QuizHistorySection() {
                           <KanjiLink
                             key={ch}
                             character={ch}
-                            className="font-display font-semibold text-[#C83E3B] dark:text-[#F06B68] hover:underline"
+                            className="font-display font-semibold text-danger hover:underline"
                           >
                             {ch}
                           </KanjiLink>
@@ -270,7 +270,7 @@ export function QuizHistorySection() {
               variant="link"
               size="sm"
               onPress={() => setShowAllSessions((v) => !v)}
-              className="h-auto p-0 text-xs text-[#2B4C7E] dark:text-[#6D94CE]"
+              className="h-auto p-0 text-xs text-info"
             >
               {showAllSessions
                 ? 'Show fewer sessions'

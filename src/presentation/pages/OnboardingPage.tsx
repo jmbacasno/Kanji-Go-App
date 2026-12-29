@@ -364,8 +364,8 @@ export function OnboardingPage() {
         onPress={() => handleSelectGoal(goal.id)}
         className={`w-full h-auto min-h-[48px] px-4 py-3 text-left flex items-center justify-between gap-3 whitespace-normal ${
           isSelected
-            ? 'border-[#A92F25] bg-[#A92F25]/8 text-foreground hover:bg-[#A92F25]/12 hover:text-foreground'
-            : 'bg-card text-card-foreground hover:border-[#23406B]'
+            ? 'border-danger bg-[#A92F25]/8 text-foreground hover:bg-danger/12 hover:text-foreground'
+            : 'bg-card text-card-foreground hover:border-info'
         }`}
       >
         <div className="min-w-0">
@@ -376,14 +376,14 @@ export function OnboardingPage() {
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <span className="font-mono text-xs tabular-nums text-[#23406B] dark:text-[#6D94CE] font-medium">
+          <span className="font-mono text-xs tabular-nums text-info font-medium">
             {count} kanji
           </span>
           <span
             aria-hidden="true"
             className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors ${
               isSelected
-                ? 'border-[#A92F25] bg-[#A92F25] text-white'
+                ? 'border-danger bg-[#A92F25] text-white'
                 : 'border-border bg-transparent'
             }`}
           >
@@ -405,8 +405,8 @@ export function OnboardingPage() {
         onPress={() => toggleKanji(kanji.character)}
         className={`relative h-[60px] w-full flex-col justify-center py-2 px-1 ${
           isKnown
-            ? 'border-[#4C6632] bg-[#4C6632] text-white hover:bg-[#3F5628] hover:text-white'
-            : 'bg-card text-card-foreground hover:border-[#23406B]'
+            ? 'border-success bg-[#4C6632] text-white hover:bg-[#3F5628] hover:text-white'
+            : 'bg-card text-card-foreground hover:border-info'
         }`}
       >
         {isKnown && (
@@ -499,7 +499,7 @@ export function OnboardingPage() {
                 variant="outline"
                 size="lg"
                 onPress={() => fileInputRef.current?.click()}
-                className="w-full min-h-[48px] px-5 border-[#23406B]/40 text-[#23406B] dark:text-[#6D94CE] text-base font-medium"
+                className="w-full min-h-[48px] px-5 border-info/40 text-info text-base font-medium"
               >
                 <Upload className="w-4 h-4" aria-hidden="true" />
                 <span>Import backup</span>
@@ -581,7 +581,7 @@ export function OnboardingPage() {
           <section className="space-y-6">
             <div className="space-y-1.5">
               {trimmedName && (
-                <p className="text-sm font-medium text-[#23406B] dark:text-[#6D94CE]">
+                <p className="text-sm font-medium text-info">
                   Nice to meet you, {trimmedName}!
                 </p>
               )}
@@ -606,7 +606,7 @@ export function OnboardingPage() {
                 >
                   Daily kanji review target
                 </FieldLabel>
-                <span className="font-mono text-xs tabular-nums font-medium text-[#23406B] dark:text-[#6D94CE]">
+                <span className="font-mono text-xs tabular-nums font-medium text-info">
                   {dailyReviewTarget} / day
                 </span>
               </div>
@@ -626,8 +626,8 @@ export function OnboardingPage() {
                       }}
                       className={`min-h-[48px] font-mono text-sm font-medium tabular-nums ${
                         active
-                          ? 'border-[#A92F25] bg-[#A92F25]/10 text-[#A92F25] hover:bg-[#A92F25]/15 hover:text-[#A92F25]'
-                          : 'bg-card hover:border-[#23406B]'
+                          ? 'border-danger bg-danger/10 text-danger hover:bg-danger/15 hover:text-danger'
+                          : 'bg-card hover:border-info'
                       }`}
                     >
                       {val}
@@ -742,8 +742,8 @@ export function OnboardingPage() {
                         onPress={() => handleSelectTab(tab.level)}
                         className={`h-auto min-h-[48px] min-w-0 px-1 py-1.5 flex-col gap-0.5 ${
                           isActive
-                            ? 'border-[#A92F25] bg-[#A92F25]/10 text-foreground hover:bg-[#A92F25]/15'
-                            : 'bg-card text-muted-foreground hover:border-[#23406B]'
+                            ? 'border-danger bg-danger/10 text-foreground hover:bg-danger/15'
+                            : 'bg-card text-muted-foreground hover:border-info'
                         }`}
                       >
                         <span
@@ -756,7 +756,7 @@ export function OnboardingPage() {
                         <span
                           className={`font-mono text-[10px] sm:text-[11px] leading-none tabular-nums whitespace-nowrap ${
                             allSelected || tabSelected > 0
-                              ? 'text-[#4C6632] dark:text-[#57B389] font-medium'
+                              ? 'text-success font-medium'
                               : 'text-muted-foreground'
                           }`}
                         >
@@ -773,7 +773,7 @@ export function OnboardingPage() {
                       variant="outline"
                       isDisabled={allInActiveTabSelected}
                       onPress={() => handleSelectAllInTab(activeTabGroup.items)}
-                      className="min-h-[48px] px-3.5 border-[#4C6632]/40 text-xs font-medium text-[#4C6632] dark:text-[#57B389] hover:bg-[#4C6632]/10"
+                      className="min-h-[48px] px-3.5 border-success/40 text-xs font-medium text-success hover:bg-success/10"
                     >
                       Select all {activeTabGroup.level}
                     </Button>
@@ -787,7 +787,7 @@ export function OnboardingPage() {
                     </Button>
                   </div>
 
-                  <span className="font-mono text-xs tabular-nums font-medium text-[#4C6632] dark:text-[#57B389] shrink-0">
+                  <span className="font-mono text-xs tabular-nums font-medium text-success shrink-0">
                     {selectedIds.size} selected
                   </span>
                 </div>

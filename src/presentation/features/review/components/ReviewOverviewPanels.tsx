@@ -6,6 +6,7 @@ import type {
   ReviewForecastDay,
   StudyListBreakdown,
 } from '@/domain/services/reviewScheduler';
+import { getCardStage } from '@/application/services/ReviewService';
 import { KanjiLink } from '@/presentation/components/KanjiLink';
 import {
   Button,
@@ -34,10 +35,23 @@ function getDueItemMeta(
       toneClass: 'text-muted-foreground',
     };
   }
+  const stage = getCardStage(record.fsrs);
+  if (stage === 'relearning') {
+    return {
+      label: 'Relearning',
+      toneClass: 'text-danger',
+    };
+  }
+  if (stage === 'learning') {
+    return {
+      label: 'Learning',
+      toneClass: 'text-info',
+    };
+  }
   if (!record.nextReviewAt) {
     return {
       label: 'First review',
-      toneClass: 'text-[#23406B] dark:text-[#6D94CE]',
+      toneClass: 'text-info',
     };
   }
   const dueKey = toLocalDateKey(record.nextReviewAt);
@@ -45,13 +59,13 @@ function getDueItemMeta(
     const daysOverdue = diffCalendarDays(dueKey, todayKey);
     return {
       label: `${daysOverdue}d overdue`,
-      toneClass: 'text-[#A92F25] dark:text-[#F06B68]',
+      toneClass: 'text-danger',
     };
   }
   if (record.attemptCount === 0) {
     return {
       label: 'First review',
-      toneClass: 'text-[#23406B] dark:text-[#6D94CE]',
+      toneClass: 'text-info',
     };
   }
   return {
@@ -112,7 +126,7 @@ export function ReviewForecastCard({ forecast }: ReviewForecastCardProps) {
                       day.count === 0
                         ? 'text-muted-foreground/50'
                         : day.isToday
-                          ? 'text-[#A92F25] dark:text-[#F06B68]'
+                          ? 'text-danger'
                           : 'text-foreground'
                     }`}
                   >
@@ -124,8 +138,8 @@ export function ReviewForecastCard({ forecast }: ReviewForecastCardProps) {
                       <div
                         className={`w-full max-w-[28px] rounded-t-[4px] transition-all duration-200 ${
                           day.isToday
-                            ? 'bg-[#A92F25] dark:bg-[#D95B55]'
-                            : 'bg-[#23406B]/80 dark:bg-[#6D94CE]/80'
+                            ? 'bg-danger-solid'
+                            : 'bg-info/80'
                         }`}
                         style={{ height: `${heightPct}%` }}
                       />
@@ -199,7 +213,7 @@ export function StudyListBreakdownCard({
             </p>
             <Link
               to="/kanji"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#23406B] dark:text-[#6D94CE] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-info hover:underline"
             >
               <span>Browse kanji library</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -215,13 +229,13 @@ export function StudyListBreakdownCard({
               >
                 {masteredPct > 0 && (
                   <div
-                    className="h-full bg-[#4C6632] dark:bg-[#57B389]"
+                    className="h-full bg-success"
                     style={{ width: `${masteredPct}%` }}
                   />
                 )}
                 {learningPct > 0 && (
                   <div
-                    className="h-full bg-[#23406B] dark:bg-[#6D94CE]"
+                    className="h-full bg-info"
                     style={{ width: `${learningPct}%` }}
                   />
                 )}
@@ -236,14 +250,14 @@ export function StudyListBreakdownCard({
                 <span className="inline-flex items-center gap-1.5">
                   <span
                     aria-hidden="true"
-                    className="w-2.5 h-2.5 rounded-[2px] bg-[#4C6632] dark:bg-[#57B389] shrink-0"
+                    className="w-2.5 h-2.5 rounded-[2px] bg-success shrink-0"
                   />
                   <span>Mastered</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span
                     aria-hidden="true"
-                    className="w-2.5 h-2.5 rounded-[2px] bg-[#23406B] dark:bg-[#6D94CE] shrink-0"
+                    className="w-2.5 h-2.5 rounded-[2px] bg-info shrink-0"
                   />
                   <span>Learning</span>
                 </span>
@@ -265,7 +279,7 @@ export function StudyListBreakdownCard({
                 <dd
                   className={`font-mono text-2xl font-bold tabular-nums ${
                     overdueCount > 0
-                      ? 'text-[#A92F25] dark:text-[#F06B68]'
+                      ? 'text-danger'
                       : 'text-foreground'
                   }`}
                 >
@@ -282,14 +296,14 @@ export function StudyListBreakdownCard({
 
               <div className="space-y-0.5">
                 <dt className="text-xs text-muted-foreground">Learning</dt>
-                <dd className="font-mono text-2xl font-bold tabular-nums text-[#23406B] dark:text-[#6D94CE]">
+                <dd className="font-mono text-2xl font-bold tabular-nums text-info">
                   {learningCount}
                 </dd>
               </div>
 
               <div className="space-y-0.5">
                 <dt className="text-xs text-muted-foreground">Mastered</dt>
-                <dd className="font-mono text-2xl font-bold tabular-nums text-[#4C6632] dark:text-[#57B389]">
+                <dd className="font-mono text-2xl font-bold tabular-nums text-success">
                   {masteredCount}
                 </dd>
               </div>
@@ -377,7 +391,7 @@ export function ReviewQueuePreviewCard({
                         isWaiting ? 'opacity-65 hover:opacity-100' : ''
                       }`}
                     >
-                      <span className="font-display text-3xl font-bold leading-none group-hover:text-[#A92F25] dark:group-hover:text-[#F06B68] transition-colors shrink-0 w-10 text-center">
+                      <span className="font-display text-3xl font-bold leading-none group-hover:text-danger transition-colors shrink-0 w-10 text-center">
                         {entry.character}
                       </span>
 
@@ -386,8 +400,8 @@ export function ReviewQueuePreviewCard({
                           {primaryMeaning || '—'}
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap overflow-hidden">
-                          {entry.level && <span>{entry.level}</span>}
-                          {entry.level && <span aria-hidden="true">·</span>}
+                          {entry.jlptLevel && <span>{entry.jlptLevel}</span>}
+                          {entry.jlptLevel && <span aria-hidden="true">·</span>}
                           <span className={`font-medium ${dueMeta.toneClass}`}>
                             {dueMeta.label}
                           </span>
@@ -418,7 +432,7 @@ export function ReviewQueuePreviewCard({
                     character={entry.character}
                     className="flex items-center gap-3 min-w-0 flex-1 group"
                   >
-                    <span className="font-display text-3xl font-bold leading-none group-hover:text-[#A92F25] dark:group-hover:text-[#F06B68] transition-colors shrink-0 w-10 text-center">
+                    <span className="font-display text-3xl font-bold leading-none group-hover:text-danger transition-colors shrink-0 w-10 text-center">
                       {entry.character}
                     </span>
                     <div className="min-w-0 space-y-0.5">
@@ -426,11 +440,11 @@ export function ReviewQueuePreviewCard({
                         {entry.meanings.slice(0, 2).join(', ') || '—'}
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
-                        {entry.level && <span>{entry.level}</span>}
-                        {entry.level && <span aria-hidden="true">·</span>}
+                        {entry.jlptLevel && <span>{entry.jlptLevel}</span>}
+                        {entry.jlptLevel && <span aria-hidden="true">·</span>}
                         <span className="font-mono tabular-nums">
-                          {entry.strokes}{' '}
-                          {entry.strokes === 1 ? 'stroke' : 'strokes'}
+                          {entry.strokeCount}{' '}
+                          {entry.strokeCount === 1 ? 'stroke' : 'strokes'}
                         </span>
                       </div>
                     </div>
@@ -443,8 +457,8 @@ export function ReviewQueuePreviewCard({
                     onPress={() => onToggleStudyList(entry.character)}
                     className={`min-h-[40px] text-xs ${
                       inList
-                        ? 'text-[#4C6632] dark:text-[#57B389]'
-                        : 'text-[#23406B] dark:text-[#6D94CE]'
+                        ? 'text-success'
+                        : 'text-info'
                     }`}
                   >
                     {inList ? (

@@ -142,7 +142,7 @@ export function ScannerPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border">
           <div className="p-4 sm:p-5">
             <div className="text-xs text-muted-foreground">Kanji Known</div>
-            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#2E7D5B] dark:text-[#57B389]">
+            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-success">
               {analysis.knownPct}%
             </div>
           </div>
@@ -154,13 +154,13 @@ export function ScannerPage() {
           </div>
           <div className="p-4 sm:p-5">
             <div className="text-xs text-muted-foreground">In Your Deck</div>
-            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#2B4C7E] dark:text-[#6D94CE]">
+            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-info">
               {analysis.inLibraryCount}
             </div>
           </div>
           <div className="p-4 sm:p-5">
             <div className="text-xs text-muted-foreground">Needs Study</div>
-            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#C83E3B] dark:text-[#F06B68]">
+            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-danger">
               {analysis.unknownItems.length}
             </div>
           </div>
@@ -210,14 +210,14 @@ export function ScannerPage() {
               </div>
 
               {addedNotice !== null && (
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-[#2E7D5B] dark:text-[#57B389]">
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-success">
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                   <span>Added {addedNotice} kanji to your study list.</span>
                 </div>
               )}
 
               {analysis.unknownItems.length === 0 ? (
-                <p className="text-xs text-[#2E7D5B] dark:text-[#57B389]">
+                <p className="text-xs text-success">
                   You have already mastered every library kanji found in this passage.
                 </p>
               ) : (
@@ -226,7 +226,7 @@ export function ScannerPage() {
                     <KanjiLink
                       key={kanji.character}
                       character={kanji.character}
-                      className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-muted/40 hover:border-[#2B4C7E] transition-colors"
+                      className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-muted/40 hover:border-info transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="font-display text-3xl font-bold shrink-0">
@@ -267,7 +267,7 @@ export function ScannerPage() {
                       <KanjiLink
                         key={kanji.character}
                         character={kanji.character}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#2E7D5B]/40 bg-[#2E7D5B]/10 text-sm font-medium hover:border-[#2E7D5B] transition-colors"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-success/40 bg-success/10 text-sm font-medium hover:border-success transition-colors"
                       >
                         <span className="font-display text-lg font-bold">
                           {kanji.character}
@@ -307,8 +307,8 @@ export function ScannerPage() {
                         aria-pressed={previewChar === ch}
                         className={`w-11 h-11 font-display text-xl ${
                           previewChar === ch
-                            ? 'border-[#C83E3B] bg-[#C83E3B]/10 text-[#C83E3B] hover:bg-[#C83E3B]/15'
-                            : 'bg-muted/40 hover:border-[#2B4C7E]'
+                            ? 'border-danger bg-danger/10 text-danger hover:bg-danger/15'
+                            : 'bg-muted/40 hover:border-info'
                         }`}
                       >
                         {ch}

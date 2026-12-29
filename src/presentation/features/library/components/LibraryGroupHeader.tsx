@@ -44,7 +44,7 @@ export function LibraryGroupHeader({
           variant="ghost"
           aria-expanded={!isCollapsed}
           onPress={() => onToggleCollapse(groupKey)}
-          className="px-1 min-w-0 min-h-[36px] text-left text-foreground hover:bg-transparent hover:text-[#C83E3B] dark:hover:text-[#F06B68]"
+          className="px-1 min-w-0 min-h-[36px] text-left text-foreground hover:bg-transparent hover:text-danger "
         >
           {isCollapsed ? (
             <ChevronRight
@@ -70,7 +70,7 @@ export function LibraryGroupHeader({
             variant="outline"
             size="sm"
             onPress={() => onToggleGroupSelection(items)}
-            className="min-h-[36px] px-2.5 text-xs font-medium bg-card hover:border-[#23406B] shrink-0"
+            className="min-h-[36px] px-2.5 text-xs font-medium bg-card hover:border-info shrink-0"
           >
             {allGroupSelected ? 'Clear group' : 'Select group'}
           </Button>

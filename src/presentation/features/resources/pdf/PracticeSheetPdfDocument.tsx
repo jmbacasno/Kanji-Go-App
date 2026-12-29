@@ -382,9 +382,9 @@ export function PracticeSheetPdfDocument({
               {page.entries.map((entry) => {
                 const strokeData = strokesByChar[entry.character] ?? null;
                 const metaParts: string[] = [
-                  `${entry.strokes} ${entry.strokes === 1 ? 'stroke' : 'strokes'}`,
+                  `${entry.strokeCount} ${entry.strokeCount === 1 ? 'stroke' : 'strokes'}`,
                 ];
-                if (entry.level) metaParts.push(`JLPT ${entry.level}`);
+                if (entry.jlptLevel) metaParts.push(`JLPT ${entry.jlptLevel}`);
                 const gradeLabel = formatGradeLabel(entry.grade);
                 if (gradeLabel) metaParts.push(gradeLabel);
 

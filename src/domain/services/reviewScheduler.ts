@@ -8,6 +8,8 @@ import type {
 import { computeStreakStats } from '@/domain/services/homeStats';
 import {
   ensureFsrsCard,
+  getCardStage,
+  isShortTermState,
   previewReview,
   review,
   serializeFsrsCard,
@@ -49,6 +51,20 @@ export interface StudyListBreakdown {
   averageIntervalDays: number | null;
 }
 
+export interface RatingPreview {
+  scheduledDays: number;
+  scheduledMinutes: number;
+  isShortTerm: boolean;
+  nextState: number;
+  dueIso: string;
+}
+
+export interface ReviewStageCounts {
+  newCount: number;
+  learningCount: number;
+  reviewCount: number;
+}
+
 export interface ReviewDayState {
   status: ReviewDayStatus;
   todayKey: string;
@@ -62,6 +78,7 @@ export interface ReviewDayState {
   dueWithinLimitCount: number;
   dueWithinLimitEntries: KanjiEntry[];
   allDueEntries: KanjiEntry[];
+  dueStageCounts: ReviewStageCounts;
   waitingCount: number;
   nextReviewDateKey: string | null;
   nextReviewCount: number;
@@ -148,20 +165,38 @@ export function buildReviewQueue(
     isReviewDue(progress[k.character], now)
   );
 
+  const getStageRank = (rec: KanjiProgressRecord | undefined): number => {
+    const stage = getCardStage(rec?.fsrs);
+    if (stage === 'learning' || stage === 'relearning') return 0;
+    if (stage === 'review') return 1;
+    return 2;
+  };
+
   dueEntries.sort((a, b) => {
     const recA = progress[a.character];
     const recB = progress[b.character];
-    const keyA = recA?.nextReviewAt ? toLocalDateKey(recA.nextReviewAt) : todayKey;
-    const keyB = recB?.nextReviewAt ? toLocalDateKey(recB.nextReviewAt) : todayKey;
-
-    if (keyA !== keyB) {
-      return keyA.localeCompare(keyB);
+    const rankA = getStageRank(recA);
+    const rankB = getStageRank(recB);
+    if (rankA !== rankB) {
+      return rankA - rankB;
     }
 
-    const tsA = recA?.nextReviewAt ? Date.parse(recA.nextReviewAt) : Number.MAX_SAFE_INTEGER;
-    const tsB = recB?.nextReviewAt ? Date.parse(recB.nextReviewAt) : Number.MAX_SAFE_INTEGER;
-    if (tsA !== tsB) {
-      return tsA - tsB;
+    if (rankA === 0) {
+      const tsA = recA?.nextReviewAt ? Date.parse(recA.nextReviewAt) : 0;
+      const tsB = recB?.nextReviewAt ? Date.parse(recB.nextReviewAt) : 0;
+      if (tsA !== tsB) return tsA - tsB;
+    } else if (rankA === 1) {
+      const keyA = recA?.nextReviewAt ? toLocalDateKey(recA.nextReviewAt) : todayKey;
+      const keyB = recB?.nextReviewAt ? toLocalDateKey(recB.nextReviewAt) : todayKey;
+      if (keyA !== keyB) {
+        return keyA.localeCompare(keyB);
+      }
+
+      const tsA = recA?.nextReviewAt ? Date.parse(recA.nextReviewAt) : Number.MAX_SAFE_INTEGER;
+      const tsB = recB?.nextReviewAt ? Date.parse(recB.nextReviewAt) : Number.MAX_SAFE_INTEGER;
+      if (tsA !== tsB) {
+        return tsA - tsB;
+      }
     }
 
     const freqA =
@@ -173,7 +208,7 @@ export function buildReviewQueue(
         ? b.frequency
         : Number.MAX_SAFE_INTEGER;
     if (freqA !== freqB) return freqA - freqB;
-    if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+    if (a.strokeCount !== b.strokeCount) return a.strokeCount - b.strokeCount;
     if (a.grade !== b.grade) return a.grade - b.grade;
     return a.unicode.localeCompare(b.unicode);
   });
@@ -191,7 +226,7 @@ function compareLearningOrder(a: KanjiEntry, b: KanjiEntry): number {
       ? b.frequency
       : Number.MAX_SAFE_INTEGER;
   if (freqA !== freqB) return freqA - freqB;
-  if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+  if (a.strokeCount !== b.strokeCount) return a.strokeCount - b.strokeCount;
   if (a.grade !== b.grade) return a.grade - b.grade;
   return a.unicode.localeCompare(b.unicode);
 }
@@ -420,7 +455,34 @@ export function computeReviewDayState(params: {
     now
   );
   const totalDueCount = allDueEntries.length;
-  const dueWithinLimitEntries = allDueEntries.slice(0, remainingLimit);
+
+  // In Anki, cards currently in learning/relearning steps bypass the daily cap
+  // so learners can finish graduating cards they already started.
+  const inProgressLearning = allDueEntries.filter((k) =>
+    isShortTermState(progress[k.character]?.fsrs?.state)
+  );
+  const nonLearningDue = allDueEntries.filter(
+    (k) => !isShortTermState(progress[k.character]?.fsrs?.state)
+  );
+  const dueWithinLimitEntries = [
+    ...inProgressLearning,
+    ...nonLearningDue.slice(0, remainingLimit),
+  ];
+
+  const dueStageCounts: ReviewStageCounts = dueWithinLimitEntries.reduce(
+    (acc, entry) => {
+      const stage = getCardStage(progress[entry.character]?.fsrs);
+      if (stage === 'learning' || stage === 'relearning') {
+        acc.learningCount += 1;
+      } else if (stage === 'review') {
+        acc.reviewCount += 1;
+      } else {
+        acc.newCount += 1;
+      }
+      return acc;
+    },
+    { newCount: 0, learningCount: 0, reviewCount: 0 }
+  );
 
   const suggestedKanji = selectSuggestedNewKanji(allKanji, goalType, progress, 6);
   const nextNewKanji = suggestedKanji[0] ?? null;
@@ -438,7 +500,7 @@ export function computeReviewDayState(params: {
     status = 'no-started';
   } else if (totalDueCount === 0) {
     status = 'all-caught-up';
-  } else if (remainingLimit > 0) {
+  } else if (dueWithinLimitEntries.length > 0) {
     status = 'reviews-available';
   } else {
     status = 'daily-goal-done';
@@ -457,6 +519,7 @@ export function computeReviewDayState(params: {
     dueWithinLimitCount: dueWithinLimitEntries.length,
     dueWithinLimitEntries,
     allDueEntries,
+    dueStageCounts,
     waitingCount: status === 'daily-goal-done' ? totalDueCount : 0,
     nextReviewDateKey: nextReview.dateKey,
     nextReviewCount: nextReview.count,
@@ -468,20 +531,47 @@ export function computeReviewDayState(params: {
   };
 }
 
+function toRatingPreview(
+  card: ReturnType<typeof ensureFsrsCard>,
+  now: Date
+): RatingPreview {
+  const shortTerm = isShortTermState(card.state);
+  if (shortTerm) {
+    const minutes = Math.max(
+      1,
+      Math.round((card.due.getTime() - now.getTime()) / 60_000)
+    );
+    return {
+      scheduledDays: 0,
+      scheduledMinutes: minutes,
+      isShortTerm: true,
+      nextState: card.state,
+      dueIso: card.due.toISOString(),
+    };
+  }
+
+  const days = Math.max(1, Math.round(card.scheduled_days));
+  return {
+    scheduledDays: days,
+    scheduledMinutes: days * 1440,
+    isShortTerm: false,
+    nextState: card.state,
+    dueIso: addLocalDaysIso(now, days),
+  };
+}
+
 export function previewFlashcardRatings(
   record: KanjiProgressRecord,
   now: Date = new Date()
-): Record<ReviewRating, number> {
+): Record<ReviewRating, RatingPreview> {
   const card = ensureFsrsCard(record, now);
   const previews = previewReview(card, now);
 
-  const toDays = (daysRaw: number): number => Math.max(1, Math.round(daysRaw));
-
   return {
-    again: toDays(previews.again.scheduled_days),
-    hard: toDays(previews.hard.scheduled_days),
-    good: toDays(previews.good.scheduled_days),
-    easy: toDays(previews.easy.scheduled_days),
+    again: toRatingPreview(previews.again, now),
+    hard: toRatingPreview(previews.hard, now),
+    good: toRatingPreview(previews.good, now),
+    easy: toRatingPreview(previews.easy, now),
   };
 }
 
@@ -490,17 +580,28 @@ export function scheduleFlashcardReview(
   rating: ReviewRating,
   options?: { isRetry?: boolean; now?: Date }
 ): KanjiProgressRecord {
-  const isRetry = options?.isRetry ?? false;
-  if (isRetry) {
-    return prev;
-  }
-
+  void options?.isRetry;
   const now = options?.now ?? new Date();
   const nowIso = now.toISOString();
   const currentCard = ensureFsrsCard(prev, now);
   const nextCard = review(currentCard, rating, now);
-  const nextInterval = Math.max(1, Math.round(nextCard.scheduled_days));
   const serializedCard = serializeFsrsCard(nextCard);
+  const staysInShortTerm = isShortTermState(nextCard.state);
+
+  if (staysInShortTerm) {
+    return {
+      ...prev,
+      status: 'learning',
+      correctCount: rating === 'again' ? 0 : prev.correctCount,
+      attemptCount: prev.attemptCount + 1,
+      intervalDays: 0,
+      nextReviewAt: nextCard.due.toISOString(),
+      lastReviewedAt: nowIso,
+      fsrs: serializedCard,
+    };
+  }
+
+  const nextInterval = Math.max(1, Math.round(nextCard.scheduled_days));
 
   if (rating === 'again') {
     return {
@@ -538,24 +639,32 @@ export function scheduleFlashcardReview(
 export function advanceReviewQueue(
   queue: readonly ReviewQueueItem[],
   cursor: number,
-  rating: ReviewRating
+  _rating: ReviewRating,
+  options?: { staysInSession?: boolean; scheduledMinutes?: number }
 ): { nextQueue: ReviewQueueItem[]; nextCursor: number } {
   const current = queue[cursor];
   if (!current) {
     return { nextQueue: [...queue], nextCursor: cursor };
   }
 
-  if (rating === 'again' && !current.isRetry) {
-    const alreadyQueuedRetry = queue
-      .slice(cursor + 1)
-      .some((item) => item.character === current.character && item.isRetry);
+  const staysInSession = options?.staysInSession ?? false;
 
-    if (!alreadyQueuedRetry) {
-      return {
-        nextQueue: [...queue, { character: current.character, isRetry: true }],
-        nextCursor: cursor + 1,
-      };
-    }
+  if (staysInSession) {
+    const minutes = options?.scheduledMinutes ?? 1;
+    // Space re-queued learning/relearning cards similar to Anki:
+    // ~1m cards return after a couple of cards; ~6-15m cards return further ahead.
+    const gap = minutes <= 1 ? 3 : 6;
+    const insertIndex = Math.min(queue.length, cursor + gap);
+    const nextQueue = [...queue];
+    nextQueue.splice(insertIndex, 0, {
+      character: current.character,
+      isRetry: true,
+    });
+
+    return {
+      nextQueue,
+      nextCursor: cursor + 1,
+    };
   }
 
   return {

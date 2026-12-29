@@ -130,7 +130,7 @@ export function KanjiPracticePanel({
       <Card className="py-6 sm:py-8 rounded-2xl shadow-xs">
         <CardContent className="text-center space-y-6 py-2">
           <Award
-            className="w-10 h-10 text-[#2E7D5B] dark:text-[#57B389] mx-auto"
+            className="w-10 h-10 text-success mx-auto"
             aria-hidden="true"
           />
           <div className="space-y-1.5">
@@ -177,7 +177,7 @@ export function KanjiPracticePanel({
               {kanji.kunyomi.join('、') || '—'}
             </div>
             <p className="text-xs text-muted-foreground">
-              Radical {kanji.radical} · {kanji.strokes} strokes
+              Radical {kanji.radical} · {kanji.strokeCount} strokes
             </p>
           </div>
 
@@ -190,7 +190,7 @@ export function KanjiPracticePanel({
               }}
               className={
                 currentStatus === 'learning'
-                  ? 'border border-[#2B4C7E]/40 text-[#2B4C7E] dark:text-[#6D94CE]'
+                  ? 'border border-info/40 text-info'
                   : ''
               }
             >
@@ -204,7 +204,7 @@ export function KanjiPracticePanel({
               }}
               className={
                 currentStatus === 'mastered'
-                  ? 'border border-[#2E7D5B]/40 text-[#2E7D5B] dark:text-[#57B389]'
+                  ? 'border border-success/40 text-success'
                   : ''
               }
             >
@@ -331,12 +331,12 @@ export function KanjiPracticePanel({
             <div className="flex flex-col items-center gap-6">
               <div className="flex flex-col items-center text-center gap-2">
                 <span className="text-sm font-semibold text-muted-foreground">
-                  Guided Stroke Drag · {kanji.level ?? `Grade ${kanji.grade}`}
+                  Guided Stroke Drag · {kanji.jlptLevel ?? `Grade ${kanji.grade}`}
                 </span>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
                   Trace{' '}
                   <span className="font-kanji">{kanji.character}</span> (
-                  {kanji.strokes} strokes)
+                  {kanji.strokeCount} strokes)
                 </h2>
                 <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
                   {componentCount > 0

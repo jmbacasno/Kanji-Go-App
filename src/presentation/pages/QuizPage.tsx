@@ -274,7 +274,7 @@ export function QuizPage() {
             >
               {soundEnabled ? (
                 <Volume2
-                  className="w-3.5 h-3.5 text-[#2E7D5B] dark:text-[#57B389]"
+                  className="w-3.5 h-3.5 text-success"
                   aria-hidden="true"
                 />
               ) : (
@@ -323,8 +323,8 @@ export function QuizPage() {
                       aria-pressed={selected}
                       className={`h-auto w-full p-4 rounded-xl flex-col items-start text-left whitespace-normal ${
                         selected
-                          ? 'border-[#C83E3B] bg-[#C83E3B]/5 dark:bg-[#C83E3B]/15 hover:bg-[#C83E3B]/10'
-                          : 'bg-muted/40 hover:border-[#2B4C7E]'
+                          ? 'border-danger bg-danger/8 hover:bg-danger/12'
+                          : 'bg-muted/40 hover:border-info'
                       }`}
                     >
                       <div className="text-sm font-semibold text-card-foreground">
@@ -368,7 +368,7 @@ export function QuizPage() {
                       aria-pressed={poolFilter === item.value}
                       className={`h-9 text-xs whitespace-nowrap shrink-0 ${
                         poolFilter === item.value
-                          ? 'border-[#2B4C7E] bg-[#2B4C7E] text-white hover:bg-[#223E68]'
+                          ? 'border-info bg-[#2B4C7E] text-white hover:bg-[#223E68]'
                           : ''
                       }`}
                     >
@@ -377,7 +377,7 @@ export function QuizPage() {
                   ))}
                 </div>
                 {activePoolCount === 0 && (
-                  <p className="text-xs text-[#C83E3B] dark:text-[#F06B68]">
+                  <p className="text-xs text-danger">
                     No kanji in this pool yet — switch to All or queue kanji first.
                   </p>
                 )}
@@ -397,7 +397,7 @@ export function QuizPage() {
                       aria-pressed={questionCount === count}
                       className={`h-9 px-4 font-mono text-xs tabular-nums ${
                         questionCount === count
-                          ? 'border-[#C83E3B] bg-[#C83E3B] text-white hover:bg-[#AE322F]'
+                          ? 'border-danger bg-[#C83E3B] text-white hover:bg-[#AE322F]'
                           : ''
                       }`}
                     >
@@ -492,7 +492,7 @@ export function QuizPage() {
           <Card className="py-8">
             <CardContent className="text-center space-y-5">
               <Award
-                className="w-10 h-10 text-[#2E7D5B] dark:text-[#57B389] mx-auto"
+                className="w-10 h-10 text-success mx-auto"
                 aria-hidden="true"
               />
               <div className="space-y-1">
@@ -535,7 +535,7 @@ export function QuizPage() {
                   to="/"
                   className={cn(
                     buttonVariants({ variant: 'link', size: 'lg' }),
-                    'h-11 px-5 text-sm font-medium text-[#2B4C7E] dark:text-[#6D94CE]'
+                    'h-11 px-5 text-sm font-medium text-info'
                   )}
                 >
                   Back to Home
@@ -560,14 +560,14 @@ export function QuizPage() {
                   </p>
                 </div>
                 <BookOpen
-                  className="w-5 h-5 text-[#23406B] dark:text-[#6D94CE] shrink-0"
+                  className="w-5 h-5 text-info shrink-0"
                   aria-hidden="true"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3 py-3 border-y border-border text-center">
                 <div className="space-y-0.5">
-                  <div className="font-mono text-2xl font-bold tabular-nums text-[#23406B] dark:text-[#6D94CE]">
+                  <div className="font-mono text-2xl font-bold tabular-nums text-info">
                     {newlyLearnedEntries.length}
                   </div>
                   <div className="text-[11px] text-muted-foreground">
@@ -600,7 +600,7 @@ export function QuizPage() {
                       <KanjiLink
                         key={kanji.character}
                         character={kanji.character}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-border bg-muted/40 hover:border-[#2B4C7E] transition-colors"
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-border bg-muted/40 hover:border-info transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span className="font-display text-2xl font-bold shrink-0">
@@ -662,7 +662,7 @@ export function QuizPage() {
                 </div>
 
                 {queuedNotice !== null && (
-                  <div className="inline-flex items-center gap-2 text-xs font-medium text-[#2E7D5B] dark:text-[#57B389]">
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-success">
                     <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                     <span>Added {queuedNotice} kanji to your study list.</span>
                   </div>
@@ -675,7 +675,7 @@ export function QuizPage() {
                       <KanjiLink
                         key={kanji.character}
                         character={kanji.character}
-                        className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-muted/40 hover:border-[#2B4C7E] transition-colors"
+                        className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-muted/40 hover:border-info transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span className="font-display text-3xl font-bold shrink-0">

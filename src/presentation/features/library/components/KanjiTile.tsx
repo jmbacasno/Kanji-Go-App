@@ -13,10 +13,10 @@ const STATUS_LABELS: Record<MasteryStatus, string> = {
 
 const TILE_CLASSES_BY_STATUS: Record<MasteryStatus, string> = {
   mastered:
-    'border border-[#4C6632] bg-[#4C6632] text-white hover:bg-[#3F5628]',
+    'border border-success bg-[#4C6632] text-white hover:bg-[#3F5628]',
   learning:
-    'border border-[#23406B]/30 dark:border-[#6D94CE]/40 bg-[#23406B]/[0.11] dark:bg-[#6D94CE]/[0.18] text-[#23406B] dark:text-[#A9C4EC] hover:bg-[#23406B]/[0.16] dark:hover:bg-[#6D94CE]/[0.24]',
-  new: 'border border-border bg-card text-card-foreground hover:border-[#23406B]',
+    'border border-info/35 bg-info/12 text-info-strong hover:bg-info/20',
+  new: 'border border-border bg-card text-card-foreground hover:border-info',
 };
 
 interface KanjiTileProps {
@@ -71,7 +71,7 @@ function KanjiTileInner({
           aria-hidden="true"
           className={`absolute top-1.5 right-1.5 w-4 h-4 rounded flex items-center justify-center border ${
             isSelected
-              ? 'border-[#C83E3B] bg-[#C83E3B] text-white'
+              ? 'border-danger bg-[#C83E3B] text-white'
               : status === 'mastered'
                 ? 'border-white/70 bg-black/15'
                 : 'border-border bg-background/85'

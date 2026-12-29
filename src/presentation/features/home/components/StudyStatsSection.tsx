@@ -24,7 +24,7 @@ function getIntensityClass(activityScore: number): string {
   if (activityScore <= 9) {
     return 'bg-[#A92F25]/65 hover:bg-[#A92F25]/75 data-hovered:bg-[#A92F25]/75';
   }
-  return 'bg-[#A92F25] hover:bg-[#A92F25]/90 data-hovered:bg-[#A92F25]/90 dark:bg-[#D95348]';
+  return 'bg-danger-solid hover:bg-danger-solid/90 data-hovered:bg-danger-solid/90';
 }
 
 interface StudyStatsSectionProps {
@@ -146,7 +146,7 @@ export function StudyStatsSection({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
               <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                 <TrendingUp
-                  className="size-3.5 text-[#23406B] dark:text-[#6D94CE]"
+                  className="size-3.5 text-info"
                   aria-hidden="true"
                 />
                 <span>Total reviews:</span>
@@ -185,11 +185,11 @@ export function StudyStatsSection({
                     </div>
                     <div className="h-2.5 w-full bg-muted rounded-full overflow-hidden flex">
                       <div
-                        className="h-full bg-[#4C6632] dark:bg-[#57B389]"
+                        className="h-full bg-success"
                         style={{ width: `${(item.mastered / item.total) * 100}%` }}
                       />
                       <div
-                        className="h-full bg-[#23406B] dark:bg-[#6D94CE]"
+                        className="h-full bg-info"
                         style={{ width: `${(item.learning / item.total) * 100}%` }}
                       />
                     </div>
@@ -206,7 +206,7 @@ export function StudyStatsSection({
 
                 {estimate.status === 'completed' && (
                   <>
-                    <div className="font-mono text-lg font-semibold tabular-nums text-[#4C6632] dark:text-[#57B389]">
+                    <div className="font-mono text-lg font-semibold tabular-nums text-success">
                       Completed
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -241,7 +241,7 @@ export function StudyStatsSection({
               </div>
 
               <Calendar
-                className="size-4 text-[#4C6632] dark:text-[#57B389] shrink-0 mt-0.5"
+                className="size-4 text-success shrink-0 mt-0.5"
                 aria-hidden="true"
               />
             </div>

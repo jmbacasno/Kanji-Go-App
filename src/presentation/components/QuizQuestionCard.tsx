@@ -84,14 +84,14 @@ function QuizQuestionBody({
                 'border-2 border-border bg-card hover:bg-muted/40 hover:border-border/80';
               if (isDraftOpt) {
                 buttonClasses =
-                  'border-2 border-[#23406B] bg-[#23406B]/8 text-[#23406B] dark:border-[#6D94CE] dark:bg-[#6D94CE]/15 dark:text-[#A9C4EC] hover:bg-[#23406B]/10 dark:hover:bg-[#6D94CE]/20';
+                  'border-2 border-info bg-info/10 text-info-strong hover:bg-info/15';
               } else if (isAnswered) {
                 if (isCorrectOpt) {
                   buttonClasses =
-                    'border-2 border-[#2E7D5B] bg-[#2E7D5B]/12 text-[#2E7D5B] dark:text-[#57B389] opacity-100 data-disabled:opacity-100';
+                    'border-2 border-success bg-success/12 text-success opacity-100 data-disabled:opacity-100';
                 } else if (isCheckedOpt && !wasSkipped) {
                   buttonClasses =
-                    'border-2 border-[#A92F25] bg-[#A92F25]/12 text-[#A92F25] dark:text-[#F06B68] opacity-100 data-disabled:opacity-100';
+                    'border-2 border-danger bg-danger/12 text-danger opacity-100 data-disabled:opacity-100';
                 } else {
                   buttonClasses =
                     'border-2 border-border bg-muted/20 opacity-50 data-disabled:opacity-50';
@@ -112,7 +112,7 @@ function QuizQuestionBody({
                     <span
                       className={`inline-flex items-center justify-center w-7 h-7 rounded-lg border font-mono text-xs tabular-nums shrink-0 ${
                         isDraftOpt
-                          ? 'border-[#23406B]/40 dark:border-[#6D94CE]/40'
+                          ? 'border-info/40'
                           : 'border-current/20'
                       }`}
                     >

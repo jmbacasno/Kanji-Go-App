@@ -24,6 +24,18 @@ export function formatIntervalDays(days: number): string {
   return `${String(years).replace(/\.0$/, '')}y`;
 }
 
+export function formatDurationMinutes(minutes: number): string {
+  const safeMinutes = Math.max(1, Math.round(minutes));
+  if (safeMinutes < 60) {
+    return `${safeMinutes}m`;
+  }
+  if (safeMinutes < 1440) {
+    const hours = Math.round(safeMinutes / 60);
+    return `${hours}h`;
+  }
+  return formatIntervalDays(safeMinutes / 1440);
+}
+
 export function formatReviewDateLabel(
   dateKey: string | null,
   now: Date = new Date()

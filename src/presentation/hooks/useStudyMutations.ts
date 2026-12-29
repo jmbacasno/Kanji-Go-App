@@ -4,7 +4,10 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import type { ReviewAnswerSnapshot } from '@/application/services/ReviewService';
+import type {
+  ReviewAnswerSnapshot,
+  SubmitReviewResult,
+} from '@/application/services/ReviewService';
 import type { GoalType } from '@/domain/entities/kanji';
 import type {
   MasteryStatus,
@@ -180,14 +183,14 @@ export function useSubmitReviewOutcome() {
       character: string;
       rating: ReviewRating;
       isRetry?: boolean;
-    }): Promise<ReviewAnswerSnapshot> => {
+    }): Promise<SubmitReviewResult> => {
       const result = await services.reviewService.submitAnswer(
         character,
         rating,
         isRetry
       );
-      await invalidateStudyQueries(queryClient);
-      return result.snapshot;
+      void invalidateStudyQueries(queryClient);
+      return result;
     },
   });
 }
@@ -199,9 +202,7 @@ export function useRestoreReviewAnswer() {
   return useMutation({
     mutationFn: async (snapshot: ReviewAnswerSnapshot) => {
       await services.reviewService.restoreAnswer(snapshot);
-      if (!snapshot.wasRetry) {
-        await invalidateStudyQueries(queryClient);
-      }
+      void invalidateStudyQueries(queryClient);
     },
   });
 }

@@ -66,7 +66,7 @@ export function matchesLevelFilter(
 ): boolean {
   if (level === 'all') return true;
   const target = level.replace('jlpt-', '').toUpperCase();
-  return kanji.level === target;
+  return kanji.jlptLevel === target;
 }
 
 function mapGoalToLevelFilter(goalType: GoalType): LibraryLevelFilter {
@@ -87,7 +87,7 @@ export function getAvailableLevelOptions(
   ];
 
   for (const item of JLPT_FILTER_ORDER) {
-    const count = kanjiList.filter((k) => k.level === item.level).length;
+    const count = kanjiList.filter((k) => k.jlptLevel === item.level).length;
     if (count > 0) {
       options.push({
         value: item.value,
@@ -131,7 +131,7 @@ export function getAvailableComponentOptions(
       count: counts.get(entry.component) ?? 0,
     }))
     .sort((a, b) => {
-      if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+      if (a.strokeCount !== b.strokeCount) return a.strokeCount - b.strokeCount;
       return a.componentNumber - b.componentNumber;
     });
 }
@@ -178,7 +178,7 @@ export function sortKanjiEntries(
   const tieBreakOrder = (a: KanjiEntry, b: KanjiEntry): number => {
     const freqCmp = comparePositive(a.frequency, b.frequency, 'asc');
     if (freqCmp !== 0) return freqCmp;
-    const strokeCmp = comparePositive(a.strokes, b.strokes, 'asc');
+    const strokeCmp = comparePositive(a.strokeCount, b.strokeCount, 'asc');
     if (strokeCmp !== 0) return strokeCmp;
     const gradeCmp = comparePositive(a.grade, b.grade, 'asc');
     if (gradeCmp !== 0) return gradeCmp;
@@ -192,7 +192,7 @@ export function sortKanjiEntries(
     }
 
     if (sortBy === 'stroke-count') {
-      const cmp = comparePositive(a.strokes, b.strokes, direction);
+      const cmp = comparePositive(a.strokeCount, b.strokeCount, direction);
       return cmp !== 0 ? cmp : tieBreakOrder(a, b);
     }
 

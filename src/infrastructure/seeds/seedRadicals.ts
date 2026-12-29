@@ -3,12 +3,12 @@ import type { RadicalRepository } from '@/application/ports/repositories/Radical
 
 const DEFAULT_RADICALS_DATA_URL = '/data/radicals.json';
 
-interface RawRadicalRow {
-  radical: string;
-  radical_number: number;
-  strokes: number;
-  meanings: string[];
-  variants: string[];
+function hasCurrentRadicalSchema(entry: RadicalEntry | undefined): boolean {
+  return Boolean(
+    entry &&
+      typeof entry.strokeCount === 'number' &&
+      typeof entry.radicalNumber === 'number'
+  );
 }
 
 export async function seedRadicals(
@@ -16,7 +16,10 @@ export async function seedRadicals(
   radicalsDataUrl: string = DEFAULT_RADICALS_DATA_URL
 ): Promise<void> {
   if ((await radicalRepository.count()) > 0) {
-    return;
+    const existing = await radicalRepository.getAll();
+    if (hasCurrentRadicalSchema(existing[0])) {
+      return;
+    }
   }
 
   const res = await fetch(radicalsDataUrl);
@@ -24,14 +27,7 @@ export async function seedRadicals(
     throw new Error(`Failed to seed radicals dataset (${res.status})`);
   }
 
-  const rawRadicals = (await res.json()) as RawRadicalRow[];
-  const entries: RadicalEntry[] = rawRadicals.map((item) => ({
-    radical: item.radical,
-    radicalNumber: item.radical_number,
-    strokes: item.strokes,
-    meanings: Array.isArray(item.meanings) ? item.meanings : [],
-    variants: Array.isArray(item.variants) ? item.variants : [],
-  }));
+  const entries = (await res.json()) as RadicalEntry[];
 
   await radicalRepository.clear();
   await radicalRepository.saveMany(entries);

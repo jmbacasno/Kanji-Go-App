@@ -164,7 +164,7 @@ export class StudyDashboardService {
       Object.values(activityLogs).filter(isStreakDayActive).length;
 
     const levelBreakdown: LevelBreakdownItem[] = JLPT_LEVELS.map((level) => {
-      const subset = kanjiList.filter((k) => k.level === level);
+      const subset = kanjiList.filter((k) => k.jlptLevel === level);
       let mastered = 0;
       let learning = 0;
       let statusNew = 0;

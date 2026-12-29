@@ -12,10 +12,18 @@ import {
   increaseDailyReviewLimit,
   previewFlashcardRatings,
   recordDailyReviewedKanji,
+  type RatingPreview,
   type ReviewDayState,
   type ReviewQueueItem,
 } from '@/domain/services/reviewScheduler';
+import {
+  getCardStage,
+  isShortTermState,
+  type CardStage,
+} from '@/domain/services/scheduler';
 import { toLocalDateKey } from '@/shared/utils/date';
+
+export { getCardStage, type CardStage };
 
 export interface ReviewAnswerSnapshot {
   character: string;
@@ -27,8 +35,10 @@ export interface ReviewAnswerSnapshot {
 
 export interface SubmitReviewResult {
   snapshot: ReviewAnswerSnapshot;
-  updatedProgress?: KanjiProgressRecord;
-  updatedActivityLog?: ActivityLogRecord;
+  updatedProgress: KanjiProgressRecord;
+  updatedActivityLog: ActivityLogRecord;
+  staysInSession: boolean;
+  scheduledMinutes: number;
 }
 
 export class ReviewService {
@@ -60,16 +70,17 @@ export class ReviewService {
   previewRatings(
     record: KanjiProgressRecord,
     now: Date = new Date()
-  ): Record<ReviewRating, number> {
+  ): Record<ReviewRating, RatingPreview> {
     return previewFlashcardRatings(record, now);
   }
 
   advanceQueue(
     queue: readonly ReviewQueueItem[],
     cursor: number,
-    rating: ReviewRating
+    rating: ReviewRating,
+    options?: { staysInSession?: boolean; scheduledMinutes?: number }
   ): { nextQueue: ReviewQueueItem[]; nextCursor: number } {
-    return advanceReviewQueue(queue, cursor, rating);
+    return advanceReviewQueue(queue, cursor, rating, options);
   }
 
   async submitAnswer(
@@ -106,12 +117,20 @@ export class ReviewService {
           : null,
       };
 
-      if (isRetry) {
-        return { snapshot };
-      }
-
+      const now = new Date();
       const prev = existingProgress ?? createDefaultKanjiRecord(character);
-      const updatedProgress = scheduleNextReview(prev, rating, new Date(), false);
+      const updatedProgress = scheduleNextReview(prev, rating, now, false);
+      const staysInSession = isShortTermState(updatedProgress.fsrs?.state);
+      const scheduledMinutes =
+        staysInSession && updatedProgress.nextReviewAt
+          ? Math.max(
+              1,
+              Math.round(
+                (Date.parse(updatedProgress.nextReviewAt) - now.getTime()) /
+                  60_000
+              )
+            )
+          : updatedProgress.intervalDays * 1440;
 
       const prevLog = existingLog ?? {
         dateKey: todayKey,
@@ -139,13 +158,13 @@ export class ReviewService {
         snapshot,
         updatedProgress,
         updatedActivityLog,
+        staysInSession,
+        scheduledMinutes,
       };
     });
   }
 
   async restoreAnswer(snapshot: ReviewAnswerSnapshot): Promise<void> {
-    if (snapshot.wasRetry) return;
-
     await this.uow.transaction(async () => {
       await Promise.all([
         snapshot.previousProgress

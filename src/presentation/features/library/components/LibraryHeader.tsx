@@ -113,8 +113,8 @@ export function LibraryHeader({
             }
             className={`relative size-10 shrink-0 ${
               hasComponentFilter
-                ? 'border-[#C83E3B] bg-[#C83E3B]/10 text-[#C83E3B] dark:text-[#F06B68] hover:bg-[#C83E3B]/15 hover:text-[#C83E3B] dark:hover:text-[#F06B68]'
-                : 'bg-card hover:border-[#23406B]'
+                ? 'border-danger bg-danger/10 text-danger hover:bg-danger/15 hover:text-danger '
+                : 'bg-card hover:border-info'
             }`}
           >
             <Component className="w-4 h-4" aria-hidden="true" />

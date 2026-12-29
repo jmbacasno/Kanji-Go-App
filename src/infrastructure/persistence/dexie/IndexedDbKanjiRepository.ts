@@ -17,7 +17,7 @@ export class IndexedDbKanjiRepository implements KanjiRepository {
           ? b.frequency
           : Number.MAX_SAFE_INTEGER;
       if (freqA !== freqB) return freqA - freqB;
-      if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+      if (a.strokeCount !== b.strokeCount) return a.strokeCount - b.strokeCount;
       if (a.grade !== b.grade) return a.grade - b.grade;
       return a.unicode.localeCompare(b.unicode);
     });

@@ -17,8 +17,21 @@ export const FSRS_REQUEST_RETENTION = 0.9;
 
 const scheduler = fsrs({
   request_retention: FSRS_REQUEST_RETENTION, // aim for 90% recall
-  enable_short_term: false,
+  enable_short_term: true,
 });
+
+export type CardStage = 'new' | 'learning' | 'relearning' | 'review';
+
+export function isShortTermState(state: number | undefined): boolean {
+  return state === State.Learning || state === State.Relearning;
+}
+
+export function getCardStage(fsrsState?: FsrsCardState): CardStage {
+  if (!fsrsState || fsrsState.state === State.New) return 'new';
+  if (fsrsState.state === State.Learning) return 'learning';
+  if (fsrsState.state === State.Relearning) return 'relearning';
+  return 'review';
+}
 
 const DAY_MS = 86_400_000;
 

@@ -160,7 +160,7 @@ export function LibraryFilterBar({
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="w-3.5 h-3.5 rounded-[4px] border border-[#23406B]/30 dark:border-[#6D94CE]/40 bg-[#23406B]/[0.12] dark:bg-[#6D94CE]/[0.2] inline-block"
+              className="w-3.5 h-3.5 rounded-[4px] border border-info/35 bg-info/15 inline-block"
             />
             <span>Learning</span>
           </span>
@@ -191,7 +191,7 @@ export function LibraryFilterBar({
                     variant="outline"
                     size="sm"
                     onPress={() => onToggleComponent(key)}
-                    className="min-h-[32px] px-2.5 py-1 text-xs font-medium bg-card border-[#C83E3B]/40 text-[#C83E3B] dark:text-[#F06B68]"
+                    className="min-h-[32px] px-2.5 py-1 text-xs font-medium bg-card border-danger/40 text-danger"
                   >
                     <span>
                       {opt
@@ -207,7 +207,7 @@ export function LibraryFilterBar({
 
           {(isSearchingAcrossAllLevels ||
             isFilteringComponentsAcrossAllLevels) && (
-            <span className="text-[11px] text-[#23406B] dark:text-[#6D94CE] ml-auto">
+            <span className="text-[11px] text-info ml-auto">
               {isSearchingAcrossAllLevels
                 ? 'Searching across all levels'
                 : 'Filtering by components across all levels'}

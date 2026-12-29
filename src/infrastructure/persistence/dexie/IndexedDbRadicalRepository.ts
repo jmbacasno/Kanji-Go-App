@@ -8,7 +8,7 @@ export class IndexedDbRadicalRepository implements RadicalRepository {
   async getAll(): Promise<RadicalEntry[]> {
     const rows = await this.db.radicals.toArray();
     rows.sort((a, b) => {
-      if (a.strokes !== b.strokes) return a.strokes - b.strokes;
+      if (a.strokeCount !== b.strokeCount) return a.strokeCount - b.strokeCount;
       return a.radicalNumber - b.radicalNumber;
     });
     return rows;

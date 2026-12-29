@@ -51,7 +51,7 @@ function matchesComponentQuery(
   }
 
   if (/^\d+$/.test(trimmed)) {
-    return option.strokes === Number(trimmed);
+    return option.strokeCount === Number(trimmed);
   }
 
   return false;
@@ -89,7 +89,7 @@ export function ComponentPickerPanel({
           componentNumber: 0,
           display: key,
           radicalNumber: null,
-          strokes: 0,
+          strokeCount: 0,
           meanings: [],
           count: 0,
         }
@@ -103,9 +103,9 @@ export function ComponentPickerPanel({
     );
     const byStroke = new Map<number, LibraryComponentOption[]>();
     for (const opt of filtered) {
-      const bucket = byStroke.get(opt.strokes);
+      const bucket = byStroke.get(opt.strokeCount);
       if (bucket) bucket.push(opt);
-      else byStroke.set(opt.strokes, [opt]);
+      else byStroke.set(opt.strokeCount, [opt]);
     }
     return Array.from(byStroke.entries())
       .sort(([a], [b]) => a - b)

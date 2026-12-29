@@ -83,7 +83,7 @@ export function estimateKanjiBlockHeight(
   options: PracticeSheetOptions,
   metrics: SheetLayoutMetrics
 ): number {
-  const strokeCount = entry.strokes;
+  const strokeCount = entry.strokeCount;
   const strokeRows =
     options.showStrokeOrder && strokeCount > 0
       ? Math.ceil(strokeCount / metrics.strokeStepsPerRow)

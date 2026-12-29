@@ -108,7 +108,7 @@ export function KanjiDetailPage() {
           <Button
             variant="ghost"
             onPress={handleBack}
-            className="h-auto px-0 text-sm font-medium text-[#2B4C7E] dark:text-[#6D94CE] hover:bg-transparent hover:underline"
+            className="h-auto px-0 text-sm font-medium text-info hover:bg-transparent hover:underline"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>{backLabel}</span>
@@ -220,7 +220,7 @@ export function KanjiDetailPage() {
                   aria-pressed={record.inStudyList}
                   className={`w-full h-11 px-4 text-xs font-medium whitespace-nowrap shrink-0 ${
                     record.inStudyList
-                      ? 'border-[#2B4C7E] bg-[#2B4C7E]/10 text-[#2B4C7E] dark:text-[#6D94CE] hover:bg-[#2B4C7E]/15 hover:text-[#2B4C7E] dark:hover:text-[#6D94CE]'
+                      ? 'border-info bg-info/10 text-info hover:bg-info/15 hover:text-info '
                       : 'bg-muted/40'
                   }`}
                 >
@@ -273,9 +273,9 @@ export function KanjiDetailPage() {
                       const active = record.status === status;
                       const activeStyle =
                         status === 'mastered'
-                          ? 'border-[#2E7D5B] bg-[#2E7D5B]/10 text-[#2E7D5B] dark:text-[#57B389] hover:bg-[#2E7D5B]/15 hover:text-[#2E7D5B] dark:hover:text-[#57B389]'
+                          ? 'border-success bg-success/10 text-success hover:bg-success/15 hover:text-success '
                           : status === 'learning'
-                            ? 'border-[#2B4C7E] bg-[#2B4C7E]/10 text-[#2B4C7E] dark:text-[#6D94CE] hover:bg-[#2B4C7E]/15 hover:text-[#2B4C7E] dark:hover:text-[#6D94CE]'
+                            ? 'border-info bg-info/10 text-info hover:bg-info/15 hover:text-info '
                             : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground';
 
                       return (
@@ -338,12 +338,12 @@ export function KanjiDetailPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {kanji.level && (
-                    <Badge variant="secondary">{kanji.level}</Badge>
+                  {kanji.jlptLevel && (
+                    <Badge variant="secondary">{kanji.jlptLevel}</Badge>
                   )}
                   <Badge variant="outline">Grade {kanji.grade}</Badge>
                   <Badge variant="outline" className="font-mono tabular-nums">
-                    {kanji.strokes} strokes
+                    {kanji.strokeCount} strokes
                   </Badge>
                   <Badge variant="outline">Radical {kanji.radical}</Badge>
                   {kanji.frequency ? (
@@ -370,7 +370,7 @@ export function KanjiDetailPage() {
                                 ? `${comp.display} — ${comp.meanings.join(', ')}`
                                 : comp.display
                             }
-                            className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-border bg-muted/40 text-sm hover:border-[#23406B] transition-colors"
+                            className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-border bg-muted/40 text-sm hover:border-info transition-colors"
                           >
                             <span className="font-display font-bold leading-none">
                               {comp.display}
@@ -401,22 +401,22 @@ export function KanjiDetailPage() {
                       {kanji.words.map((entry) => (
                         <div
                           key={entry.word}
-                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 px-4 py-3 bg-card"
+                          className="flex flex-col gap-1 px-4 py-3 bg-card"
                         >
-                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-                            <span className="font-display text-lg font-bold shrink-0">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+                            <span className="font-display text-lg font-bold leading-snug shrink-0">
                               {entry.word}
                             </span>
                             <span className="text-xs text-muted-foreground">
                               {entry.reading}
                             </span>
-                            {entry.romaji && (
-                              <span className="font-mono text-[11px] text-muted-foreground">
-                                {entry.romaji}
-                              </span>
+                            {entry.jlptLevel && (
+                              <Badge variant="secondary">
+                                {entry.jlptLevel}
+                              </Badge>
                             )}
                           </div>
-                          <span className="text-sm sm:text-right">
+                          <span className="text-sm text-card-foreground">
                             {entry.meanings.join(', ')}
                           </span>
                         </div>
@@ -440,10 +440,10 @@ export function KanjiDetailPage() {
                       <span
                         className={`font-semibold ${
                           quizHistory.accuracyPct >= 80
-                            ? 'text-[#2E7D5B] dark:text-[#57B389]'
+                            ? 'text-success'
                             : quizHistory.accuracyPct >= 50
-                              ? 'text-[#2B4C7E] dark:text-[#6D94CE]'
-                              : 'text-[#C83E3B] dark:text-[#F06B68]'
+                              ? 'text-info'
+                              : 'text-danger'
                         }`}
                       >
                         {quizHistory.accuracyPct}%

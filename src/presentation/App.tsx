@@ -27,7 +27,7 @@ function RootRoute() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen bg-[#FAF8F4] dark:bg-[#141311] flex items-center justify-center text-sm text-[#5E5A52] dark:text-[#A39E93]">
+      <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted-foreground">
         Loading Kanji Go...
       </div>
     );

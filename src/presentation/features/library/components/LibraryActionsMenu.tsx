@@ -86,8 +86,8 @@ export function LibraryActionsMenu({
         aria-label="Library actions"
         className={`size-10 shrink-0 ${
           multiSelectMode
-            ? 'border-[#C83E3B] bg-[#C83E3B] text-white hover:bg-[#AE322F]'
-            : 'bg-card hover:border-[#23406B]'
+            ? 'border-danger bg-[#C83E3B] text-white hover:bg-[#AE322F]'
+            : 'bg-card hover:border-info'
         }`}
       >
         <MoreVertical className="w-4 h-4" aria-hidden="true" />

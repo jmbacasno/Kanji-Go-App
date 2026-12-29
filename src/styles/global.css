@@ -65,6 +65,15 @@
   --color-stroke-active: var(--stroke-active);
   --color-stroke-hint: var(--stroke-hint);
   --color-stroke-success: var(--stroke-success);
+
+  /* Semantic status color utilities */
+  --color-info: var(--info);
+  --color-info-strong: var(--info-strong);
+  --color-info-solid: var(--info-solid);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-warning: var(--warning);
 }
 
 :root {
@@ -115,6 +124,15 @@
   --stroke-muted: var(--muted-foreground);
   --stroke-badge-fg: #FFFFFF;
   --stroke-shadow: oklch(0 0 0 / 28%);
+
+  /* Semantic status tokens */
+  --info: #23406B;
+  --info-strong: #23406B;
+  --info-solid: #23406B;
+  --success: #2E7D5B;
+  --danger: #A92F25;
+  --danger-solid: #A92F25;
+  --warning: #92400E;
 }
 
 .dark {
@@ -164,6 +182,15 @@
   --stroke-muted: var(--muted-foreground);
   --stroke-badge-fg: #141311;
   --stroke-shadow: oklch(0 0 0 / 48%);
+
+  /* Semantic status tokens */
+  --info: #6D94CE;
+  --info-strong: #A9C4EC;
+  --info-solid: #23406B;
+  --success: #57B389;
+  --danger: #F06B68;
+  --danger-solid: #D95348;
+  --warning: #FBBF24;
 }
 
 @layer base {

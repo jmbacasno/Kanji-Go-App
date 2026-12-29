@@ -48,9 +48,9 @@ export function getQuizFooterTone({
 const FOOTER_TONE_CLASSES: Record<QuizFooterTone, string> = {
   neutral: 'bg-background border-border',
   correct:
-    'bg-[#2E7D5B]/12 dark:bg-[#2E7D5B]/20 border-[#2E7D5B]/35 dark:border-[#57B389]/35',
+    'bg-success/12 border-success/35',
   incorrect:
-    'bg-[#A92F25]/12 dark:bg-[#A92F25]/20 border-[#A92F25]/35 dark:border-[#F06B68]/35',
+    'bg-danger/12 border-danger/35',
   skipped: 'bg-muted/80 border-border',
 };
 
@@ -252,8 +252,8 @@ export function QuizSessionFooter({
   const toneTextClass = wasSkipped
     ? 'text-foreground'
     : isCorrect
-      ? 'text-[#2E7D5B] dark:text-[#57B389]'
-      : 'text-[#A92F25] dark:text-[#F06B68]';
+      ? 'text-success'
+      : 'text-danger';
 
   const continueButtonClass = wasSkipped
     ? 'bg-primary hover:bg-primary/90 text-primary-foreground'

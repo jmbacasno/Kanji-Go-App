@@ -11,19 +11,24 @@ export type GoalType = StudyGoalId;
 
 export interface KanjiWord {
   word: string;
+  jmdictId: number | null;
+  jlptLevel?: JlptLevel | null;
   reading: string;
   romaji: string;
+  partOfSpeech: string[];
   meanings: string[];
 }
 
 export interface KanjiEntry {
   character: string;
   unicode: string;
-  level?: JlptLevel;
-  strokes: number;
+  jlptLevel?: JlptLevel;
   grade: number;
+  strokeCount: number;
   frequency?: number | null;
   radical: string;
+  radicalNumber: number;
+  components: string[];
   onyomi: string[];
   kunyomi: string[];
   nanori: string[];
@@ -55,7 +60,7 @@ export type LibraryGroupBy = 'none' | 'jlpt' | 'grade' | 'stroke' | 'status';
 export interface RadicalEntry {
   radical: string;
   radicalNumber: number;
-  strokes: number;
+  strokeCount: number;
   meanings: string[];
   variants: string[];
 }
@@ -65,7 +70,7 @@ export interface ComponentEntry {
   componentNumber: number;
   display: string;
   radicalNumber: number | null;
-  strokes: number;
+  strokeCount: number;
   meanings: string[];
 }
 

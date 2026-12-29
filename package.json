@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "start": "vite preview --port=3000 --host=0.0.0.0",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generate:data": "node scripts/generate-kanji-data.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

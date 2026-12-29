@@ -1,113 +1,55 @@
-import type { JlptLevel, KanjiEntry, KanjiWord } from '@/domain/entities/kanji';
+import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { KanjiRepository } from '@/application/ports/repositories/KanjiRepository';
 
 const DEFAULT_KANJI_DATA_URL = '/data/kanji.json';
-const DEFAULT_WORDS_DATA_URL = '/data/words.json';
 
-interface RawKanjiRow {
-  character: string;
-  level?: JlptLevel;
-  strokes: number;
-  grade: number;
-  frequency?: number | null;
-  radical: string;
-  onyomi: string | string[];
-  kunyomi: string | string[];
-  nanori: string | string[];
-  meanings: string | string[];
-  words: string | string[];
+function hasCurrentKanjiSchema(entry: KanjiEntry | undefined): boolean {
+  if (!entry) return false;
+  if (
+    typeof entry.strokeCount !== 'number' ||
+    typeof entry.radicalNumber !== 'number' ||
+    !Array.isArray(entry.components) ||
+    !Array.isArray(entry.words)
+  ) {
+    return false;
+  }
+  const firstWord = entry.words[0];
+  if (firstWord && !('partOfSpeech' in firstWord && 'jlptLevel' in firstWord)) {
+    return false;
+  }
+  return true;
 }
 
-interface RawWordRow {
-  word: string;
-  reading: string;
-  romaji: string;
-  meanings: string | string[];
-}
+const OBSOLETE_VARIANT_CHARS = new Set(['剝', '𠮟']);
 
-function parseStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value.filter((item): item is string => typeof item === 'string');
+function hasCurrentKanjiData(entries: KanjiEntry[]): boolean {
+  if (!hasCurrentKanjiSchema(entries[0])) {
+    return false;
   }
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (!trimmed) return [];
-    try {
-      const parsed = JSON.parse(trimmed) as unknown;
-      if (Array.isArray(parsed)) {
-        return parsed.filter((item): item is string => typeof item === 'string');
-      }
-    } catch {
-      return [];
-    }
+  if (entries.some((entry) => OBSOLETE_VARIANT_CHARS.has(entry.character))) {
+    return false;
   }
-  return [];
+  const jmdictSentinel = entries.find((entry) => entry.character === '翌');
+  return Boolean(jmdictSentinel && jmdictSentinel.words.length > 0);
 }
 
 export async function seedKanji(
   kanjiRepository: KanjiRepository,
-  kanjiDataUrl: string = DEFAULT_KANJI_DATA_URL,
-  wordsDataUrl: string = DEFAULT_WORDS_DATA_URL
+  kanjiDataUrl: string = DEFAULT_KANJI_DATA_URL
 ): Promise<void> {
   if ((await kanjiRepository.count()) > 0) {
-    return;
+    const existing = await kanjiRepository.getAll();
+    if (hasCurrentKanjiData(existing)) {
+      return;
+    }
   }
 
-  const [kanjiRes, wordsRes] = await Promise.all([
-    fetch(kanjiDataUrl),
-    fetch(wordsDataUrl),
-  ]);
-
+  const kanjiRes = await fetch(kanjiDataUrl);
   if (!kanjiRes.ok) {
     throw new Error(`Failed to seed kanji dataset (${kanjiRes.status})`);
   }
-  if (!wordsRes.ok) {
-    throw new Error(`Failed to seed words dataset (${wordsRes.status})`);
-  }
 
-  const [rawKanji, rawWords] = await Promise.all([
-    kanjiRes.json() as Promise<RawKanjiRow[]>,
-    wordsRes.json() as Promise<RawWordRow[]>,
-  ]);
-
-  const wordMap = new Map<string, KanjiWord>();
-  for (const row of rawWords) {
-    if (!row.word || wordMap.has(row.word)) continue;
-    wordMap.set(row.word, {
-      word: row.word,
-      reading: row.reading ?? '',
-      romaji: row.romaji ?? '',
-      meanings: parseStringArray(row.meanings),
-    });
-  }
-
-  const entries: KanjiEntry[] = rawKanji.map((item) => {
-    const seenWords = new Set<string>();
-    const joinedWords: KanjiWord[] = [];
-    for (const wordKey of parseStringArray(item.words)) {
-      if (seenWords.has(wordKey)) continue;
-      const match = wordMap.get(wordKey);
-      if (match) {
-        seenWords.add(wordKey);
-        joinedWords.push(match);
-      }
-    }
-
-    return {
-      character: item.character,
-      unicode: (item.character.codePointAt(0) ?? 0).toString(16).padStart(5, '0'),
-      level: item.level,
-      strokes: item.strokes,
-      grade: item.grade,
-      frequency: item.frequency ?? null,
-      radical: item.radical,
-      onyomi: parseStringArray(item.onyomi),
-      kunyomi: parseStringArray(item.kunyomi),
-      nanori: parseStringArray(item.nanori),
-      meanings: parseStringArray(item.meanings),
-      words: joinedWords,
-    };
-  });
+  const entries = (await kanjiRes.json()) as KanjiEntry[];
 
   await kanjiRepository.clear();
   await kanjiRepository.saveMany(entries);
