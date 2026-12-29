@@ -43,7 +43,8 @@ interface StrokePlayerCanvasProps {
   canvasClassName?: string;
 }
 
-const SPEED_OPTIONS = [0.75, 1, 1.5] as const;
+const STROKE_DURATION_MS = 620;
+type PlayMode = 'idle' | 'all' | 'single' | 'reverse' | 'reset';
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined') return false;
@@ -70,20 +71,59 @@ function StrokePlayerCanvas({
     shouldAutoPlay ? 0 : 1
   );
   const progressRef = useRef<number>(shouldAutoPlay ? 0 : 1);
-  const [isPlaying, setIsPlaying] = useState<boolean>(() => shouldAutoPlay);
+  const [playMode, setPlayMode] = useState<PlayMode>(() =>
+    shouldAutoPlay ? 'all' : 'idle'
+  );
+  const isPlaying = playMode !== 'idle';
   const [showNumbers, setShowNumbers] = useState<boolean>(true);
-  const [speed, setSpeed] = useState<number>(1);
 
   useEffect(() => {
-    if (!isPlaying || totalStrokes === 0) return;
+    if (playMode === 'idle' || totalStrokes === 0) return;
 
     let rafId = 0;
     let lastTime = performance.now();
-    const baseMs = 620 / speed;
+    const baseMs = STROKE_DURATION_MS;
 
     const tick = (now: number) => {
+      if (playMode === 'reset') {
+        const dt = now - lastTime;
+        lastTime = now;
+        const nextProgress = progressRef.current - dt / baseMs;
+
+        if (nextProgress <= 0) {
+          progressRef.current = 0;
+          setRevealedCount(0);
+          setActiveStrokeProgress(0);
+          setPlayMode('idle');
+          return;
+        }
+
+        progressRef.current = nextProgress;
+        setActiveStrokeProgress(nextProgress);
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (playMode === 'reverse') {
+        const dt = now - lastTime;
+        lastTime = now;
+        const nextProgress = progressRef.current - dt / baseMs;
+
+        if (nextProgress <= 0) {
+          progressRef.current = 0;
+          setActiveStrokeProgress(0);
+          setPlayMode('idle');
+          return;
+        }
+
+        progressRef.current = nextProgress;
+        setActiveStrokeProgress(nextProgress);
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
       if (revealedCount >= totalStrokes) {
-        setIsPlaying(false);
+        setPlayMode('idle');
         return;
       }
 
@@ -93,11 +133,11 @@ function StrokePlayerCanvas({
 
       if (nextProgress >= 1) {
         const nextCount = revealedCount + 1;
-        if (nextCount >= totalStrokes) {
+        if (playMode === 'single' || nextCount >= totalStrokes) {
           progressRef.current = 1;
-          setRevealedCount(totalStrokes);
+          setRevealedCount(Math.min(totalStrokes, nextCount));
           setActiveStrokeProgress(1);
-          setIsPlaying(false);
+          setPlayMode('idle');
           return;
         }
         progressRef.current = 0;
@@ -113,148 +153,197 @@ function StrokePlayerCanvas({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, revealedCount, totalStrokes, speed]);
+  }, [playMode, revealedCount, totalStrokes]);
 
-  const handleTogglePlay = () => {
-    if (revealedCount >= totalStrokes) {
-      progressRef.current = 0;
-      setRevealedCount(0);
-      setActiveStrokeProgress(0);
-      setIsPlaying(true);
+  const animateSingleStroke = (strokeIdx: number) => {
+    const clampedIdx = Math.max(0, Math.min(totalStrokes - 1, strokeIdx));
+    if (prefersReducedMotion()) {
+      progressRef.current = 1;
+      setPlayMode('idle');
+      setRevealedCount(clampedIdx + 1);
+      setActiveStrokeProgress(1);
       return;
     }
-    setIsPlaying((prev) => !prev);
-  };
-
-  const handleReplay = () => {
     progressRef.current = 0;
-    setRevealedCount(0);
+    setRevealedCount(clampedIdx);
     setActiveStrokeProgress(0);
-    setIsPlaying(true);
-  };
-
-  const handleStepBack = () => {
-    progressRef.current = 0;
-    setIsPlaying(false);
-    setActiveStrokeProgress(0);
-    setRevealedCount((prev) => Math.max(0, prev - 1));
-  };
-
-  const handleStepForward = () => {
-    progressRef.current = 0;
-    setIsPlaying(false);
-    setActiveStrokeProgress(0);
-    setRevealedCount((prev) => Math.min(totalStrokes, prev + 1));
-  };
-
-  const handleSelectStroke = (strokeIdx: number) => {
-    progressRef.current = 0;
-    setIsPlaying(false);
-    setRevealedCount(strokeIdx + 1);
-    setActiveStrokeProgress(0);
+    setPlayMode('single');
   };
 
   const displayedStep = Math.min(
     totalStrokes,
-    isPlaying && revealedCount < totalStrokes ? revealedCount + 1 : revealedCount
+    (playMode === 'all' || playMode === 'single') && revealedCount < totalStrokes
+      ? revealedCount + 1
+      : revealedCount
   );
 
+  const handleTogglePlay = () => {
+    if (playMode === 'reset') {
+      progressRef.current = 0;
+      setRevealedCount(0);
+      setActiveStrokeProgress(0);
+      setPlayMode('idle');
+      return;
+    }
+    if (playMode !== 'idle') {
+      setPlayMode('idle');
+      return;
+    }
+    if (revealedCount >= totalStrokes) {
+      progressRef.current = 0;
+      setRevealedCount(0);
+      setActiveStrokeProgress(0);
+      setPlayMode('all');
+      return;
+    }
+    if (activeStrokeProgress >= 1) {
+      progressRef.current = 0;
+      setActiveStrokeProgress(0);
+    }
+    setPlayMode('all');
+  };
+
+  const handleReplay = () => {
+    const visibleCount = Math.min(
+      totalStrokes,
+      playMode === 'all' || playMode === 'single' || playMode === 'reverse'
+        ? revealedCount + (progressRef.current > 0 ? 1 : 0)
+        : revealedCount
+    );
+
+    if (visibleCount <= 0 || prefersReducedMotion()) {
+      progressRef.current = 0;
+      setRevealedCount(0);
+      setActiveStrokeProgress(0);
+      setPlayMode('idle');
+      return;
+    }
+
+    progressRef.current = 1;
+    setRevealedCount(visibleCount);
+    setActiveStrokeProgress(1);
+    setPlayMode('reset');
+  };
+
+  const handleStepBack = () => {
+    if (playMode === 'reset') return;
+    if (playMode === 'all' || playMode === 'single') {
+      if (prefersReducedMotion()) {
+        progressRef.current = 0;
+        setPlayMode('idle');
+        setActiveStrokeProgress(0);
+        return;
+      }
+      setPlayMode('reverse');
+      return;
+    }
+
+    if (revealedCount <= 0) return;
+
+    const targetIdx = revealedCount - 1;
+    if (prefersReducedMotion()) {
+      progressRef.current = 0;
+      setPlayMode('idle');
+      setRevealedCount(targetIdx);
+      setActiveStrokeProgress(0);
+      return;
+    }
+    progressRef.current = 1;
+    setRevealedCount(targetIdx);
+    setActiveStrokeProgress(1);
+    setPlayMode('reverse');
+  };
+
+  const handleStepForward = () => {
+    if (playMode === 'reset') return;
+    if (playMode === 'reverse') {
+      if (prefersReducedMotion()) {
+        progressRef.current = 1;
+        setPlayMode('idle');
+        setRevealedCount((prev) => Math.min(totalStrokes, prev + 1));
+        setActiveStrokeProgress(1);
+        return;
+      }
+      setPlayMode('single');
+      return;
+    }
+
+    const nextStep = displayedStep + 1;
+    if (nextStep > totalStrokes) return;
+    animateSingleStroke(nextStep - 1);
+  };
+
+  const handleSelectStroke = (strokeIdx: number) => {
+    if (playMode === 'reset') return;
+    animateSingleStroke(strokeIdx);
+  };
+
   const controls = (
-    <div className="flex flex-col gap-2 w-full">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            size="icon-lg"
-            onPress={handleTogglePlay}
-            aria-label={
-              isPlaying
-                ? 'Pause stroke animation'
-                : revealedCount >= totalStrokes
-                  ? 'Replay stroke animation'
-                  : 'Play stroke animation'
-            }
-          >
-            {isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
-          </Button>
+    <div className="flex flex-nowrap items-center justify-center gap-1.5 w-full">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        onPress={handleReplay}
+        isDisabled={displayedStep <= 0 || playMode === 'reset'}
+        aria-label="Reset strokes"
+      >
+        <RotateCcw className="size-3.5" />
+      </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-lg"
-            onPress={handleStepBack}
-            isDisabled={revealedCount <= 0}
-            aria-label="Previous stroke"
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        onPress={handleStepBack}
+        isDisabled={displayedStep <= 0 || playMode === 'reset'}
+        aria-label="Previous stroke"
+      >
+        <ChevronLeft className="size-4" />
+      </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-lg"
-            onPress={handleStepForward}
-            isDisabled={revealedCount >= totalStrokes}
-            aria-label="Next stroke"
-          >
-            <ChevronRight className="size-4" />
-          </Button>
+      <Button
+        type="button"
+        onPress={handleTogglePlay}
+        aria-label={
+          isPlaying
+            ? 'Pause stroke animation'
+            : revealedCount >= totalStrokes
+              ? 'Replay stroke animation'
+              : 'Play stroke animation'
+        }
+        className="flex-1 h-9 px-4"
+      >
+        {isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
+      </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-lg"
-            onPress={handleReplay}
-            aria-label="Restart animation"
-          >
-            <RotateCcw className="size-3.5" />
-          </Button>
-        </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        onPress={handleStepForward}
+        isDisabled={displayedStep >= totalStrokes || playMode === 'reset'}
+        aria-label="Next stroke"
+      >
+        <ChevronRight className="size-4" />
+      </Button>
 
-        <span
-          className="font-mono text-xs tabular-nums text-muted-foreground shrink-0"
-          aria-live="polite"
-          aria-label={`Stroke ${displayedStep} of ${totalStrokes}`}
+      {!compact && strokeData.nums.length > 0 && (
+        <Button
+          type="button"
+          size="icon"
+          variant={showNumbers ? 'secondary' : 'outline'}
+          onPress={() => setShowNumbers((v) => !v)}
+          aria-pressed={showNumbers}
+          aria-label="Toggle stroke numbers"
+          className={
+            showNumbers
+              ? 'border border-stroke-hint/40 text-stroke-hint'
+              : 'text-muted-foreground'
+          }
         >
-          {displayedStep} / {totalStrokes}
-        </span>
-      </div>
-
-      {!compact && (
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            {strokeData.nums.length > 0 && (
-              <Button
-                type="button"
-                size="icon"
-                variant={showNumbers ? 'secondary' : 'outline'}
-                onPress={() => setShowNumbers((v) => !v)}
-                aria-pressed={showNumbers}
-                aria-label="Toggle stroke numbers"
-                className={
-                  showNumbers
-                    ? 'border border-stroke-hint/40 text-stroke-hint'
-                    : 'text-muted-foreground'
-                }
-              >
-                <Hash className="size-4" />
-              </Button>
-            )}
-
-            <Button
-              type="button"
-              variant="outline"
-              onPress={() => {
-                const idx = SPEED_OPTIONS.indexOf(speed as (typeof SPEED_OPTIONS)[number]);
-                setSpeed(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
-              }}
-              aria-label="Change animation speed"
-              className="h-9 px-2.5 font-mono text-xs tabular-nums"
-            >
-              {speed}x
-            </Button>
-          </div>
-        </div>
+          <Hash className="size-4" />
+        </Button>
       )}
     </div>
   );
@@ -278,15 +367,15 @@ function StrokePlayerCanvas({
 
       <g {...STROKE_PATH_PROPS}>
         {strokeData.paths.map((stroke, idx) => {
-          const isCompleted = idx < revealedCount;
-          const isActive = idx === revealedCount && isPlaying;
-          const isJustStepped =
-            idx === revealedCount - 1 && !isPlaying && revealedCount < totalStrokes;
+          const isResetting = playMode === 'reset' && idx < revealedCount;
+          const isCompleted = playMode !== 'reset' && idx < revealedCount;
+          const isActive =
+            isResetting ||
+            (playMode !== 'reset' && idx === revealedCount && isPlaying);
 
-          const strokeColor =
-            isActive || isJustStepped
-              ? 'var(--stroke-active)'
-              : 'var(--stroke-ink)';
+          const strokeColor = isActive
+            ? 'var(--stroke-active)'
+            : 'var(--stroke-ink)';
 
           let dashOffset = 100;
           if (isCompleted) {
@@ -303,7 +392,7 @@ function StrokePlayerCanvas({
               d={stroke.d}
               pathLength={100}
               stroke={strokeColor}
-              strokeWidth={isActive || isJustStepped ? STROKE_WIDTH.active : STROKE_WIDTH.ghost}
+              strokeWidth={isActive ? STROKE_WIDTH.active : STROKE_WIDTH.ghost}
               strokeDasharray="100 150"
               strokeDashoffset={dashOffset}
               onClick={() => handleSelectStroke(idx)}
@@ -320,8 +409,9 @@ function StrokePlayerCanvas({
         <g className="font-mono select-none">
           {strokeData.nums.map((num, idx) => {
             const isActiveNum =
-              (isPlaying && idx === revealedCount) ||
-              (!isPlaying && revealedCount < totalStrokes && idx === revealedCount - 1);
+              playMode === 'reset'
+                ? idx < revealedCount
+                : isPlaying && idx === revealedCount;
             const isShown = idx <= revealedCount;
 
             return (
