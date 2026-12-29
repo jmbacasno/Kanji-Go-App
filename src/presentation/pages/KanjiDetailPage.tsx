@@ -15,7 +15,9 @@ import { toLocalDateKey } from '@/shared/utils/date';
 import type { MasteryStatus } from '@/domain/entities/progress';
 import { useQuery } from '@tanstack/react-query';
 import { KanjiPracticePanel } from '@/presentation/features/kanji-detail/components/KanjiPracticePanel';
+import { PosCategoryBadge } from '@/presentation/features/kanji-detail/components/PosCategoryBadge';
 import { getComponentPosition } from '@/presentation/utils/componentFormatters';
+import { getPartOfSpeechGroups } from '@/presentation/utils/posFormatters';
 import {
   getKanjiBackDestination,
   getKanjiBackLabel,
@@ -398,29 +400,38 @@ export function KanjiDetailPage() {
                   </h2>
                   {kanji.words.length > 0 ? (
                     <div className="divide-y divide-border border border-border rounded-xl overflow-hidden">
-                      {kanji.words.map((entry) => (
-                        <div
-                          key={entry.word}
-                          className="flex flex-col gap-1 px-4 py-3 bg-card"
-                        >
-                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
-                            <span className="font-display text-lg font-bold leading-snug shrink-0">
-                              {entry.word}
+                      {kanji.words.map((entry) => {
+                        const posGroups = getPartOfSpeechGroups(entry.partOfSpeech);
+                        return (
+                          <div
+                            key={entry.word}
+                            className="flex flex-col gap-1 px-4 py-3 bg-card"
+                          >
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                              <span className="font-display text-lg font-bold leading-snug shrink-0">
+                                {entry.word}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {entry.reading}
+                              </span>
+                              {entry.jlptLevel && (
+                                <Badge variant="secondary">
+                                  {entry.jlptLevel}
+                                </Badge>
+                              )}
+                              {posGroups.map((group) => (
+                                <PosCategoryBadge
+                                  key={group.category}
+                                  group={group}
+                                />
+                              ))}
+                            </div>
+                            <span className="text-sm text-card-foreground">
+                              {entry.meanings.join(', ')}
                             </span>
-                            <span className="text-xs text-muted-foreground">
-                              {entry.reading}
-                            </span>
-                            {entry.jlptLevel && (
-                              <Badge variant="secondary">
-                                {entry.jlptLevel}
-                              </Badge>
-                            )}
                           </div>
-                          <span className="text-sm text-card-foreground">
-                            {entry.meanings.join(', ')}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
