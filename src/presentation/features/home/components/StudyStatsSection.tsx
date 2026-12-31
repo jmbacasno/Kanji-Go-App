@@ -118,7 +118,7 @@ export function StudyStatsSection({
               </div>
             </div>
 
-            <ScrollArea orientation="horizontal" viewportClassName="pb-2">
+            <ScrollArea className="overflow-x-auto overflow-y-hidden pb-2">
               <div
                 role="grid"
                 aria-label="5-week study activity heatmap"

@@ -11,7 +11,11 @@ import {
 } from 'lucide-react';
 import type { KanjiEntry, JlptLevel } from '@/domain/entities/kanji';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import { Button, Input } from '@/presentation/components/ui/primitives';
+import {
+  Button,
+  Input,
+  ScrollArea,
+} from '@/presentation/components/ui/primitives';
 import { cn } from '@/presentation/utils/cn';
 
 type PickerFilter = 'all' | 'study-list' | JlptLevel;
@@ -303,7 +307,8 @@ export function KanjiPickerPanel({
         </div>
       ) : (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5 max-h-[296px] overflow-y-auto pr-1">
+          <ScrollArea className="max-h-[296px] overflow-y-auto overflow-x-hidden pr-2">
+            <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5">
             {visibleList.map((entry) => {
               const isSelected = selectedSet.has(entry.character);
               return (
@@ -342,7 +347,8 @@ export function KanjiPickerPanel({
                 </button>
               );
             })}
-          </div>
+            </div>
+          </ScrollArea>
 
           {hasMore && (
             <div className="flex items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">

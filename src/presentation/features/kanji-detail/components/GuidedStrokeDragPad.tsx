@@ -39,7 +39,7 @@ interface GuidedStrokeDragPadProps {
   size?: StrokePadSize;
   className?: string;
   canvasClassName?: string;
-  onComplete?: () => void;
+  onComplete?: (totalStrokes: number) => void;
 }
 
 interface InnerGuidedPadProps {
@@ -49,7 +49,7 @@ interface InnerGuidedPadProps {
   size: StrokePadSize;
   className?: string;
   canvasClassName?: string;
-  onComplete?: () => void;
+  onComplete?: (totalStrokes: number) => void;
 }
 
 function InnerGuidedPad({
@@ -106,7 +106,7 @@ function InnerGuidedPad({
         setIsDragging(false);
         if (nextCompleted >= totalStrokes) {
           playCorrectSound(soundEnabled);
-          onComplete?.();
+          onComplete?.(totalStrokes);
         } else {
           playStrokeMatchSound(soundEnabled);
         }

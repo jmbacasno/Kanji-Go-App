@@ -1,19 +1,18 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Award,
   BookmarkPlus,
   BookOpen,
   CheckCircle2,
-  ListChecks,
   Play,
   RotateCcw,
   SlidersHorizontal,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { KanjiEntry } from '@/domain/entities/kanji';
+import type { JlptLevel, KanjiEntry } from '@/domain/entities/kanji';
 import type {
   QuizHistoryRecord,
   QuizMode,
@@ -33,6 +32,7 @@ import {
   Button,
   Card,
   CardContent,
+  Input,
   buttonVariants,
 } from '@/presentation/components/ui/primitives';
 import { cn } from '@/presentation/utils/cn';
@@ -56,7 +56,7 @@ const MODE_OPTIONS: {
 }[] = [
   {
     mode: 'mixed',
-    title: 'Mixed Daily Quiz',
+    title: 'Mixed',
     description:
       'Balances meaning, kanji, context word, stroke recall, and missing-part drawing.',
   },
@@ -92,19 +92,36 @@ const MODE_OPTIONS: {
   },
   {
     mode: 'stroke-recall',
-    title: 'Draw Kanji (Stroke Recall)',
+    title: 'Draw Kanji',
     description:
       'Draw each stroke from memory — snaps on match & hints after 3 misses.',
   },
   {
     mode: 'missing-component',
-    title: 'Draw Missing Part',
+    title: 'Missing Part',
     description:
       'Complete a kanji by drawing its missing component inside the dashed guide.',
   },
 ];
 
-const QUESTION_COUNTS = [5, 10, 20] as const;
+const QUESTION_COUNTS = [5, 10, 15, 20, 25] as const;
+
+const POOL_OPTIONS: { value: QuizPoolFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'new', label: 'New' },
+  { value: 'learning', label: 'Learning' },
+  { value: 'mastered', label: 'Mastered' },
+  { value: 'study-list', label: 'Study List' },
+];
+
+const LEVEL_OPTIONS: readonly JlptLevel[] = ['N5', 'N4', 'N3', 'N2', 'N1'];
+
+const getQuizChipClass = (selected: boolean) =>
+  `h-9 w-auto px-3.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 ${
+    selected
+      ? 'border-danger bg-danger/10 text-danger hover:bg-danger/15 hover:text-danger'
+      : 'bg-muted/40 text-card-foreground hover:border-info'
+  }`;
 
 type QuizPhase = 'setup' | 'active' | 'summary';
 
@@ -118,13 +135,12 @@ export function QuizPage() {
   const { mutateAsync: addManyToStudyList } = useAddManyToStudyList();
   const soundEnabled = user.soundEnabled ?? true;
 
-  const [searchParams] = useSearchParams();
-  const initialPool =
-    searchParams.get('pool') === 'study-list' ? 'study-list' : 'all';
-
   const [mode, setMode] = useState<QuizMode>('mixed');
-  const [poolFilter, setPoolFilter] = useState<QuizPoolFilter>(initialPool);
+  const [poolFilter, setPoolFilter] = useState<QuizPoolFilter>('all');
+  const [selectedLevels, setSelectedLevels] = useState<JlptLevel[]>([]);
   const [questionCount, setQuestionCount] = useState<number>(10);
+  const [isCustomCount, setIsCustomCount] = useState(false);
+  const [customCountInput, setCustomCountInput] = useState('12');
   const [quizSource, setQuizSource] = useState<QuizSource>('deck');
   const [phase, setPhase] = useState<QuizPhase>('setup');
   const [queuedNotice, setQueuedNotice] = useState<number | null>(null);
@@ -162,33 +178,109 @@ export function QuizPage() {
     },
   });
 
-  const poolCounts = useMemo(() => {
-    let needsStudy = 0;
-    let studyList = 0;
-    for (const k of kanjiList) {
-      const rec = getProgressRecord(k.character);
-      if (rec.status !== 'mastered') needsStudy += 1;
-      if (rec.inStudyList) studyList += 1;
-    }
-    return {
-      all: kanjiList.length,
-      needsStudy,
-      studyList,
-    };
-  }, [kanjiList, getProgressRecord]);
+  const toggleLevel = useCallback((level: JlptLevel) => {
+    setSelectedLevels((prev) =>
+      prev.includes(level)
+        ? prev.filter((item) => item !== level)
+        : [...prev, level]
+    );
+  }, []);
 
-  const activePoolCount =
-    poolFilter === 'needs-study'
-      ? poolCounts.needsStudy
-      : poolFilter === 'study-list'
-        ? poolCounts.studyList
-        : poolCounts.all;
+  const poolCounts = useMemo<Record<QuizPoolFilter, number>>(() => {
+    const counts: Record<QuizPoolFilter, number> = {
+      all: 0,
+      new: 0,
+      learning: 0,
+      mastered: 0,
+      'study-list': 0,
+    };
+    for (const k of kanjiList) {
+      if (
+        selectedLevels.length > 0 &&
+        (!k.jlptLevel || !selectedLevels.includes(k.jlptLevel))
+      ) {
+        continue;
+      }
+      counts.all += 1;
+      const record = getProgressRecord(k.character);
+      counts[record.status] += 1;
+      if (record.inStudyList) counts['study-list'] += 1;
+    }
+    return counts;
+  }, [kanjiList, selectedLevels, getProgressRecord]);
+
+  const levelCounts = useMemo<Record<JlptLevel, number>>(() => {
+    const counts: Record<JlptLevel, number> = {
+      N5: 0,
+      N4: 0,
+      N3: 0,
+      N2: 0,
+      N1: 0,
+    };
+    for (const k of kanjiList) {
+      if (!k.jlptLevel) continue;
+      const record = getProgressRecord(k.character);
+      const matchesPool =
+        poolFilter === 'all' ||
+        (poolFilter === 'study-list'
+          ? record.inStudyList
+          : record.status === poolFilter);
+      if (matchesPool) {
+        counts[k.jlptLevel] += 1;
+      }
+    }
+    return counts;
+  }, [kanjiList, poolFilter, getProgressRecord]);
+
+  const activePoolCount = poolCounts[poolFilter];
+
+  const eligiblePoolCount = useMemo(() => {
+    let count = 0;
+    for (const k of kanjiList) {
+      if (
+        selectedLevels.length > 0 &&
+        (!k.jlptLevel || !selectedLevels.includes(k.jlptLevel))
+      ) {
+        continue;
+      }
+      const record = getProgressRecord(k.character);
+      const matchesPool =
+        poolFilter === 'all' ||
+        (poolFilter === 'study-list'
+          ? record.inStudyList
+          : record.status === poolFilter);
+      if (matchesPool && quizService.isEligibleForMode(k, mode)) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [kanjiList, selectedLevels, poolFilter, mode, getProgressRecord, quizService]);
+
+  const excludedCount = Math.max(0, activePoolCount - eligiblePoolCount);
+  const parsedCustomCount = Number.parseInt(customCountInput, 10);
+  const effectiveQuestionCount = isCustomCount
+    ? Number.isFinite(parsedCustomCount) && parsedCustomCount > 0
+      ? parsedCustomCount
+      : 0
+    : questionCount;
+  const displayQuestionCount = Math.min(
+    effectiveQuestionCount,
+    eligiblePoolCount
+  );
+  const isCappedToEligible =
+    eligiblePoolCount > 0 && effectiveQuestionCount > eligiblePoolCount;
 
   const { startRound } = session;
 
   const startQuiz = useCallback(async () => {
+    if (effectiveQuestionCount <= 0) return;
     const started = await startRound(() =>
-      quizService.generateDeckQuiz({ poolFilter, mode, questionCount })
+      quizService.generateDeckQuiz({
+        poolFilter,
+        jlptLevels: selectedLevels,
+        mode,
+        questionCount: effectiveQuestionCount,
+      })
     );
     if (!started) return;
 
@@ -197,7 +289,14 @@ export function QuizPage() {
     setNewlyLearnedCharacters([]);
     setEncounteredCharacters([]);
     setPhase('active');
-  }, [quizService, mode, poolFilter, questionCount, startRound]);
+  }, [
+    quizService,
+    mode,
+    poolFilter,
+    selectedLevels,
+    effectiveQuestionCount,
+    startRound,
+  ]);
 
   const missedEntries = useMemo(() => {
     const map = new Map<string, KanjiEntry>(kanjiList.map((k) => [k.character, k]));
@@ -247,13 +346,13 @@ export function QuizPage() {
   return (
     <div className="w-full space-y-6">
       {phase !== 'active' && (
-        <header className="border-b border-border pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <header className="border-b border-border pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="space-y-1">
             <h1 className="font-display text-3xl font-bold tracking-tight">
               Kanji Quiz
             </h1>
             <p className="text-xs text-muted-foreground">
-              Recognition, context word &amp; stroke recall drills — marks newly encountered kanji as Learning without altering SRS review schedules.
+              Recognition, context word, and stroke recall drills.
             </p>
           </div>
 
@@ -303,125 +402,227 @@ export function QuizPage() {
 
       {phase === 'setup' && (
         <div className="space-y-6">
-          <Card className="py-5 sm:py-6">
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-2">
-                <ListChecks className="w-4 h-4 text-[#C83E3B]" aria-hidden="true" />
-                <h2 className="font-display text-lg font-bold text-card-foreground">
-                  1. Choose Quiz Format
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {MODE_OPTIONS.map((item) => {
-                  const selected = mode === item.mode;
-                  return (
-                    <Button
-                      key={item.mode}
-                      variant="outline"
-                      onPress={() => setMode(item.mode)}
-                      aria-pressed={selected}
-                      className={`h-auto w-full p-4 rounded-xl flex-col items-start text-left whitespace-normal ${
-                        selected
-                          ? 'border-danger bg-danger/8 hover:bg-danger/12'
-                          : 'bg-muted/40 hover:border-info'
-                      }`}
-                    >
-                      <div className="text-sm font-semibold text-card-foreground">
-                        {item.title}
-                      </div>
-                      <p className="mt-1 text-xs font-normal text-muted-foreground">
-                        {item.description}
-                      </p>
-                    </Button>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="py-5 sm:py-6">
-            <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="space-y-3">
-                <h2 className="font-display text-lg font-bold text-card-foreground">
-                  2. Kanji Pool
+          <Card className="py-5">
+            <CardContent className="space-y-5">
+              <div className="space-y-2.5">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Pool
                 </h2>
                 <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      { value: 'all', label: `All (${poolCounts.all})` },
-                      {
-                        value: 'needs-study',
-                        label: `Needs Study (${poolCounts.needsStudy})`,
-                      },
-                      {
-                        value: 'study-list',
-                        label: `Study List (${poolCounts.studyList})`,
-                      },
-                    ] as const
-                  ).map((item) => (
+                  {POOL_OPTIONS.map((item) => (
                     <Button
                       key={item.value}
-                      variant={poolFilter === item.value ? 'default' : 'outline'}
+                      variant="outline"
                       size="sm"
                       onPress={() => setPoolFilter(item.value)}
                       aria-pressed={poolFilter === item.value}
-                      className={`h-9 text-xs whitespace-nowrap shrink-0 ${
-                        poolFilter === item.value
-                          ? 'border-info bg-[#2B4C7E] text-white hover:bg-[#223E68]'
-                          : ''
-                      }`}
+                      className={getQuizChipClass(poolFilter === item.value)}
                     >
-                      {item.label}
+                      {item.label} ({poolCounts[item.value]})
                     </Button>
                   ))}
                 </div>
+              </div>
+
+              <div className="space-y-2.5 pt-4 border-t border-border">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Level
+                  </h2>
+                  {selectedLevels.length > 0 ? (
+                    <Button
+                      variant="link"
+                      size="sm"
+                      onPress={() => setSelectedLevels([])}
+                      className="h-auto p-0 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      Clear
+                    </Button>
+                  ) : (
+                    <span className="text-[11px] text-muted-foreground">
+                      All levels
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {LEVEL_OPTIONS.map((level) => {
+                    const selected = selectedLevels.includes(level);
+                    return (
+                      <Button
+                        key={level}
+                        variant="outline"
+                        size="sm"
+                        onPress={() => toggleLevel(level)}
+                        aria-pressed={selected}
+                        className={getQuizChipClass(selected)}
+                      >
+                        {level} ({levelCounts[level]})
+                      </Button>
+                    );
+                  })}
+                </div>
                 {activePoolCount === 0 && (
                   <p className="text-xs text-danger">
-                    No kanji in this pool yet — switch to All or queue kanji first.
+                    No kanji match the selected pool and level — adjust your
+                    filters first.
                   </p>
                 )}
               </div>
 
-              <div className="space-y-3">
-                <h2 className="font-display text-lg font-bold text-card-foreground">
-                  3. Questions
+              <div className="space-y-2.5 pt-4 border-t border-border">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Questions
                 </h2>
-                <div className="flex flex-wrap gap-2">
-                  {QUESTION_COUNTS.map((count) => (
-                    <Button
-                      key={count}
-                      variant={questionCount === count ? 'default' : 'outline'}
-                      size="sm"
-                      onPress={() => setQuestionCount(count)}
-                      aria-pressed={questionCount === count}
-                      className={`h-9 px-4 font-mono text-xs tabular-nums ${
-                        questionCount === count
-                          ? 'border-danger bg-[#C83E3B] text-white hover:bg-[#AE322F]'
-                          : ''
-                      }`}
-                    >
-                      {count}
-                    </Button>
-                  ))}
+                <div className="flex flex-wrap items-center gap-2">
+                  {QUESTION_COUNTS.map((count) => {
+                    const selected = !isCustomCount && questionCount === count;
+                    return (
+                      <Button
+                        key={count}
+                        variant="outline"
+                        size="sm"
+                        onPress={() => {
+                          setIsCustomCount(false);
+                          setQuestionCount(count);
+                        }}
+                        aria-pressed={selected}
+                        className={cn(
+                          getQuizChipClass(selected),
+                          'font-mono tabular-nums'
+                        )}
+                      >
+                        {count}
+                      </Button>
+                    );
+                  })}
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => setIsCustomCount(true)}
+                    aria-pressed={isCustomCount}
+                    className={getQuizChipClass(isCustomCount)}
+                  >
+                    Custom
+                  </Button>
+
+                  {isCustomCount && (
+                    <Input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, eligiblePoolCount)}
+                      inputMode="numeric"
+                      value={customCountInput}
+                      onChange={(event) => setCustomCountInput(event.target.value)}
+                      aria-label="Custom question count"
+                      placeholder="1–100"
+                      className="h-9 w-24 font-mono text-xs tabular-nums"
+                    />
+                  )}
                 </div>
+              </div>
+
+              <div className="space-y-2.5 pt-4 border-t border-border">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Format
+                </h2>
+
+                <div className="flex flex-wrap gap-2">
+                  {MODE_OPTIONS.map((item) => {
+                    const selected = mode === item.mode;
+                    return (
+                      <Button
+                        key={item.mode}
+                        variant="outline"
+                        size="sm"
+                        onPress={() => setMode(item.mode)}
+                        aria-pressed={selected}
+                        className={getQuizChipClass(selected)}
+                      >
+                        {item.title}
+                      </Button>
+                    );
+                  })}
+                </div>
+
+                <p className="text-xs text-muted-foreground">
+                  {MODE_OPTIONS.find((item) => item.mode === mode)?.description}
+                </p>
+
+                {eligiblePoolCount === 0 ? (
+                  <p className="text-xs text-danger">
+                    0 eligible kanji found for this format
+                    {excludedCount > 0
+                      ? ` (${excludedCount} skipped — ${
+                          mode === 'missing-component'
+                            ? 'requires more than 1 part and 3+ strokes'
+                            : 'requires at least 1 word'
+                        })`
+                      : ''}
+                    .
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    <span className="font-mono font-medium tabular-nums text-card-foreground">
+                      {eligiblePoolCount}
+                    </span>{' '}
+                    eligible kanji found
+                    {excludedCount > 0 && (
+                      <>
+                        {' '}
+                        (
+                        <span className="font-mono tabular-nums">
+                          {excludedCount}
+                        </span>{' '}
+                        skipped —{' '}
+                        {mode === 'missing-component'
+                          ? 'requires more than 1 part and 3+ strokes'
+                          : 'requires at least 1 word'}
+                        )
+                      </>
+                    )}
+                    .
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border">
+                <p className="text-xs text-muted-foreground">
+                  {MODE_OPTIONS.find((item) => item.mode === mode)?.title} ·{' '}
+                  <span className="font-mono tabular-nums">
+                    {displayQuestionCount}
+                  </span>{' '}
+                  {displayQuestionCount === 1 ? 'question' : 'questions'}
+                  {isCappedToEligible && (
+                    <>
+                      {' '}
+                      (all{' '}
+                      <span className="font-mono tabular-nums">
+                        {eligiblePoolCount}
+                      </span>{' '}
+                      eligible)
+                    </>
+                  )}
+                </p>
+
+                <Button
+                  size="lg"
+                  isDisabled={
+                    eligiblePoolCount === 0 ||
+                    effectiveQuestionCount <= 0 ||
+                    session.isStarting
+                  }
+                  onPress={() => {
+                    void startQuiz();
+                  }}
+                  className="w-full sm:w-auto h-11 px-7 bg-danger-solid hover:bg-danger-solid/90 text-white text-sm font-medium whitespace-nowrap shrink-0"
+                >
+                  <Play className="w-4 h-4" aria-hidden="true" />
+                  <span>Start Quiz</span>
+                </Button>
               </div>
             </CardContent>
           </Card>
-
-          <div className="flex justify-end">
-            <Button
-              size="lg"
-              isDisabled={activePoolCount === 0 || session.isStarting}
-              onPress={() => {
-                void startQuiz();
-              }}
-              className="h-11 px-7 bg-[#C83E3B] hover:bg-[#AE322F] text-white text-sm font-medium whitespace-nowrap shrink-0"
-            >
-              <Play className="w-4 h-4" aria-hidden="true" />
-              <span>Start Quiz</span>
-            </Button>
-          </div>
 
           <QuizHistorySection />
         </div>

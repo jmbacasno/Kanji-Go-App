@@ -25,7 +25,13 @@ import {
   DrawerHeader,
   DrawerTitle,
   Progress,
+  ScrollArea,
+  SheetBody,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
 } from '@/presentation/components/ui/primitives';
+import { useMediaQuery } from '@/presentation/hooks/useMediaQuery';
 import { cn } from '@/presentation/utils/cn';
 import { formatQuizExplanation } from '@/presentation/utils/quizUi';
 
@@ -150,7 +156,7 @@ export function QuizSessionShell({
         </span>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <ScrollArea className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         <div
           className={cn(
             'w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-h-full flex flex-col justify-center',
@@ -159,7 +165,7 @@ export function QuizSessionShell({
         >
           {children}
         </div>
-      </div>
+      </ScrollArea>
 
       <footer
         className={cn(
@@ -207,9 +213,12 @@ export function QuizSessionFooter({
   onContinue,
 }: QuizSessionFooterProps) {
   const [strokesOpen, setStrokesOpen] = useState(false);
+  const isDesktop = useMediaQuery('(min-width: 768px)');
 
   const isDrawingQuestion =
     question.type === 'stroke-recall' ||
+    question.type === 'guided-recall' ||
+    question.type === 'drag-recall' ||
     question.type === 'missing-component';
 
   if (!isAnswered) {
@@ -242,11 +251,14 @@ export function QuizSessionFooter({
   if (wasSkipped) {
     heading = 'Skipped';
   } else if (isDrawingQuestion) {
-    heading = strokeOutcome?.usedHint
-      ? `Completed with hint (${strokeOutcome.totalMistakes} misses)`
-      : strokeOutcome?.missingElement
-        ? `Missing part (${strokeOutcome.missingElement}) filled cleanly!`
-        : 'Drawn cleanly!';
+    heading =
+      question.type === 'drag-recall'
+        ? 'Guided drag complete!'
+        : strokeOutcome?.usedHint
+          ? `Completed with hint (${strokeOutcome.totalMistakes} misses)`
+          : strokeOutcome?.missingElement
+            ? `Missing part (${strokeOutcome.missingElement}) filled cleanly!`
+            : 'Drawn cleanly!';
   }
 
   const toneTextClass = wasSkipped
@@ -317,34 +329,57 @@ export function QuizSessionFooter({
         </div>
       </div>
 
-      {showStrokePreviewButton && !isDrawingQuestion && (
-        <DrawerContent
-          isOpen={strokesOpen}
-          onOpenChange={setStrokesOpen}
-          direction="bottom"
-          aria-label={`Stroke order for ${question.kanjiCharacter}`}
-        >
-          <DrawerHeader className="flex-row items-center justify-between pt-2 pb-3">
-            <DrawerTitle className="font-display text-base font-bold">
-              {question.kanjiCharacter} Stroke Order
-            </DrawerTitle>
-            <DrawerClose
-              aria-label="Close stroke order"
-              className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </DrawerClose>
-          </DrawerHeader>
-          <DrawerBody className="flex justify-center pb-8">
-            <KanjiStrokePlayer
-              key={`stroke-preview-${questionKey}`}
-              character={question.kanjiCharacter}
-              autoPlay={true}
-              compact={true}
-            />
-          </DrawerBody>
-        </DrawerContent>
-      )}
+      {showStrokePreviewButton &&
+        !isDrawingQuestion &&
+        (isDesktop ? (
+          <SheetContent
+            isOpen={strokesOpen}
+            onOpenChange={setStrokesOpen}
+            side="right"
+            aria-label={`Stroke order for ${question.kanjiCharacter}`}
+          >
+            <SheetHeader className="pt-5 pb-2">
+              <SheetTitle className="font-display text-base font-bold">
+                {question.kanjiCharacter} Stroke Order
+              </SheetTitle>
+            </SheetHeader>
+            <SheetBody className="flex justify-center pt-2 pb-8">
+              <KanjiStrokePlayer
+                key={`stroke-preview-${questionKey}`}
+                character={question.kanjiCharacter}
+                autoPlay={true}
+                compact={true}
+              />
+            </SheetBody>
+          </SheetContent>
+        ) : (
+          <DrawerContent
+            isOpen={strokesOpen}
+            onOpenChange={setStrokesOpen}
+            direction="bottom"
+            aria-label={`Stroke order for ${question.kanjiCharacter}`}
+          >
+            <DrawerHeader className="flex-row items-center justify-between pt-2 pb-3">
+              <DrawerTitle className="font-display text-base font-bold">
+                {question.kanjiCharacter} Stroke Order
+              </DrawerTitle>
+              <DrawerClose
+                aria-label="Close stroke order"
+                className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </DrawerClose>
+            </DrawerHeader>
+            <DrawerBody className="flex justify-center pb-8">
+              <KanjiStrokePlayer
+                key={`stroke-preview-${questionKey}`}
+                character={question.kanjiCharacter}
+                autoPlay={true}
+                compact={true}
+              />
+            </DrawerBody>
+          </DrawerContent>
+        ))}
     </>
   );
 }

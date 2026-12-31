@@ -20,7 +20,7 @@ import { ResourcesPage } from '@/presentation/pages/ResourcesPage';
 import { ReviewPage } from '@/presentation/pages/ReviewPage';
 import { ScannerPage } from '@/presentation/pages/ScannerPage';
 import { SettingsPage } from '@/presentation/pages/SettingsPage';
-import { CreditsPage } from '@/presentation/pages/CreditsPage';
+import { AttributionPage } from '@/presentation/pages/AttributionPage';
 
 function RootRoute() {
   const { hydrated, user } = useUserQuery();
@@ -139,10 +139,10 @@ const router = createBrowserRouter([
         ),
       },
       {
-        path: '/credits',
+        path: '/attribution',
         element: (
           <AppShell>
-            <CreditsPage />
+            <AttributionPage />
           </AppShell>
         ),
       },

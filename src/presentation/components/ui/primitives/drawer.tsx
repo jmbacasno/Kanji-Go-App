@@ -135,7 +135,10 @@ function DrawerBody({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="drawer-body"
-      className={cn('flex-1 min-h-0 overflow-y-auto px-4 pb-4', className)}
+      className={cn(
+        'flex-1 min-h-0 overflow-y-auto px-4 pb-4 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]',
+        className
+      )}
       {...props}
     />
   );

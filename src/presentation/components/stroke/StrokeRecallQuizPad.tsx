@@ -68,6 +68,7 @@ export interface StrokeRecallResult {
 interface StrokeRecallQuizPadProps {
   character: string;
   missingComponentMode?: boolean;
+  guidedMode?: boolean;
   targetGroupIndex?: number;
   selectionSeed?: string;
   showGrid?: boolean;
@@ -81,6 +82,7 @@ interface InnerRecallPadProps {
   character: string;
   strokeData: KanjiStrokeData;
   missingComponentMode: boolean;
+  guidedMode: boolean;
   targetGroupIndex?: number;
   selectionSeed: string;
   showGrid: boolean;
@@ -94,6 +96,7 @@ function InnerRecallPad({
   character,
   strokeData,
   missingComponentMode,
+  guidedMode,
   targetGroupIndex,
   selectionSeed,
   showGrid,
@@ -195,9 +198,11 @@ function InnerRecallPad({
 
   const initialMessage = isMissingMode
     ? `Draw the missing ${formatGroupPositionLabel(missingGroup?.position)} (${totalTargetStrokes} ${totalTargetStrokes === 1 ? 'stroke' : 'strokes'}).`
-    : isFallbackToFull
-      ? 'Single-part kanji — draw stroke 1 from memory.'
-      : 'Draw stroke 1 from memory.';
+    : guidedMode
+      ? 'Follow the arrow and guide for stroke 1.'
+      : isFallbackToFull
+        ? 'Single-part kanji — draw stroke 1 from memory.'
+        : 'Draw stroke 1 from memory.';
 
   const [matchedCount, setMatchedCount] = useState<number>(0);
   const [strokeMistakes, setStrokeMistakes] = useState<number>(0);
@@ -227,7 +232,9 @@ function InnerRecallPad({
   });
 
   const isComplete = matchedCount >= totalTargetStrokes && totalTargetStrokes > 0;
-  const showStartGuide = !isComplete && matchedCount === 0 && !showHint;
+  const showStartGuide =
+    !isComplete && !guidedMode && matchedCount === 0 && !showHint;
+  const showActiveGuide = !isComplete && (guidedMode || showHint);
 
   const toSvgCoords = (e: ReactPointerEvent<SVGSVGElement>): StrokePoint | null =>
     clientPointToSvgCoords(svgRef.current, e.clientX, e.clientY, STROKE_VIEWBOX_SIZE);
@@ -302,7 +309,9 @@ function InnerRecallPad({
           tone: 'success',
           text: isMissingMode
             ? `Matched! Draw missing stroke ${nextMatched + 1} of ${totalTargetStrokes}.`
-            : `Stroke ${nextMatched} matched! Draw stroke ${nextMatched + 1}.`,
+            : guidedMode
+              ? `Stroke ${nextMatched} matched! Follow the guide for stroke ${nextMatched + 1}.`
+              : `Stroke ${nextMatched} matched! Draw stroke ${nextMatched + 1}.`,
         });
       }
       return;
@@ -314,7 +323,12 @@ function InnerRecallPad({
     setTotalMistakes((m) => m + 1);
     setLastMissedPath(pointsToSvgPath(drawn));
 
-    if (nextStrokeMisses >= 3) {
+    if (guidedMode) {
+      setFeedback({
+        tone: 'error',
+        text: `${getMismatchMessage(matchedCount + 1, false, result.reason)} — follow the dashed guide & arrow.`,
+      });
+    } else if (nextStrokeMisses >= 3) {
       setShowHint(true);
       setUsedHint(true);
       setFeedback({
@@ -429,7 +443,9 @@ function InnerRecallPad({
       ariaLabel={
         isMissingMode
           ? `Draw the missing component for ${character}`
-          : `Stroke recall drawing pad for ${character}`
+          : guidedMode
+            ? `Guided recall drawing pad for ${character}`
+            : `Stroke recall drawing pad for ${character}`
       }
       showGrid={showGrid}
       className={className}
@@ -467,6 +483,36 @@ function InnerRecallPad({
         />
       )}
 
+      {showActiveGuide && targetPaths[matchedCount] && (
+        <path
+          d={targetPaths[matchedCount].d}
+          {...STROKE_PATH_PROPS}
+          stroke="var(--stroke-hint)"
+          strokeOpacity="0.52"
+          strokeWidth={STROKE_WIDTH.base}
+          strokeDasharray="2.8 2.2"
+          className="pointer-events-none"
+        />
+      )}
+
+      <StrokePaths
+        paths={targetPaths.slice(0, matchedCount)}
+        keyPrefix="recall-matched"
+        stroke="var(--stroke-ink)"
+        strokeWidth={STROKE_WIDTH.base}
+      />
+
+      {lastMissedPath && (
+        <path
+          d={lastMissedPath}
+          {...STROKE_PATH_PROPS}
+          stroke="var(--stroke-active)"
+          strokeOpacity="0.42"
+          strokeWidth={STROKE_WIDTH.missed}
+          strokeDasharray="2 2"
+        />
+      )}
+
       <AnimatePresence>
         {showStartGuide && startGuidePos && (
           <motion.g
@@ -488,43 +534,13 @@ function InnerRecallPad({
         )}
       </AnimatePresence>
 
-      {showHint && !isComplete && targetPaths[matchedCount] && (
-        <g className="pointer-events-none">
-          <path
-            d={targetPaths[matchedCount].d}
-            {...STROKE_PATH_PROPS}
-            stroke="var(--stroke-hint)"
-            strokeOpacity="0.52"
-            strokeWidth={STROKE_WIDTH.base}
-            strokeDasharray="2.8 2.2"
-          />
-          {startGuidePos && (
-            <StrokeArrowBadge
-              x={startGuidePos.x}
-              y={startGuidePos.y}
-              angle={startGuideAngle}
-              color="var(--stroke-hint)"
-              radius={5.5}
-            />
-          )}
-        </g>
-      )}
-
-      <StrokePaths
-        paths={targetPaths.slice(0, matchedCount)}
-        keyPrefix="recall-matched"
-        stroke="var(--stroke-ink)"
-        strokeWidth={STROKE_WIDTH.base}
-      />
-
-      {lastMissedPath && (
-        <path
-          d={lastMissedPath}
-          {...STROKE_PATH_PROPS}
-          stroke="var(--stroke-active)"
-          strokeOpacity="0.42"
-          strokeWidth={STROKE_WIDTH.missed}
-          strokeDasharray="2 2"
+      {showActiveGuide && startGuidePos && (
+        <StrokeArrowBadge
+          x={startGuidePos.x}
+          y={startGuidePos.y}
+          angle={startGuideAngle}
+          color={guidedMode ? 'var(--stroke-active)' : 'var(--stroke-hint)'}
+          radius={5.5}
         />
       )}
 
@@ -543,6 +559,7 @@ function InnerRecallPad({
 export function StrokeRecallQuizPad({
   character,
   missingComponentMode = false,
+  guidedMode = false,
   targetGroupIndex,
   selectionSeed,
   showGrid = true,
@@ -579,10 +596,11 @@ export function StrokeRecallQuizPad({
 
   return (
     <InnerRecallPad
-      key={`recall-${character}-${strokeData.code}-${missingComponentMode ? 'missing' : 'full'}-${targetGroupIndex ?? 'auto'}`}
+      key={`recall-${character}-${strokeData.code}-${missingComponentMode ? 'missing' : guidedMode ? 'guided' : 'full'}-${targetGroupIndex ?? 'auto'}`}
       character={character}
       strokeData={strokeData}
       missingComponentMode={missingComponentMode}
+      guidedMode={guidedMode}
       targetGroupIndex={targetGroupIndex}
       selectionSeed={selectionSeed ?? character}
       showGrid={showGrid}

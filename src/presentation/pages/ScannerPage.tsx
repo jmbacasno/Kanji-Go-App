@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   BookmarkPlus,
@@ -7,9 +7,12 @@ import {
   ScanText,
   X,
 } from 'lucide-react';
+import {
+  tokenizeScannerText,
+  type ScannerJlptKey,
+} from '@/application/services/ScannerService';
 import { KanjiLink } from '@/presentation/components/KanjiLink';
 import { KanjiStrokePlayer } from '@/presentation/components/stroke/KanjiStrokePlayer';
-import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {
   Button,
   Card,
@@ -22,6 +25,7 @@ import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useAppBootstrap } from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useAddManyToStudyList } from '@/presentation/hooks/useStudyMutations';
+import { cn } from '@/presentation/utils/cn';
 
 const SAMPLE_PASSAGES = [
   {
@@ -34,39 +38,108 @@ const SAMPLE_PASSAGES = [
   },
 ];
 
+const JLPT_BUCKETS: readonly {
+  key: ScannerJlptKey;
+  label: string;
+  barClass: string;
+  highlightClass: string;
+}[] = [
+  {
+    key: 'N5',
+    label: 'N5',
+    barClass: 'bg-[#2E7D5B] dark:bg-[#49A57C]',
+    highlightClass:
+      'bg-[#2E7D5B]/15 text-[#1E563E] hover:bg-[#2E7D5B]/25 dark:bg-[#49A57C]/20 dark:text-[#86DAB4] dark:hover:bg-[#49A57C]/30',
+  },
+  {
+    key: 'N4',
+    label: 'N4',
+    barClass: 'bg-[#236B8E] dark:bg-[#5BA8CC]',
+    highlightClass:
+      'bg-[#236B8E]/15 text-[#184B63] hover:bg-[#236B8E]/25 dark:bg-[#5BA8CC]/20 dark:text-[#96D0EC] dark:hover:bg-[#5BA8CC]/30',
+  },
+  {
+    key: 'N3',
+    label: 'N3',
+    barClass: 'bg-[#B7791F] dark:bg-[#E0A74B]',
+    highlightClass:
+      'bg-[#B7791F]/16 text-[#744A0E] hover:bg-[#B7791F]/26 dark:bg-[#E0A74B]/20 dark:text-[#F4CB83] dark:hover:bg-[#E0A74B]/30',
+  },
+  {
+    key: 'N2',
+    label: 'N2',
+    barClass: 'bg-[#C05621] dark:bg-[#E68253]',
+    highlightClass:
+      'bg-[#C05621]/15 text-[#863813] hover:bg-[#C05621]/25 dark:bg-[#E68253]/20 dark:text-[#F6B18F] dark:hover:bg-[#E68253]/30',
+  },
+  {
+    key: 'N1',
+    label: 'N1',
+    barClass: 'bg-[#A92F25] dark:bg-[#E06C62]',
+    highlightClass:
+      'bg-[#A92F25]/15 text-[#7A1E17] hover:bg-[#A92F25]/25 dark:bg-[#E06C62]/20 dark:text-[#F3A7A0] dark:hover:bg-[#E06C62]/30',
+  },
+  {
+    key: 'none',
+    label: 'Others',
+    barClass: 'bg-zinc-400 dark:bg-zinc-500',
+    highlightClass:
+      'bg-zinc-200/90 text-zinc-700 hover:bg-zinc-300/90 dark:bg-zinc-700/70 dark:text-zinc-200 dark:hover:bg-zinc-600/80',
+  },
+];
+
+const JLPT_STYLE_MAP: Record<ScannerJlptKey, (typeof JLPT_BUCKETS)[number]> =
+  Object.fromEntries(JLPT_BUCKETS.map((b) => [b.key, b])) as Record<
+    ScannerJlptKey,
+    (typeof JLPT_BUCKETS)[number]
+  >;
+
 export function ScannerPage() {
   const { scannerService } = useAppServices();
   const { hydrated } = useAppBootstrap();
   const { mutateAsync: addManyToStudyList } = useAddManyToStudyList();
 
   const [inputText, setInputText] = useState<string>(SAMPLE_PASSAGES[0].text);
+  const [submittedText, setSubmittedText] = useState<string | null>(null);
   const [addedNotice, setAddedNotice] = useState<number | null>(null);
   const [previewChar, setPreviewChar] = useState<string | null>(null);
 
   const scanQuery = useQuery({
-    queryKey: [...queryKeys.scanner, inputText],
-    queryFn: () => scannerService.analyzeText(inputText),
-    enabled: hydrated,
+    queryKey: [...queryKeys.scanner, submittedText],
+    queryFn: () => scannerService.analyzeText(submittedText ?? ''),
+    enabled: hydrated && submittedText !== null,
     placeholderData: keepPreviousData,
   });
 
-  const analysis = scanQuery.data ?? {
-    uniqueChars: [],
-    inLibraryCount: 0,
-    outsideLibrary: [],
-    masteredEntries: [],
-    unknownItems: [],
-    notInStudyListCharacters: [],
-    knownPct: 0,
-    deckSize: 0,
+  const analysis = scanQuery.data ?? null;
+
+  const segments = useMemo(
+    () => (submittedText !== null ? tokenizeScannerText(submittedText) : []),
+    [submittedText]
+  );
+
+  const handleScan = () => {
+    if (!inputText.trim()) return;
+    setSubmittedText(inputText);
+    setAddedNotice(null);
+    setPreviewChar(null);
+  };
+
+  const handleClear = () => {
+    setInputText('');
+    setSubmittedText(null);
+    setAddedNotice(null);
+    setPreviewChar(null);
   };
 
   const handleAddUnknown = async () => {
-    if (analysis.notInStudyListCharacters.length === 0) return;
+    if (!analysis || analysis.notInStudyListCharacters.length === 0) return;
     const count = analysis.notInStudyListCharacters.length;
     await addManyToStudyList(analysis.notInStudyListCharacters);
     setAddedNotice(count);
   };
+
+  const totalUnique = analysis?.uniqueChars.length ?? 0;
 
   return (
     <div className="space-y-8">
@@ -75,8 +148,8 @@ export function ScannerPage() {
           Japanese Text Scanner
         </h1>
         <p className="text-sm text-muted-foreground">
-          Paste any Japanese sentence or article to see how many kanji you already know,
-          queue unfamiliar ones, or preview KanjiVG stroke order for any detected kanji.
+          Paste any Japanese sentence or passage and scan it to inspect kanji by JLPT
+          level, track mastered and unmastered characters, and open kanji details directly.
         </p>
       </header>
 
@@ -109,12 +182,8 @@ export function ScannerPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onPress={() => {
-                    setInputText('');
-                    setAddedNotice(null);
-                    setPreviewChar(null);
-                  }}
-                  isDisabled={!inputText}
+                  onPress={handleClear}
+                  isDisabled={!inputText && submittedText === null}
                   className="h-8 text-xs"
                 >
                   <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
@@ -135,128 +204,201 @@ export function ScannerPage() {
               className="bg-muted/40 p-4 text-base leading-relaxed resize-none"
             />
           </Field>
+
+          <div className="flex justify-end">
+            <Button
+              size="lg"
+              isDisabled={!inputText.trim() || !hydrated}
+              onPress={handleScan}
+              className="px-6 whitespace-nowrap"
+            >
+              <ScanText className="w-4 h-4" aria-hidden="true" />
+              <span>Scan Text</span>
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
-      <Card aria-label="Text scan results summary" className="py-0 overflow-hidden">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border">
-          <div className="p-4 sm:p-5">
-            <div className="text-xs text-muted-foreground">Kanji Known</div>
-            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-success">
-              {analysis.knownPct}%
-            </div>
-          </div>
-          <div className="p-4 sm:p-5">
-            <div className="text-xs text-muted-foreground">Unique Kanji</div>
-            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-card-foreground">
-              {analysis.uniqueChars.length}
-            </div>
-          </div>
-          <div className="p-4 sm:p-5">
-            <div className="text-xs text-muted-foreground">In Your Deck</div>
-            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-info">
-              {analysis.inLibraryCount}
-            </div>
-          </div>
-          <div className="p-4 sm:p-5">
-            <div className="text-xs text-muted-foreground">Needs Study</div>
-            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-danger">
-              {analysis.unknownItems.length}
-            </div>
-          </div>
-        </div>
-      </Card>
-
-      {analysis.uniqueChars.length === 0 ? (
-        <Card className="py-10">
-          <CardContent className="text-center space-y-2">
-            <ScanText
-              className="w-8 h-8 text-muted-foreground mx-auto"
-              aria-hidden="true"
-            />
-            <p className="text-sm font-medium text-card-foreground">
-              Paste Japanese text above to analyze kanji.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-6">
-          <Card className="py-5 sm:py-6">
-            <CardContent className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-xl font-bold text-card-foreground">
-                    Unmastered Kanji in Text ({analysis.unknownItems.length})
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Add unfamiliar kanji from this passage directly to your study list.
-                  </p>
-                </div>
-
-                <Button
-                  isDisabled={analysis.notInStudyListCharacters.length === 0}
-                  onPress={() => {
-                    void handleAddUnknown();
-                  }}
-                  className="h-11 px-4 bg-[#C83E3B] hover:bg-[#AE322F] text-white text-xs font-medium whitespace-nowrap shrink-0"
-                >
-                  <BookmarkPlus className="w-4 h-4" aria-hidden="true" />
-                  <span>
-                    {analysis.notInStudyListCharacters.length > 0
-                      ? `Add ${analysis.notInStudyListCharacters.length} to Study List`
-                      : 'All Queued in Study List'}
-                  </span>
-                </Button>
-              </div>
-
-              {addedNotice !== null && (
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-success">
-                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Added {addedNotice} kanji to your study list.</span>
-                </div>
-              )}
-
-              {analysis.unknownItems.length === 0 ? (
-                <p className="text-xs text-success">
-                  You have already mastered every library kanji found in this passage.
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {analysis.unknownItems.map(({ kanji, status }) => (
-                    <KanjiLink
-                      key={kanji.character}
-                      character={kanji.character}
-                      className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-muted/40 hover:border-info transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="font-display text-3xl font-bold shrink-0">
-                          {kanji.character}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium truncate">
-                            {kanji.meanings.join(' / ')}
-                          </div>
-                          <div className="text-xs text-muted-foreground truncate">
-                            {[kanji.kunyomi[0], kanji.onyomi[0]]
-                              .filter(Boolean)
-                              .join(' · ') || '—'}
-                          </div>
-                        </div>
-                      </div>
-                      <StatusIndicator status={status} />
-                    </KanjiLink>
-                  ))}
-                </div>
-              )}
+      {submittedText !== null && analysis !== null && (
+        totalUnique === 0 ? (
+          <Card className="py-10">
+            <CardContent className="text-center space-y-2">
+              <ScanText
+                className="w-8 h-8 text-muted-foreground mx-auto"
+                aria-hidden="true"
+              />
+              <p className="text-sm font-medium text-card-foreground">
+                No kanji characters were found in the scanned text.
+              </p>
             </CardContent>
           </Card>
+        ) : (
+          <div className="space-y-6">
+            <Card className="py-5 sm:py-6">
+              <CardContent className="space-y-4">
+                <h2 className="font-display text-xl font-bold text-card-foreground">
+                  Result
+                </h2>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <Card className="py-5">
-              <CardContent className="space-y-3">
-                <h3 className="font-display text-lg font-bold text-card-foreground">
-                  Known (Mastered) ({analysis.masteredEntries.length})
-                </h3>
+                <div
+                  className="rounded-xl bg-muted/35 px-4 py-4 sm:px-5 sm:py-5 font-kanji text-xl sm:text-2xl leading-[2.1] text-card-foreground whitespace-pre-wrap break-words"
+                  aria-label="Highlighted scanned text"
+                >
+                  {segments.map((seg, idx) => {
+                    if (seg.kind === 'text') {
+                      return <span key={idx}>{seg.value}</span>;
+                    }
+
+                    const info = analysis.charMap[seg.value];
+                    const jlptKey: ScannerJlptKey = info?.jlptLevel ?? 'none';
+                    const style = JLPT_STYLE_MAP[jlptKey];
+                    const labelDetail =
+                      jlptKey === 'none' ? 'Others' : `JLPT ${jlptKey}`;
+                    const tooltip = info?.primaryMeaning
+                      ? `${seg.value} · ${labelDetail} · ${info.primaryMeaning}`
+                      : `${seg.value} · ${labelDetail}`;
+
+                    const highlightClass = cn(
+                      'inline-block rounded-md px-0.5 mx-[1px] leading-[1.35] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      style.highlightClass
+                    );
+
+                    if (info?.inLibrary) {
+                      return (
+                        <KanjiLink
+                          key={idx}
+                          character={seg.value}
+                          title={tooltip}
+                          aria-label={tooltip}
+                          className={highlightClass}
+                        >
+                          {seg.value}
+                        </KanjiLink>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setPreviewChar(seg.value)}
+                        title={`${tooltip} (Preview stroke order)`}
+                        aria-label={`${tooltip}, preview stroke order`}
+                        className={highlightClass}
+                      >
+                        {seg.value}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs"
+                  aria-label="Kanji count by JLPT level"
+                >
+                  <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <span className="text-muted-foreground">All</span>
+                    <span className="font-mono font-semibold tabular-nums text-card-foreground">
+                      {totalUnique}
+                    </span>
+                  </div>
+                  {JLPT_BUCKETS.map((bucket) => {
+                    const count = analysis.jlptCounts[bucket.key];
+                    return (
+                      <div
+                        key={bucket.key}
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'size-2 rounded-xs shrink-0',
+                            bucket.barClass
+                          )}
+                        />
+                        <span className="text-muted-foreground">
+                          {bucket.label}
+                        </span>
+                        <span
+                          className={cn(
+                            'font-mono font-semibold tabular-nums',
+                            count > 0
+                              ? 'text-card-foreground'
+                              : 'text-muted-foreground/60'
+                          )}
+                        >
+                          {count}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="py-5 sm:py-6">
+              <CardContent className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-card-foreground">
+                      Unmastered Kanji ({analysis.unknownItems.length})
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Click a tile to open its details, or queue them for study.
+                    </p>
+                  </div>
+
+                  <Button
+                    isDisabled={analysis.notInStudyListCharacters.length === 0}
+                    onPress={() => {
+                      void handleAddUnknown();
+                    }}
+                    className="h-10 px-4 bg-[#C83E3B] hover:bg-[#AE322F] text-white text-xs font-medium whitespace-nowrap shrink-0"
+                  >
+                    <BookmarkPlus className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {analysis.notInStudyListCharacters.length > 0
+                        ? `Add ${analysis.notInStudyListCharacters.length} to Study List`
+                        : 'All Queued in Study List'}
+                    </span>
+                  </Button>
+                </div>
+
+                {addedNotice !== null && (
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-success">
+                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    <span>Added {addedNotice} kanji to your study list.</span>
+                  </div>
+                )}
+
+                {analysis.unknownItems.length === 0 ? (
+                  <p className="text-xs text-success">
+                    You have already mastered every library kanji found in this text.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {analysis.unknownItems.map(({ kanji, status }) => (
+                      <KanjiLink
+                        key={kanji.character}
+                        character={kanji.character}
+                        aria-label={`${kanji.character}, ${kanji.meanings[0] ?? ''}, ${status}`}
+                        title={`${kanji.character} · ${kanji.meanings[0] ?? ''}`}
+                        className="flex size-13 sm:size-14 items-center justify-center rounded-lg border border-border bg-card font-kanji text-3xl font-bold leading-none text-card-foreground hover:border-info hover:bg-muted/50 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {kanji.character}
+                      </KanjiLink>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="py-5 sm:py-6">
+              <CardContent className="space-y-4">
+                <h2 className="font-display text-lg font-bold text-card-foreground">
+                  Mastered Kanji ({analysis.masteredEntries.length})
+                </h2>
+
                 {analysis.masteredEntries.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
                     No mastered kanji detected in this text yet.
@@ -267,14 +409,11 @@ export function ScannerPage() {
                       <KanjiLink
                         key={kanji.character}
                         character={kanji.character}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-success/40 bg-success/10 text-sm font-medium hover:border-success transition-colors"
+                        aria-label={`${kanji.character}, ${kanji.meanings[0] ?? ''}, mastered`}
+                        title={`${kanji.character} · ${kanji.meanings[0] ?? ''}`}
+                        className="flex size-13 sm:size-14 items-center justify-center rounded-lg border border-success/40 bg-success/10 font-kanji text-3xl font-bold leading-none text-success hover:border-success hover:bg-success/15 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span className="font-display text-lg font-bold">
-                          {kanji.character}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {kanji.meanings[0]}
-                        </span>
+                        {kanji.character}
                       </KanjiLink>
                     ))}
                   </div>
@@ -282,74 +421,37 @@ export function ScannerPage() {
               </CardContent>
             </Card>
 
-            <Card className="py-5">
-              <CardContent className="space-y-3">
-                <div className="space-y-1">
-                  <h3 className="font-display text-lg font-bold text-card-foreground">
-                    Outside Starter Deck ({analysis.outsideLibrary.length})
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Click any character to preview its live KanjiVG stroke order.
-                  </p>
-                </div>
-                {analysis.outsideLibrary.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    Every kanji in this passage belongs to your {analysis.deckSize}-kanji Joyo deck.
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {analysis.outsideLibrary.map((ch) => (
-                      <Button
-                        key={ch}
-                        variant="outline"
-                        size="icon"
-                        onPress={() => setPreviewChar(ch)}
-                        aria-pressed={previewChar === ch}
-                        className={`w-11 h-11 font-display text-xl ${
-                          previewChar === ch
-                            ? 'border-danger bg-danger/10 text-danger hover:bg-danger/15'
-                            : 'bg-muted/40 hover:border-info'
-                        }`}
-                      >
-                        {ch}
-                      </Button>
-                    ))}
+            {previewChar && (
+              <Card className="py-5 sm:py-6">
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-display text-xl font-bold text-card-foreground">
+                        Live KanjiVG Stroke Preview: {previewChar}
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Outside the starter deck — stroke order fetched on demand from KanjiVG.
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onPress={() => setPreviewChar(null)}
+                      aria-label="Close stroke preview"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
                   </div>
-                )}
-              </CardContent>
-            </Card>
+                  <KanjiStrokePlayer
+                    key={`scanner-preview-${previewChar}`}
+                    character={previewChar}
+                    autoPlay={true}
+                  />
+                </CardContent>
+              </Card>
+            )}
           </div>
-
-          {previewChar && (
-            <Card className="py-5 sm:py-6">
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h3 className="font-display text-xl font-bold text-card-foreground">
-                      Live KanjiVG Stroke Preview: {previewChar}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      Fetched on demand from KanjiVG CDN and cached locally in Dexie.
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onPress={() => setPreviewChar(null)}
-                    aria-label="Close stroke preview"
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-                <KanjiStrokePlayer
-                  key={`scanner-preview-${previewChar}`}
-                  character={previewChar}
-                  autoPlay={true}
-                />
-              </CardContent>
-            </Card>
-          )}
-        </div>
+        )
       )}
     </div>
   );

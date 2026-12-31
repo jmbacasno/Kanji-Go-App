@@ -203,7 +203,7 @@ function SidebarContent({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="sidebar-content"
       className={cn(
-        'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden py-4',
+        'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden py-4 [scrollbar-width:thin] [scrollbar-color:var(--sidebar-border)_transparent]',
         className
       )}
       {...props}

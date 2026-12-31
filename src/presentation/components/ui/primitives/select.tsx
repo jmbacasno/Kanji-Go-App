@@ -121,7 +121,7 @@ function SelectListBox<T extends object>({
     <AriaListBox
       data-slot="select-listbox"
       className={cn(
-        'max-h-72 overflow-y-auto p-1 outline-none',
+        'max-h-72 overflow-y-auto p-1 outline-none [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]',
         typeof className === 'string' ? className : undefined
       )}
       {...props}

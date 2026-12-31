@@ -11,7 +11,7 @@ const BACK_LABELS_BY_PATH: Record<string, string> = {
   '/quiz': 'Back to Quiz',
   '/scanner': 'Back to Scanner',
   '/settings': 'Back to Settings',
-  '/credits': 'Back to Credits',
+  '/attribution': 'Back to Attribution',
 };
 
 function isSafeInternalPath(value: unknown): value is string {

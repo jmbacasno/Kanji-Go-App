@@ -53,28 +53,21 @@ function getGradeGroupMeta(grade: number): {
   }
   if (grade === 8) {
     return {
-      key: 'grade-8',
-      label: 'Secondary (Grade 8)',
+      key: 'grade-secondary',
+      label: 'Secondary School',
       order: 8,
     };
   }
-  if (grade === 9) {
+  if (grade === 9 || grade === 10) {
     return {
-      key: 'grade-9',
-      label: 'Name Kanji (Jinmeiyō)',
+      key: 'grade-name-kanji',
+      label: 'Name Kanji',
       order: 9,
     };
   }
-  if (grade > 0) {
-    return {
-      key: `grade-${grade}`,
-      label: `Grade ${grade}`,
-      order: grade,
-    };
-  }
   return {
-    key: 'grade-other',
-    label: 'Other',
+    key: 'grade-others',
+    label: 'Others',
     order: 999,
   };
 }

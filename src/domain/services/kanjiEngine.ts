@@ -153,7 +153,14 @@ export function scheduleNextReview(
   return scheduleFlashcardReview(prev, rating, { now, isRetry });
 }
 
+export const KANJI_CHAR_REGEX = /[\u4E00-\u9FAF\u3400-\u4DBF]/;
+const KANJI_CHAR_GLOBAL_REGEX = /[\u4E00-\u9FAF\u3400-\u4DBF]/g;
+
+export function isKanjiChar(character: string): boolean {
+  return KANJI_CHAR_REGEX.test(character);
+}
+
 export function extractUniqueKanjiChars(inputText: string): string[] {
-  const matches = inputText.match(/[\u4E00-\u9FAF\u3400-\u4DBF]/g) ?? [];
+  const matches = inputText.match(KANJI_CHAR_GLOBAL_REGEX) ?? [];
   return Array.from(new Set(matches));
 }

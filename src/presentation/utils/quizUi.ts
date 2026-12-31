@@ -8,6 +8,8 @@ export const QUIZ_TYPE_LABELS: Record<QuizQuestionType, string> = {
   'word-reading': 'Word → Reading',
   'reading-to-word': 'Reading → Word',
   'stroke-recall': 'Draw Kanji (Stroke Recall)',
+  'guided-recall': 'Draw Kanji (Guided Recall)',
+  'drag-recall': 'Guided Drag',
   'missing-component': 'Draw Missing Part',
 };
 
@@ -19,6 +21,8 @@ const QUIZ_PROMPT_LABELS: Record<QuizQuestionType, string> = {
   'word-reading': 'Choose the reading of this word in context',
   'reading-to-word': 'Select the Japanese word that matches this reading',
   'stroke-recall': 'Draw the kanji matching this meaning and reading',
+  'guided-recall': 'Follow the guide stroke and arrow to draw the kanji',
+  'drag-recall': 'Drag the arrow along each stroke in order',
   'missing-component': 'Draw the missing component to complete this kanji',
 };
 
@@ -46,11 +50,10 @@ export function areQuizOptionsJapanese(type: QuizQuestionType): boolean {
 
 export function formatQuizExplanation(question: QuizQuestion): string {
   if (
-    (question.type === 'word-meaning' ||
-      question.type === 'meaning-to-word' ||
-      question.type === 'word-reading' ||
-      question.type === 'reading-to-word') &&
-    question.contextWord
+    question.type === 'word-meaning' ||
+    question.type === 'meaning-to-word' ||
+    question.type === 'word-reading' ||
+    question.type === 'reading-to-word'
   ) {
     return `${question.contextWord.word} (${question.contextWord.reading}) — ${question.contextWord.meanings.join(' / ')}`;
   }

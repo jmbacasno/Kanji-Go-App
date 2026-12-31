@@ -94,13 +94,11 @@ function VirtualizedOnboardingKanjiGrid({
 
   return (
     <ScrollArea
-      viewportRef={scrollRef}
-      viewportClassName="max-h-[400px] pr-2.5"
-      viewportProps={{
-        id: 'onboarding-kanji-panel',
-        role: 'region',
-        'aria-labelledby': `onboarding-tab-${level}`,
-      }}
+      ref={scrollRef}
+      id="onboarding-kanji-panel"
+      role="region"
+      aria-labelledby={`onboarding-tab-${level}`}
+      className="max-h-[400px] overflow-y-auto overflow-x-hidden pr-2"
     >
       <div
         className="relative w-full"

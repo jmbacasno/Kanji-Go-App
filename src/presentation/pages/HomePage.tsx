@@ -578,7 +578,7 @@ export function HomePage() {
               </Link>
 
               <Link
-                to={summary.studyListCount > 0 ? '/quiz?pool=study-list' : '/quiz'}
+                to="/quiz"
                 className={cn(
                   buttonVariants({ variant: 'default', size: 'lg' }),
                   'min-h-[48px] font-semibold'

@@ -402,18 +402,18 @@ export function SettingsPage() {
         <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
             <h2 className="font-display text-xl font-bold leading-none">
-              Credits &amp; Attributions
+              Attribution
             </h2>
             <p className="text-sm text-muted-foreground">
-              Review open-source libraries, Google Fonts typefaces, and KanjiVG stroke data licenses used in Kanji Go.
+              View open-source datasets, fonts, and libraries used in Kanji Go.
             </p>
           </div>
 
           <Link
-            to="/credits"
+            to="/attribution"
             className={cn(buttonVariants({ variant: 'outline' }), 'shrink-0')}
           >
-            <span>View Attributions</span>
+            <span>View Attribution</span>
             <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
           </Link>
         </CardContent>

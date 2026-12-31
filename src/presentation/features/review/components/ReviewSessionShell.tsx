@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Undo2, X } from 'lucide-react';
-import { Button } from '@/presentation/components/ui/primitives';
+import { Button, ScrollArea } from '@/presentation/components/ui/primitives';
 import { cn } from '@/presentation/utils/cn';
 
 export type ReviewCounterBucket = 'new' | 'learning' | 'review';
@@ -131,7 +131,7 @@ export function ReviewSessionShell({
         )}
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <ScrollArea className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         <div
           className={cn(
             'w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-h-full flex flex-col justify-center',
@@ -140,7 +140,7 @@ export function ReviewSessionShell({
         >
           {children}
         </div>
-      </div>
+      </ScrollArea>
 
       <footer className="shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
         <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-5">

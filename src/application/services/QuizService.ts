@@ -1,4 +1,5 @@
 import type { ActivityLogRecord } from '@/domain/entities/activity';
+import type { JlptLevel, KanjiEntry } from '@/domain/entities/kanji';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
 import type {
   QuizHistoryRecord,
@@ -17,6 +18,7 @@ import {
   buildKanjiPracticeQuestions,
   buildRetryQuizQuestions,
   getValidComponentGroupIndices,
+  isKanjiEligibleForMode,
 } from '@/domain/services/quizEngine';
 import {
   summarizeKanjiQuizHistory,
@@ -32,8 +34,13 @@ export class QuizService {
     private readonly strokeService: StrokeService
   ) {}
 
+  isEligibleForMode(entry: KanjiEntry, mode: QuizMode): boolean {
+    return isKanjiEligibleForMode(entry, mode);
+  }
+
   async generateDeckQuiz(params: {
     poolFilter: QuizPoolFilter;
+    jlptLevels?: readonly JlptLevel[];
     mode: QuizMode;
     questionCount: number;
   }): Promise<QuizQuestion[]> {
@@ -46,6 +53,7 @@ export class QuizService {
       allKanji,
       progress,
       poolFilter: params.poolFilter,
+      jlptLevels: params.jlptLevels,
       mode: params.mode,
       questionCount: params.questionCount,
     });

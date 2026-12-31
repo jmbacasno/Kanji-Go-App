@@ -1,4 +1,11 @@
 export {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  type AccordionTriggerProps,
+} from '@/presentation/components/ui/primitives/accordion';
+export {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -78,6 +85,19 @@ export {
   type DrawerDirection,
 } from '@/presentation/components/ui/primitives/drawer';
 export {
+  Sheet,
+  SheetBody,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  type SheetContentProps,
+  type SheetSide,
+} from '@/presentation/components/ui/primitives/sheet';
+export {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -112,13 +132,7 @@ export {
   Progress,
   type ProgressProps,
 } from '@/presentation/components/ui/primitives/progress';
-export {
-  ScrollArea,
-  ScrollBar,
-  type ScrollAreaOrientation,
-  type ScrollAreaProps,
-  type ScrollBarProps,
-} from '@/presentation/components/ui/primitives/scroll-area';
+export { ScrollArea } from '@/presentation/components/ui/primitives/scroll-area';
 export {
   Switch,
   switchThumbVariants,

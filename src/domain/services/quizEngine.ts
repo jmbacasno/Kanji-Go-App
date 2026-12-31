@@ -1,11 +1,19 @@
-import type { KanjiEntry, KanjiWord } from '@/domain/entities/kanji';
+import type {
+  JlptLevel,
+  KanjiEntry,
+  KanjiWord,
+} from '@/domain/entities/kanji';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
 import type {
+  KanjiChoiceQuestion,
+  MissingComponentQuestion,
   QuizMode,
   QuizOption,
   QuizPoolFilter,
   QuizQuestion,
   QuizQuestionType,
+  StrokeRecallQuestion,
+  WordChoiceQuestion,
 } from '@/domain/entities/quiz';
 import type { KanjiStrokeGroup } from '@/domain/entities/stroke';
 import { getKanjiRecord } from '@/domain/services/kanjiEngine';
@@ -21,6 +29,35 @@ export const DECK_QUIZ_TYPES: readonly QuizQuestionType[] = [
   'stroke-recall',
   'missing-component',
 ];
+
+const WORD_QUESTION_TYPES = new Set<QuizQuestionType>([
+  'word-meaning',
+  'meaning-to-word',
+  'word-reading',
+  'reading-to-word',
+]);
+
+export function isKanjiEligibleForQuestionType(
+  entry: KanjiEntry,
+  type: QuizQuestionType
+): boolean {
+  if (WORD_QUESTION_TYPES.has(type)) {
+    return entry.words.length >= 1;
+  }
+  if (type === 'missing-component') {
+    // selectMissingComponentGroup also requires at least 3 total strokes.
+    return entry.components.length > 1 && entry.strokeCount >= 3;
+  }
+  return true;
+}
+
+export function isKanjiEligibleForMode(
+  entry: KanjiEntry,
+  mode: QuizMode
+): boolean {
+  if (mode === 'mixed') return true;
+  return isKanjiEligibleForQuestionType(entry, mode);
+}
 
 function pickUniqueDistractors(
   candidates: readonly QuizOption[],
@@ -47,9 +84,9 @@ function formatPrimaryReading(entry: KanjiEntry): string {
   return on ?? kun ?? '';
 }
 
-function createQuestionBase(
+function createQuestionBase<T extends QuizQuestionType>(
   entry: KanjiEntry,
-  type: QuizQuestionType,
+  type: T,
   index: number
 ) {
   return {
@@ -121,13 +158,42 @@ export function getValidComponentGroupIndices(
   return validIndices;
 }
 
-function buildStrokeQuestion(
+function buildStrokeRecallQuestion(
   entry: KanjiEntry,
-  type: 'stroke-recall' | 'missing-component',
+  index: number
+): StrokeRecallQuestion {
+  return {
+    ...createQuestionBase(entry, 'stroke-recall', index),
+    promptText: `${entry.meanings.join(' / ')} · ${formatPrimaryReading(entry)}`,
+  };
+}
+
+function buildGuidedRecallQuestion(
+  entry: KanjiEntry,
+  index: number
+): StrokeRecallQuestion {
+  return {
+    ...createQuestionBase(entry, 'guided-recall', index),
+    promptText: `${entry.meanings.join(' / ')} · ${formatPrimaryReading(entry)}`,
+  };
+}
+
+function buildDragRecallQuestion(
+  entry: KanjiEntry,
+  index: number
+): StrokeRecallQuestion {
+  return {
+    ...createQuestionBase(entry, 'drag-recall', index),
+    promptText: `Trace ${entry.character} (${entry.strokeCount} ${entry.strokeCount === 1 ? 'stroke' : 'strokes'})`,
+  };
+}
+
+function buildMissingComponentQuestion(
+  entry: KanjiEntry,
   index: number,
   targetGroupIndex?: number
-): QuizQuestion {
-  const base = createQuestionBase(entry, type, index);
+): MissingComponentQuestion {
+  const base = createQuestionBase(entry, 'missing-component', index);
   const id =
     targetGroupIndex !== undefined ? `${base.id}-g${targetGroupIndex}` : base.id;
 
@@ -135,8 +201,6 @@ function buildStrokeQuestion(
     ...base,
     id,
     promptText: `${entry.meanings.join(' / ')} · ${formatPrimaryReading(entry)}`,
-    options: [],
-    correctOptionId: 'stroke-clean',
     ...(targetGroupIndex !== undefined ? { targetGroupIndex } : {}),
   };
 }
@@ -145,7 +209,7 @@ function buildKanjiToMeaningQuestion(
   entry: KanjiEntry,
   allKanji: readonly KanjiEntry[],
   index: number
-): QuizQuestion {
+): KanjiChoiceQuestion {
   const correctOption: QuizOption = {
     id: `opt-${entry.character}`,
     label: entry.meanings.join(' / '),
@@ -167,7 +231,7 @@ function buildMeaningToKanjiQuestion(
   entry: KanjiEntry,
   allKanji: readonly KanjiEntry[],
   index: number
-): QuizQuestion {
+): KanjiChoiceQuestion {
   const correctOption: QuizOption = {
     id: `opt-${entry.character}`,
     label: entry.character,
@@ -190,7 +254,7 @@ function buildWordMeaningQuestion(
   allKanji: readonly KanjiEntry[],
   index: number,
   wordOverride?: KanjiWord
-): QuizQuestion {
+): WordChoiceQuestion {
   const chosenWord = pickContextWord(entry, wordOverride);
   const correctOption: QuizOption = {
     id: `opt-${entry.character}-correct`,
@@ -217,7 +281,7 @@ function buildWordReadingQuestion(
   allKanji: readonly KanjiEntry[],
   index: number,
   wordOverride?: KanjiWord
-): QuizQuestion {
+): WordChoiceQuestion {
   const chosenWord = pickContextWord(entry, wordOverride);
   const correctOption: QuizOption = {
     id: `opt-${entry.character}-correct`,
@@ -244,7 +308,7 @@ function buildMeaningToWordQuestion(
   allKanji: readonly KanjiEntry[],
   index: number,
   wordOverride?: KanjiWord
-): QuizQuestion {
+): WordChoiceQuestion {
   const chosenWord = pickContextWord(entry, wordOverride);
   const promptText = chosenWord.meanings.join(' / ');
   const correctOption: QuizOption = {
@@ -275,7 +339,7 @@ function buildReadingToWordQuestion(
   allKanji: readonly KanjiEntry[],
   index: number,
   wordOverride?: KanjiWord
-): QuizQuestion {
+): WordChoiceQuestion {
   const chosenWord = pickContextWord(entry, wordOverride);
   const promptText = chosenWord.reading;
   const correctOption: QuizOption = {
@@ -302,19 +366,43 @@ function buildReadingToWordQuestion(
 export function filterQuizPool(
   allKanji: readonly KanjiEntry[],
   progress: Record<string, KanjiProgressRecord>,
-  poolFilter: QuizPoolFilter
+  poolFilter: QuizPoolFilter,
+  jlptLevels?: readonly JlptLevel[]
 ): KanjiEntry[] {
-  if (poolFilter === 'needs-study') {
-    return allKanji.filter(
-      (k) => getKanjiRecord(progress, k.character).status !== 'mastered'
-    );
-  }
+  const levelFiltered =
+    jlptLevels && jlptLevels.length > 0
+      ? allKanji.filter(
+          (k) => Boolean(k.jlptLevel) && jlptLevels.includes(k.jlptLevel!)
+        )
+      : allKanji;
+
   if (poolFilter === 'study-list') {
-    return allKanji.filter(
+    return levelFiltered.filter(
       (k) => getKanjiRecord(progress, k.character).inStudyList
     );
   }
-  return [...allKanji];
+  if (
+    poolFilter === 'new' ||
+    poolFilter === 'learning' ||
+    poolFilter === 'mastered'
+  ) {
+    return levelFiltered.filter(
+      (k) => getKanjiRecord(progress, k.character).status === poolFilter
+    );
+  }
+  return [...levelFiltered];
+}
+
+export function filterEligibleQuizPool(
+  allKanji: readonly KanjiEntry[],
+  progress: Record<string, KanjiProgressRecord>,
+  poolFilter: QuizPoolFilter,
+  mode: QuizMode,
+  jlptLevels?: readonly JlptLevel[]
+): KanjiEntry[] {
+  return filterQuizPool(allKanji, progress, poolFilter, jlptLevels).filter(
+    (entry) => isKanjiEligibleForMode(entry, mode)
+  );
 }
 
 export function buildQuestionForEntry(
@@ -326,8 +414,13 @@ export function buildQuestionForEntry(
 ): QuizQuestion {
   switch (type) {
     case 'stroke-recall':
+      return buildStrokeRecallQuestion(entry, index);
+    case 'guided-recall':
+      return buildGuidedRecallQuestion(entry, index);
+    case 'drag-recall':
+      return buildDragRecallQuestion(entry, index);
     case 'missing-component':
-      return buildStrokeQuestion(entry, type, index);
+      return buildMissingComponentQuestion(entry, index);
     case 'kanji-to-meaning':
       return buildKanjiToMeaningQuestion(entry, allKanji, index);
     case 'meaning-to-kanji':
@@ -343,6 +436,22 @@ export function buildQuestionForEntry(
   }
 }
 
+function pickQuestionTypeForEntry(
+  entry: KanjiEntry,
+  rotatedTypes: readonly QuizQuestionType[],
+  index: number,
+  mode: QuizMode
+): QuizQuestionType {
+  if (mode !== 'mixed') return mode;
+  for (let offset = 0; offset < rotatedTypes.length; offset += 1) {
+    const candidate = rotatedTypes[(index + offset) % rotatedTypes.length];
+    if (isKanjiEligibleForQuestionType(entry, candidate)) {
+      return candidate;
+    }
+  }
+  return 'kanji-to-meaning';
+}
+
 function buildQuestionsForMode(
   selectedEntries: readonly KanjiEntry[],
   allKanji: readonly KanjiEntry[],
@@ -350,8 +459,7 @@ function buildQuestionsForMode(
 ): QuizQuestion[] {
   const rotatedTypes = shuffleArray(DECK_QUIZ_TYPES);
   return selectedEntries.map((entry, index) => {
-    const qType =
-      mode === 'mixed' ? rotatedTypes[index % rotatedTypes.length] : mode;
+    const qType = pickQuestionTypeForEntry(entry, rotatedTypes, index, mode);
     return buildQuestionForEntry(entry, allKanji, qType, index);
   });
 }
@@ -360,20 +468,22 @@ export function buildDeckQuizQuestions(params: {
   allKanji: readonly KanjiEntry[];
   progress: Record<string, KanjiProgressRecord>;
   poolFilter: QuizPoolFilter;
+  jlptLevels?: readonly JlptLevel[];
   mode: QuizMode;
   questionCount: number;
 }): QuizQuestion[] {
-  if (params.allKanji.length < 4) return [];
+  if (params.allKanji.length < 4 || params.questionCount <= 0) return [];
 
-  const pool = filterQuizPool(params.allKanji, params.progress, params.poolFilter);
+  const pool = filterEligibleQuizPool(
+    params.allKanji,
+    params.progress,
+    params.poolFilter,
+    params.mode,
+    params.jlptLevels
+  );
   if (pool.length === 0) return [];
 
-  const shuffledPool = shuffleArray(pool);
-  const selectedEntries: KanjiEntry[] = [];
-  for (let i = 0; i < params.questionCount; i += 1) {
-    selectedEntries.push(shuffledPool[i % shuffledPool.length]);
-  }
-
+  const selectedEntries = shuffleArray(pool).slice(0, params.questionCount);
   return buildQuestionsForMode(selectedEntries, params.allKanji, params.mode);
 }
 
@@ -394,22 +504,19 @@ export function buildKanjiPracticeQuestions(
     buildQuestionForEntry(entry, allKanji, 'kanji-to-meaning', 0),
     buildQuestionForEntry(entry, allKanji, 'word-meaning', 1, word0),
     buildQuestionForEntry(entry, allKanji, 'word-reading', 2, word1),
+    buildDragRecallQuestion(entry, 3),
   ];
 
   // Include every valid component group (no cap) in KanjiVG stroke order
   // before finishing with full-kanji recall from memory.
   for (const groupIndex of componentGroupIndices) {
     questions.push(
-      buildStrokeQuestion(
-        entry,
-        'missing-component',
-        questions.length,
-        groupIndex
-      )
+      buildMissingComponentQuestion(entry, questions.length, groupIndex)
     );
   }
 
-  questions.push(buildStrokeQuestion(entry, 'stroke-recall', questions.length));
+  questions.push(buildGuidedRecallQuestion(entry, questions.length));
+  questions.push(buildStrokeRecallQuestion(entry, questions.length));
   return questions;
 }
 
@@ -427,7 +534,10 @@ export function buildRetryQuizQuestions(params: {
   const selectedEntries = shuffleArray(
     uniqueCharacters
       .map((ch) => byCharacter.get(ch))
-      .filter((entry): entry is KanjiEntry => Boolean(entry))
+      .filter(
+        (entry): entry is KanjiEntry =>
+          entry !== undefined && isKanjiEligibleForMode(entry, params.mode)
+      )
   );
   if (selectedEntries.length === 0) return [];
 

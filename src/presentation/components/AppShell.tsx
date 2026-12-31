@@ -67,7 +67,7 @@ const MOBILE_MORE_NAV: NavItem[] = [
   { to: '/quiz', label: 'Daily Quiz', Icon: ListChecks },
   { to: '/resources', label: 'Resources', Icon: FolderOpen },
   { to: '/settings', label: 'Settings & Backup', Icon: Settings },
-  { to: '/credits', label: 'Credits & Attributions', Icon: Info },
+  { to: '/attribution', label: 'Attribution', Icon: Info },
   { to: '/onboarding', label: 'Setup & Onboarding', Icon: Compass },
 ];
 
@@ -126,9 +126,9 @@ function DesktopSidebar() {
 
       <SidebarFooter className="p-2.5">
         <NavLink
-          to="/credits"
-          title={isCollapsed ? 'Credits & Attributions' : undefined}
-          aria-label={isCollapsed ? 'Credits & Attributions' : undefined}
+          to="/attribution"
+          title={isCollapsed ? 'Attribution' : undefined}
+          aria-label={isCollapsed ? 'Attribution' : undefined}
           className={({ isActive }) =>
             cn(
               sidebarMenuButtonVariants({ isActive, size: 'sm' }),
@@ -137,7 +137,7 @@ function DesktopSidebar() {
           }
         >
           <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          {!isCollapsed && <span>Credits &amp; Attributions</span>}
+          {!isCollapsed && <span>Attribution</span>}
         </NavLink>
       </SidebarFooter>
     </Sidebar>
@@ -152,7 +152,7 @@ export function AppShell({ children }: AppShellProps) {
     '/quiz',
     '/resources',
     '/settings',
-    '/credits',
+    '/attribution',
     '/onboarding',
   ].includes(location.pathname);
 
@@ -161,7 +161,7 @@ export function AppShell({ children }: AppShellProps) {
       <DesktopSidebar />
 
       <SidebarInset className="pb-20 md:pb-0 print:pb-0 print:ml-0">
-        <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10 print:p-0">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10 print:max-w-none print:p-0">
           {children}
         </main>
       </SidebarInset>

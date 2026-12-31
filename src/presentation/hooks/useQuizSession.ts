@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { QuizQuestion, QuizQuestionType } from '@/domain/entities/quiz';
+import type {
+  MissingComponentQuestion,
+  QuizQuestion,
+  QuizQuestionType,
+  StrokeRecallQuestion,
+} from '@/domain/entities/quiz';
 import type { StrokeRecallResult } from '@/presentation/components/stroke/StrokeRecallQuizPad';
 import {
   playCorrectSound,
@@ -7,8 +12,19 @@ import {
   playQuizCompleteSound,
 } from '@/presentation/hooks/soundEffects';
 
+function isDrawingQuizQuestion(
+  question: QuizQuestion
+): question is StrokeRecallQuestion | MissingComponentQuestion {
+  return (
+    question.type === 'stroke-recall' ||
+    question.type === 'guided-recall' ||
+    question.type === 'drag-recall' ||
+    question.type === 'missing-component'
+  );
+}
+
 export interface DrawingOutcome {
-  type: 'stroke-recall' | 'missing-component';
+  type: 'stroke-recall' | 'guided-recall' | 'drag-recall' | 'missing-component';
   result: StrokeRecallResult;
 }
 
@@ -63,14 +79,13 @@ export function useQuizSession({
 
   const currentQuestion = questions[cursor] ?? null;
   const isDrawingQuestion =
-    currentQuestion?.type === 'stroke-recall' ||
-    currentQuestion?.type === 'missing-component';
+    currentQuestion !== null && isDrawingQuizQuestion(currentQuestion);
   const isAnswered = selectedOptionId !== null;
   const isCorrect =
     currentQuestion !== null &&
     isAnswered &&
     !wasSkipped &&
-    (isDrawingQuestion
+    (isDrawingQuizQuestion(currentQuestion)
       ? strokeOutcome !== null && !strokeOutcome.usedHint
       : selectedOptionId === currentQuestion.correctOptionId);
   const canCheck = !isAnswered && !isDrawingQuestion && draftOptionId !== null;
@@ -131,7 +146,12 @@ export function useQuizSession({
   );
 
   const handleCheck = useCallback(() => {
-    if (!currentQuestion || selectedOptionId !== null || draftOptionId === null) {
+    if (
+      !currentQuestion ||
+      isDrawingQuizQuestion(currentQuestion) ||
+      selectedOptionId !== null ||
+      draftOptionId === null
+    ) {
       return;
     }
 
@@ -189,10 +209,7 @@ export function useQuizSession({
       const correct = !result.usedHint;
       setStrokeOutcome(result);
       setWasSkipped(false);
-      if (
-        currentQuestion.type === 'stroke-recall' ||
-        currentQuestion.type === 'missing-component'
-      ) {
+      if (isDrawingQuizQuestion(currentQuestion)) {
         const type = currentQuestion.type;
         setDrawingOutcomes((prev) => [...prev, { type, result }]);
       }
@@ -265,7 +282,7 @@ export function useQuizSession({
       const target = e.target as HTMLElement | null;
       const isInteractiveTarget = Boolean(target?.closest('button, a, input, textarea'));
 
-      if (selectedOptionId === null && !isDrawingQuestion) {
+      if (selectedOptionId === null && !isDrawingQuizQuestion(currentQuestion)) {
         const idx = Number.parseInt(e.key, 10) - 1;
         if (idx >= 0 && idx < currentQuestion.options.length) {
           e.preventDefault();

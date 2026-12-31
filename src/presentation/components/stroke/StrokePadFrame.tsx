@@ -11,6 +11,7 @@ export const STROKE_VIEWBOX_SIZE = 109;
 
 export type StrokePadMode = 'read' | 'draw';
 export type StrokePadSize = 'sm' | 'md' | 'lg' | 'full';
+export type StrokePadGridStyle = 'crosshair' | 'dotted' | 'line' | 'blank';
 
 const STROKE_PAD_SIZE_CLASSES: Record<StrokePadSize, string> = {
   sm: 'max-w-[200px]',
@@ -19,12 +20,85 @@ const STROKE_PAD_SIZE_CLASSES: Record<StrokePadSize, string> = {
   full: 'max-w-none',
 };
 
+const GRID_SCALE = STROKE_VIEWBOX_SIZE / 100;
+const GUIDE_STROKE_W = 0.45 * GRID_SCALE;
+const DOT_RADIUS = 0.45 * GRID_SCALE;
+
+// Finer PDF-style guide geometry (scaled from 0..100 to 0..109)
+const CROSS_DASH_SEGMENTS: ReadonlyArray<readonly [number, number]> = Array.from(
+  { length: 14 },
+  (_, i) => {
+    const from = 3 + i * 3.5;
+    return [from, Math.min(from + 2, 50)] as const;
+  }
+);
+
+const DOT_OFFSETS: ReadonlyArray<number> = Array.from(
+  { length: 19 },
+  (_, i) => (i + 1) * 2.5
+);
+
+function StrokePadGrid({ gridStyle }: { gridStyle: StrokePadGridStyle }) {
+  if (gridStyle === 'blank') return null;
+
+  const mid = STROKE_VIEWBOX_SIZE / 2;
+
+  if (gridStyle === 'line') {
+    return (
+      <g stroke="var(--stroke-grid)" strokeWidth={GUIDE_STROKE_W} fill="none">
+        <line x1={mid} y1={0} x2={mid} y2={STROKE_VIEWBOX_SIZE} />
+        <line x1={0} y1={mid} x2={STROKE_VIEWBOX_SIZE} y2={mid} />
+      </g>
+    );
+  }
+
+  if (gridStyle === 'dotted') {
+    return (
+      <g fill="var(--stroke-grid)">
+        <circle cx={mid} cy={mid} r={DOT_RADIUS} />
+        {DOT_OFFSETS.map((offset) => {
+          const d = offset * GRID_SCALE;
+          return (
+            <g key={`dot-${offset}`}>
+              <circle cx={mid} cy={mid - d} r={DOT_RADIUS} />
+              <circle cx={mid} cy={mid + d} r={DOT_RADIUS} />
+              <circle cx={mid - d} cy={mid} r={DOT_RADIUS} />
+              <circle cx={mid + d} cy={mid} r={DOT_RADIUS} />
+            </g>
+          );
+        })}
+      </g>
+    );
+  }
+
+  const crossHalf = 1.4 * GRID_SCALE;
+  return (
+    <g stroke="var(--stroke-grid)" strokeWidth={GUIDE_STROKE_W} fill="none">
+      <line x1={mid - crossHalf} y1={mid} x2={mid + crossHalf} y2={mid} />
+      <line x1={mid} y1={mid - crossHalf} x2={mid} y2={mid + crossHalf} />
+      {CROSS_DASH_SEGMENTS.map(([from, to]) => {
+        const a = from * GRID_SCALE;
+        const b = to * GRID_SCALE;
+        return (
+          <g key={`seg-${from}`}>
+            <line x1={mid} y1={mid - a} x2={mid} y2={mid - b} />
+            <line x1={mid} y1={mid + a} x2={mid} y2={mid + b} />
+            <line x1={mid - a} y1={mid} x2={mid - b} y2={mid} />
+            <line x1={mid + a} y1={mid} x2={mid + b} y2={mid} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 interface StrokePadFrameProps {
   svgRef?: RefObject<SVGSVGElement | null>;
   mode?: StrokePadMode;
   size?: StrokePadSize;
   ariaLabel: string;
   showGrid?: boolean;
+  gridStyle?: StrokePadGridStyle;
   className?: string;
   canvasClassName?: string;
   svgClassName?: string;
@@ -42,6 +116,7 @@ export function StrokePadFrame({
   size = 'md',
   ariaLabel,
   showGrid = true,
+  gridStyle = 'crosshair',
   className,
   canvasClassName,
   svgClassName,
@@ -52,8 +127,8 @@ export function StrokePadFrame({
   footer,
   children,
 }: StrokePadFrameProps) {
-  const mid = STROKE_VIEWBOX_SIZE / 2;
   const isDraw = mode === 'draw';
+  const resolvedGridStyle: StrokePadGridStyle = showGrid ? gridStyle : 'blank';
 
   return (
     <div
@@ -86,23 +161,7 @@ export function StrokePadFrame({
           role="img"
           aria-label={ariaLabel}
         >
-          {showGrid && (
-            <>
-              <g
-                stroke="var(--stroke-grid)"
-                strokeWidth="0.6"
-                strokeDasharray="2.5 2.5"
-                fill="none"
-              >
-                <line x1={mid} y1="0" x2={mid} y2={STROKE_VIEWBOX_SIZE} />
-                <line x1="0" y1={mid} x2={STROKE_VIEWBOX_SIZE} y2={mid} />
-              </g>
-              <g stroke="var(--stroke-grid-diag)" strokeWidth="0.45" fill="none">
-                <line x1="0" y1="0" x2={STROKE_VIEWBOX_SIZE} y2={STROKE_VIEWBOX_SIZE} />
-                <line x1={STROKE_VIEWBOX_SIZE} y1="0" x2="0" y2={STROKE_VIEWBOX_SIZE} />
-              </g>
-            </>
-          )}
+          <StrokePadGrid gridStyle={resolvedGridStyle} />
           {children}
         </svg>
       </div>

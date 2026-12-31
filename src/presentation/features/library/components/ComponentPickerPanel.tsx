@@ -211,7 +211,7 @@ export function ComponentPickerPanel({
                     onPress={() => onToggle(opt.component)}
                     className="h-auto min-h-[52px] px-1 py-1.5 flex flex-col items-center justify-center gap-0.5"
                   >
-                    <span className="font-display text-lg font-bold leading-none">
+                    <span className="font-kanji text-lg font-bold leading-none">
                       {opt.display}
                     </span>
                     <span
@@ -232,7 +232,7 @@ export function ComponentPickerPanel({
 
         if (compact) {
           return (
-            <ScrollArea viewportClassName="max-h-[340px] pr-2.5 space-y-3">
+            <ScrollArea className="max-h-[340px] overflow-y-auto overflow-x-hidden pr-2 space-y-3">
               {groupNodes}
             </ScrollArea>
           );

@@ -6,7 +6,7 @@
   --font-heading: 'Zen Old Mincho', serif;
   --font-body: 'Zen Maru Gothic', system-ui, sans-serif;
   --font-mono: 'Kosugi Maru', monospace;
-  --font-kanji: 'Klee One', serif;
+  --font-kanji: 'Klee One', 'LXGW WenKai TC', serif;
 }
 
 @theme inline {
@@ -77,6 +77,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -136,6 +137,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -198,8 +200,18 @@
     @apply border-border outline-ring/50;
   }
 
+  html {
+    background-color: var(--background);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) var(--background);
+  }
+
   body {
     @apply bg-background text-foreground font-body antialiased;
+  }
+
+  .font-kanji {
+    font-synthesis-weight: none;
   }
 }
 
@@ -367,43 +379,53 @@
   animation: rac-popover-out 120ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-[data-drawer-overlay][data-entering] {
+[data-drawer-overlay][data-entering],
+[data-sheet-overlay][data-entering] {
   animation: rac-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-drawer-overlay][data-exiting] {
+[data-drawer-overlay][data-exiting],
+[data-sheet-overlay][data-exiting] {
   animation: rac-fade-out 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-[data-drawer-content][data-direction="bottom"][data-entering] {
+[data-drawer-content][data-direction="bottom"][data-entering],
+[data-sheet-content][data-side="bottom"][data-entering] {
   animation: rac-drawer-in-bottom 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-drawer-content][data-direction="bottom"][data-exiting] {
+[data-drawer-content][data-direction="bottom"][data-exiting],
+[data-sheet-content][data-side="bottom"][data-exiting] {
   animation: rac-drawer-out-bottom 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-[data-drawer-content][data-direction="top"][data-entering] {
+[data-drawer-content][data-direction="top"][data-entering],
+[data-sheet-content][data-side="top"][data-entering] {
   animation: rac-drawer-in-top 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-drawer-content][data-direction="top"][data-exiting] {
+[data-drawer-content][data-direction="top"][data-exiting],
+[data-sheet-content][data-side="top"][data-exiting] {
   animation: rac-drawer-out-top 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-[data-drawer-content][data-direction="left"][data-entering] {
+[data-drawer-content][data-direction="left"][data-entering],
+[data-sheet-content][data-side="left"][data-entering] {
   animation: rac-drawer-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-drawer-content][data-direction="left"][data-exiting] {
+[data-drawer-content][data-direction="left"][data-exiting],
+[data-sheet-content][data-side="left"][data-exiting] {
   animation: rac-drawer-out-left 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-[data-drawer-content][data-direction="right"][data-entering] {
+[data-drawer-content][data-direction="right"][data-entering],
+[data-sheet-content][data-side="right"][data-entering] {
   animation: rac-drawer-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-drawer-content][data-direction="right"][data-exiting] {
+[data-drawer-content][data-direction="right"][data-exiting],
+[data-sheet-content][data-side="right"][data-exiting] {
   animation: rac-drawer-out-right 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -427,6 +449,10 @@
   [data-drawer-overlay][data-exiting],
   [data-drawer-content][data-entering],
   [data-drawer-content][data-exiting],
+  [data-sheet-overlay][data-entering],
+  [data-sheet-overlay][data-exiting],
+  [data-sheet-content][data-entering],
+  [data-sheet-content][data-exiting],
   [data-slot="toast"],
   [data-slot="toast"][data-exiting] {
     transition: none !important;

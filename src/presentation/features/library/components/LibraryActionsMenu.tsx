@@ -19,7 +19,7 @@ import type {
   LibrarySortDirection,
   LibrarySortOption,
 } from '@/domain/entities/kanji';
-import { Button } from '@/presentation/components/ui/primitives';
+import { Button, ScrollArea } from '@/presentation/components/ui/primitives';
 import { LIBRARY_GROUP_OPTIONS } from '@/presentation/features/library/utils/libraryGrouping';
 
 const SORT_OPTIONS: readonly { id: LibrarySortOption; label: string }[] = [
@@ -97,11 +97,12 @@ export function LibraryActionsMenu({
         offset={8}
         className="z-50 min-w-[230px] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none"
       >
-        <Menu
-          aria-label="Library options"
-          onAction={handleMenuAction}
-          className="max-h-[75vh] overflow-y-auto p-1 outline-none"
-        >
+        <ScrollArea className="max-h-[75vh] overflow-y-auto overflow-x-hidden">
+          <Menu
+            aria-label="Library options"
+            onAction={handleMenuAction}
+            className="p-1 outline-none"
+          >
           <MenuItem
             id="toggle-select"
             textValue={multiSelectMode ? 'Exit select' : 'Select'}
@@ -186,7 +187,8 @@ export function LibraryActionsMenu({
               );
             })}
           </MenuSection>
-        </Menu>
+          </Menu>
+        </ScrollArea>
       </Popover>
     </MenuTrigger>
   );

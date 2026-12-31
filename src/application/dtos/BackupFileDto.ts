@@ -53,6 +53,8 @@ const VALID_QUIZ_TYPES = new Set([
   'word-reading',
   'reading-to-word',
   'stroke-recall',
+  'guided-recall',
+  'drag-recall',
   'missing-component',
 ]);
 

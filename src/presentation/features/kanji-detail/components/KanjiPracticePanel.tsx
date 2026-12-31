@@ -1,15 +1,8 @@
-import { useCallback, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  ArrowRight,
-  Award,
-  Compass,
-  RotateCcw,
-} from 'lucide-react';
+import { ArrowRight, Award, RotateCcw } from 'lucide-react';
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type { MasteryStatus } from '@/domain/entities/progress';
-import { GuidedStrokeDragPad } from '@/presentation/features/kanji-detail/components/GuidedStrokeDragPad';
 import { QuizQuestionCard } from '@/presentation/components/QuizQuestionCard';
 import {
   QuizSessionFooter,
@@ -21,11 +14,9 @@ import {
   Card,
   CardContent,
 } from '@/presentation/components/ui/primitives';
-import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useUserQuery } from '@/presentation/hooks/useAppData';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useQuizSession } from '@/presentation/hooks/useQuizSession';
-import { useStrokes } from '@/presentation/hooks/useStrokes';
 
 interface KanjiPracticePanelProps {
   kanji: KanjiEntry;
@@ -36,9 +27,7 @@ interface KanjiPracticePanelProps {
   onNextKanji: () => void;
 }
 
-type PracticeStage = 'guided' | 'quiz' | 'summary';
-
-const BASE_PRACTICE_QUIZ_COUNT = 4;
+type PracticeStage = 'quiz' | 'summary';
 
 export function KanjiPracticePanel({
   kanji,
@@ -52,9 +41,7 @@ export function KanjiPracticePanel({
   const { user } = useUserQuery();
   const soundEnabled = user.soundEnabled ?? true;
 
-  const [guidedRoundKey, setGuidedRoundKey] = useState(0);
-  const [stage, setStage] = useState<PracticeStage>('guided');
-  const [guidedDone, setGuidedDone] = useState(false);
+  const [stage, setStage] = useState<PracticeStage>('quiz');
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
 
   const session = useQuizSession({
@@ -77,28 +64,32 @@ export function KanjiPracticePanel({
     }
   }, [quizService, kanji.character, startRound]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void quizService
+      .generateKanjiPracticeQuiz(kanji.character)
+      .then((generated) => {
+        if (cancelled || generated.length === 0) return;
+        void startRound(async () => generated);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [quizService, kanji.character, startRound]);
+
   const handlePracticeAgain = () => {
-    setGuidedRoundKey((k) => k + 1);
-    setGuidedDone(false);
     resetSession();
-    setStage('guided');
+    void startQuizRound();
   };
 
-  const { data: strokeData } = useStrokes(kanji.character);
-  const componentCountQuery = useQuery({
-    queryKey: [
-      ...queryKeys.kanjiLibrary,
-      'practice-component-count',
-      kanji.character,
-    ],
-    queryFn: () => quizService.getPracticeComponentCount(kanji.character),
-    enabled: Boolean(strokeData),
-  });
-  const componentCount = componentCountQuery.data ?? 0;
-  const expectedQuizCount = BASE_PRACTICE_QUIZ_COUNT + componentCount;
-
+  const guidedDragOutcome = session.drawingOutcomes.find(
+    (d) => d.type === 'drag-recall'
+  );
   const missingOutcomes = session.drawingOutcomes.filter(
     (d) => d.type === 'missing-component'
+  );
+  const guidedRecallOutcome = session.drawingOutcomes.find(
+    (d) => d.type === 'guided-recall'
   );
   const fullRecallOutcome = session.drawingOutcomes.find(
     (d) => d.type === 'stroke-recall'
@@ -107,23 +98,14 @@ export function KanjiPracticePanel({
     (d) => !d.result.usedHint
   ).length;
 
-  const quizLength = session.questions.length || expectedQuizCount;
-  const totalSteps = 1 + quizLength;
-  const currentStepNumber =
-    stage === 'guided' ? 1 : 2 + session.cursor;
-  const progressValue =
-    stage === 'guided'
-      ? guidedDone
-        ? 1
-        : 0
-      : 1 + session.cursor + (session.isAnswered ? 1 : 0);
+  const totalSteps = Math.max(1, session.questions.length);
+  const currentStepNumber = Math.min(session.cursor + 1, totalSteps);
+  const progressValue = session.cursor + (session.isAnswered ? 1 : 0);
 
   const stageKey =
-    stage === 'guided'
-      ? `guided-${guidedRoundKey}`
-      : stage === 'quiz' && session.currentQuestion
-        ? `${session.roundKey}-${session.currentQuestion.id}`
-        : 'summary';
+    stage === 'quiz' && session.currentQuestion
+      ? `${session.roundKey}-${session.currentQuestion.id}`
+      : 'summary';
 
   if (stage === 'summary') {
     return (
@@ -145,9 +127,9 @@ export function KanjiPracticePanel({
               <span className="font-mono font-semibold tabular-nums text-foreground">
                 {session.correctCount} / {session.questions.length}
               </span>{' '}
-              · Guided Trace:{' '}
+              · Guided Drag:{' '}
               <span className="font-medium text-foreground">
-                {guidedDone ? 'Done' : 'Skipped'}
+                {guidedDragOutcome ? 'Done' : 'Skipped'}
               </span>
               {missingOutcomes.length > 0 && (
                 <>
@@ -155,6 +137,17 @@ export function KanjiPracticePanel({
                   · Parts:{' '}
                   <span className="font-medium text-foreground">
                     {cleanMissingCount}/{missingOutcomes.length} clean
+                  </span>
+                </>
+              )}
+              {guidedRecallOutcome && (
+                <>
+                  {' '}
+                  · Guided Recall:{' '}
+                  <span className="font-medium text-foreground">
+                    {guidedRecallOutcome.result.totalMistakes === 0
+                      ? 'Clean'
+                      : `${guidedRecallOutcome.result.totalMistakes} ${guidedRecallOutcome.result.totalMistakes === 1 ? 'miss' : 'misses'}`}
                   </span>
                 </>
               )}
@@ -229,11 +222,7 @@ export function KanjiPracticePanel({
               isDisabled={session.isStarting}
               onPress={handlePracticeAgain}
             >
-              {guidedDone ? (
-                <Compass className="size-4" aria-hidden="true" />
-              ) : (
-                <RotateCcw className="size-4" aria-hidden="true" />
-              )}
+              <RotateCcw className="size-4" aria-hidden="true" />
               <span>Practice Again</span>
             </Button>
 
@@ -250,8 +239,12 @@ export function KanjiPracticePanel({
   return (
     <QuizSessionShell
       progressValue={progressValue}
-      progressMax={Math.max(1, totalSteps)}
-      progressLabel={`${currentStepNumber} / ${totalSteps}`}
+      progressMax={totalSteps}
+      progressLabel={
+        session.questions.length > 0
+          ? `${currentStepNumber} / ${session.questions.length}`
+          : '—'
+      }
       progressAriaLabel="Practice quiz progress"
       exitDialogOpen={exitDialogOpen}
       onExitDialogOpenChange={setExitDialogOpen}
@@ -263,42 +256,9 @@ export function KanjiPracticePanel({
         setExitDialogOpen(false);
         onExit();
       }}
-      footerTone={
-        stage === 'guided'
-          ? guidedDone
-            ? 'correct'
-            : 'neutral'
-          : getQuizFooterTone(session)
-      }
+      footerTone={getQuizFooterTone(session)}
       footer={
-        stage === 'guided' ? (
-          <div className="flex items-center justify-between gap-4">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              isDisabled={session.isStarting}
-              onPress={() => {
-                void startQuizRound();
-              }}
-              className="min-h-[48px] px-6 text-sm font-semibold"
-            >
-              Skip
-            </Button>
-
-            <Button
-              type="button"
-              size="lg"
-              isDisabled={!guidedDone || session.isStarting}
-              onPress={() => {
-                void startQuizRound();
-              }}
-              className="min-h-[48px] px-7 text-sm font-semibold bg-[#2E7D5B] hover:bg-[#256649] text-white disabled:bg-muted disabled:text-muted-foreground data-disabled:bg-muted data-disabled:text-muted-foreground data-disabled:opacity-100"
-            >
-              Continue
-            </Button>
-          </div>
-        ) : session.currentQuestion ? (
+        session.currentQuestion ? (
           <QuizSessionFooter
             key={stageKey}
             question={session.currentQuestion}
@@ -319,41 +279,15 @@ export function KanjiPracticePanel({
         ) : null
       }
     >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={stageKey}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {stage === 'guided' && (
-            <div className="flex flex-col items-center gap-6">
-              <div className="flex flex-col items-center text-center gap-2">
-                <span className="text-sm font-semibold text-muted-foreground">
-                  Guided Stroke Drag · {kanji.jlptLevel ?? `Grade ${kanji.grade}`}
-                </span>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-                  Trace{' '}
-                  <span className="font-kanji">{kanji.character}</span> (
-                  {kanji.strokeCount} strokes)
-                </h2>
-                <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
-                  {componentCount > 0
-                    ? `Drag the arrow along each stroke in order, then complete ${expectedQuizCount} questions covering meaning, reading, words, ${componentCount} missing parts, and stroke recall.`
-                    : `Drag the arrow along each stroke in order, then complete ${expectedQuizCount} questions covering meaning, reading, words, and stroke recall.`}
-                </p>
-              </div>
-
-              <GuidedStrokeDragPad
-                key={`${kanji.character}-guided-${guidedRoundKey}`}
-                character={kanji.character}
-                onComplete={() => setGuidedDone(true)}
-              />
-            </div>
-          )}
-
-          {stage === 'quiz' && session.currentQuestion && (
+      {session.currentQuestion ? (
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={stageKey}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
             <QuizQuestionCard
               question={session.currentQuestion}
               questionKey={stageKey}
@@ -364,9 +298,13 @@ export function KanjiPracticePanel({
               onSelectOption={session.handleSelectOption}
               onStrokeComplete={session.handleStrokeComplete}
             />
-          )}
-        </motion.div>
-      </AnimatePresence>
+          </motion.div>
+        </AnimatePresence>
+      ) : (
+        <p className="text-center text-sm text-muted-foreground">
+          Preparing practice quiz...
+        </p>
+      )}
     </QuizSessionShell>
   );
 }

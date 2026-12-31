@@ -1,6 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, XCircle } from 'lucide-react';
-import type { QuizQuestion } from '@/domain/entities/quiz';
+import type {
+  MissingComponentQuestion,
+  QuizQuestion,
+  StrokeRecallQuestion,
+} from '@/domain/entities/quiz';
+import { GuidedStrokeDragPad } from '@/presentation/features/kanji-detail/components/GuidedStrokeDragPad';
 import {
   StrokeRecallQuizPad,
   type StrokeRecallResult,
@@ -23,6 +28,17 @@ interface QuizQuestionCardProps {
   onStrokeComplete: (result: StrokeRecallResult) => void;
 }
 
+function isDrawingQuestion(
+  question: QuizQuestion
+): question is StrokeRecallQuestion | MissingComponentQuestion {
+  return (
+    question.type === 'stroke-recall' ||
+    question.type === 'guided-recall' ||
+    question.type === 'drag-recall' ||
+    question.type === 'missing-component'
+  );
+}
+
 function QuizQuestionBody({
   question,
   questionKey,
@@ -33,10 +49,6 @@ function QuizQuestionBody({
   onStrokeComplete,
 }: QuizQuestionCardProps) {
   const isAnswered = selectedOptionId !== null;
-
-  const isDrawingQuestion =
-    question.type === 'stroke-recall' ||
-    question.type === 'missing-component';
 
   const isSingleKanjiPrompt = question.type === 'kanji-to-meaning';
   const promptClassName = isSingleKanjiPrompt
@@ -54,24 +66,52 @@ function QuizQuestionBody({
         <div className={promptClassName}>{question.promptText}</div>
       </div>
 
-      {isDrawingQuestion ? (
-        <div className="space-y-4">
-          <StrokeRecallQuizPad
-            key={`recall-${questionKey}`}
-            character={question.kanjiCharacter}
-            missingComponentMode={question.type === 'missing-component'}
-            targetGroupIndex={question.targetGroupIndex}
-            selectionSeed={questionKey}
-            onComplete={onStrokeComplete}
-          />
-          {!isAnswered && (
-            <p className="text-center text-xs text-muted-foreground">
-              {question.type === 'missing-component'
-                ? 'Fill the dashed area by drawing the missing strokes in order — tap Clue for a component hint.'
-                : 'Draw each stroke in order — matched strokes snap into ink, and a hint appears on your 3rd miss.'}
-            </p>
-          )}
-        </div>
+      {isDrawingQuestion(question) ? (
+        question.type === 'drag-recall' ? (
+          <div className="space-y-4">
+            <GuidedStrokeDragPad
+              key={`drag-recall-${questionKey}`}
+              character={question.kanjiCharacter}
+              onComplete={(totalStrokes) =>
+                onStrokeComplete({
+                  totalStrokes,
+                  totalMistakes: 0,
+                  usedHint: false,
+                })
+              }
+            />
+            {!isAnswered && (
+              <p className="text-center text-xs text-muted-foreground">
+                Drag the arrow along each stroke in order to build muscle memory.
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <StrokeRecallQuizPad
+              key={`recall-${questionKey}`}
+              character={question.kanjiCharacter}
+              missingComponentMode={question.type === 'missing-component'}
+              guidedMode={question.type === 'guided-recall'}
+              targetGroupIndex={
+                question.type === 'missing-component'
+                  ? question.targetGroupIndex
+                  : undefined
+              }
+              selectionSeed={questionKey}
+              onComplete={onStrokeComplete}
+            />
+            {!isAnswered && (
+              <p className="text-center text-xs text-muted-foreground">
+                {question.type === 'missing-component'
+                  ? 'Fill the dashed area by drawing the missing strokes in order — tap Clue for a component hint.'
+                  : question.type === 'guided-recall'
+                    ? 'Follow the arrow and dashed guide for each stroke in order — matched strokes snap into ink.'
+                    : 'Draw each stroke in order — matched strokes snap into ink, and a hint appears on your 3rd miss.'}
+              </p>
+            )}
+          </div>
+        )
       ) : (
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
