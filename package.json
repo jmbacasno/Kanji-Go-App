@@ -9,7 +9,8 @@
     "start": "vite preview --port=3000 --host=0.0.0.0",
     "lint": "eslint .",
     "test": "vitest run",
-    "generate:data": "node scripts/generate-kanji-data.ts"
+    "generate:data": "node scripts/generate-kanji-data.ts",
+    "generate:strokes": "node scripts/generate-kanji-strokes.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

@@ -11,7 +11,7 @@ import { UserService } from '@/application/services/UserService';
 import type { KanjiProgressRecord } from '@/domain/entities/progress';
 import { DEFAULT_USER, type UserRecord } from '@/domain/entities/user';
 import { createDefaultKanjiRecord } from '@/domain/services/kanjiEngine';
-import { kanjiVgCdnClient } from '@/infrastructure/external/KanjiVgCdnClient';
+import { bundledKanjiStrokeProvider } from '@/infrastructure/external/BundledKanjiStrokeProvider';
 import { createUnitOfWork } from '@/infrastructure/persistence/unitOfWork';
 import { seedDatabase } from '@/infrastructure/seeds/seedDatabase';
 
@@ -49,7 +49,7 @@ export function createAppServices(): AppServices {
     return initPromise;
   };
 
-  const strokeService = new StrokeService(unitOfWork, kanjiVgCdnClient);
+  const strokeService = new StrokeService(unitOfWork, bundledKanjiStrokeProvider);
 
   return {
     initialize,
