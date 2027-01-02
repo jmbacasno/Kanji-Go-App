@@ -1,6 +1,6 @@
 import type { GoalType, KanjiEntry, StudyGoalId } from '@/domain/entities/kanji';
-import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { UserRecord } from '@/domain/entities/user';
+import type { KanjiProgress } from '@/domain/entities/progress';
+import type { User } from '@/domain/entities/user';
 import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
 import {
   createDefaultKanjiRecord,
@@ -40,8 +40,8 @@ export class OnboardingService {
   }
 
   async completeOnboarding(input: CompleteOnboardingInput): Promise<{
-    updatedUser: UserRecord;
-    updatedRecords: KanjiProgressRecord[];
+    updatedUser: User;
+    updatedRecords: KanjiProgress[];
   }> {
     return this.uow.transaction(async () => {
       const [currentUser, currentProgress] = await Promise.all([
@@ -52,7 +52,7 @@ export class OnboardingService {
       const now = new Date();
       const nowIso = now.toISOString();
 
-      const updatedUser: UserRecord = {
+      const updatedUser: User = {
         ...currentUser,
         displayName: input.displayName.trim(),
         onboardingCompletedAt: nowIso,
@@ -62,23 +62,20 @@ export class OnboardingService {
 
       const totalMarked = input.knownCharacters.length;
 
-      const updatedRecords: KanjiProgressRecord[] = input.knownCharacters.map(
+      const updatedRecords: KanjiProgress[] = input.knownCharacters.map(
         (character, idx) => {
           const prev =
             currentProgress[character] ?? createDefaultKanjiRecord(character);
           const spreadDays = spreadReviewDays(idx, totalMarked, 7, 35);
-          const nextReviewAt = addLocalCalendarDaysIso(now, spreadDays);
+          const nextReviewDue = addLocalCalendarDaysIso(now, spreadDays);
           return {
             ...prev,
-            status: 'mastered',
-            intervalDays: spreadDays,
-            nextReviewAt,
-            lastReviewedAt: nowIso,
-            fsrs: createFsrsStateForManualStatus(
+            masteryStatus: 'mastered',
+            fsrsCard: createFsrsStateForManualStatus(
               'mastered',
               spreadDays,
               now,
-              nextReviewAt
+              nextReviewDue
             ),
           };
         }

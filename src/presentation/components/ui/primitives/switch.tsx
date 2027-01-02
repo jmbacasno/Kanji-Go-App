@@ -7,7 +7,7 @@ import {
 import { cn } from '@/presentation/utils/cn';
 
 const switchTrackVariants = cva(
-  'inline-flex shrink-0 items-center rounded-full border border-transparent bg-input p-0.5 shadow-xs transition-colors outline-none dark:bg-input/80 group-data-selected/switch:bg-primary group-data-focus-visible/switch:border-ring group-data-focus-visible/switch:ring-[3px] group-data-focus-visible/switch:ring-ring/50 group-data-invalid/switch:border-destructive group-data-invalid/switch:ring-[3px] group-data-invalid/switch:ring-destructive/20 dark:group-data-invalid/switch:ring-destructive/40',
+  'inline-flex shrink-0 items-center rounded-full border border-transparent bg-outline p-0.5 shadow-xs transition-colors outline-none dark:bg-outline/80 group-data-selected/switch:bg-primary group-data-focus-visible/switch:border-ring group-data-focus-visible/switch:ring-[3px] group-data-focus-visible/switch:ring-ring/50 group-data-invalid/switch:border-danger group-data-invalid/switch:ring-[3px] group-data-invalid/switch:ring-danger/20 dark:group-data-invalid/switch:ring-danger/40',
   {
     variants: {
       size: {
@@ -22,7 +22,7 @@ const switchTrackVariants = cva(
 );
 
 const switchThumbVariants = cva(
-  'pointer-events-none block rounded-full bg-background ring-0 shadow-xs transition-transform dark:bg-foreground dark:group-data-selected/switch:bg-primary-foreground translate-x-0',
+  'pointer-events-none block rounded-full bg-surface-low ring-0 shadow-xs transition-transform dark:bg-on-surface dark:group-data-selected/switch:bg-on-primary translate-x-0',
   {
     variants: {
       size: {
@@ -59,7 +59,7 @@ function Switch({
       data-size={size}
       className={composeRenderProps(className, (className) =>
         cn(
-          'group/switch inline-flex items-center gap-3 text-sm font-medium leading-none select-none cursor-pointer outline-none data-disabled:cursor-not-allowed data-disabled:opacity-50',
+          'group/switch inline-flex items-center gap-3 text-base font-medium leading-none select-none cursor-pointer outline-none data-disabled:cursor-not-allowed data-disabled:opacity-50',
           indicatorPlacement === 'end' && 'w-full justify-between',
           className
         )

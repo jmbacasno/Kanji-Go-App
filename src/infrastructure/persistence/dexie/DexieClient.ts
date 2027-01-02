@@ -1,17 +1,17 @@
 import Dexie, { type Table } from 'dexie';
-import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type {
   ComponentEntry,
   KanjiComponentsEntry,
   KanjiEntry,
   RadicalEntry,
 } from '@/domain/entities/kanji';
-import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { QuizHistoryRecord } from '@/domain/entities/quiz';
+import type { KanjiProgress } from '@/domain/entities/progress';
+import type { QuizLog } from '@/domain/entities/quiz';
+import type { ReviewLog } from '@/domain/entities/reviewLog';
 import type { StrokeCacheRecord } from '@/domain/entities/stroke';
-import type { UserRecord } from '@/domain/entities/user';
+import type { User } from '@/domain/entities/user';
 
-export interface StoredUserRow extends UserRecord {
+export interface StoredUserRow extends User {
   id: string;
 }
 
@@ -27,9 +27,9 @@ export class DexieClient extends Dexie {
   radicals!: Table<RadicalEntry, string>;
   components!: Table<ComponentEntry, string>;
   kanjiComponents!: Table<KanjiComponentsEntry, string>;
-  kanjiProgress!: Table<KanjiProgressRecord, string>;
-  activityLogs!: Table<ActivityLogRecord, string>;
-  quizHistory!: Table<QuizHistoryRecord, number>;
+  kanjiProgress!: Table<KanjiProgress, string>;
+  quizHistory!: Table<QuizLog, number>;
+  reviewLogs!: Table<ReviewLog, number>;
   strokeCache!: Table<StrokeCacheRecord, string>;
   user!: Table<StoredUserRow, string>;
   meta!: Table<MetaRecord, string>;
@@ -41,9 +41,9 @@ export class DexieClient extends Dexie {
       radicals: 'radical, radicalNumber, strokes',
       components: 'component, strokes',
       kanjiComponents: 'character, *components',
-      kanjiProgress: 'character, status, nextReviewAt, inStudyList',
-      activityLogs: 'dateKey',
+      kanjiProgress: 'character, masteryStatus, isInStudyList',
       quizHistory: '++id, sessionId, character, quizType, answeredAt',
+      reviewLogs: '++id, character, reviewedAt, rating',
       strokeCache: 'character',
       user: 'id',
       meta: 'key',

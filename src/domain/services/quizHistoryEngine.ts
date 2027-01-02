@@ -1,5 +1,5 @@
 import type {
-  QuizHistoryRecord,
+  QuizLog,
   QuizQuestionType,
   QuizSource,
 } from '@/domain/entities/quiz';
@@ -54,7 +54,7 @@ function toPct(correct: number, total: number): number {
 }
 
 function buildByType(
-  records: readonly QuizHistoryRecord[]
+  records: readonly QuizLog[]
 ): QuizTypeAccuracyItem[] {
   const map = new Map<QuizQuestionType, { total: number; correct: number }>();
   for (const r of records) {
@@ -75,7 +75,7 @@ function buildByType(
 }
 
 export function summarizeQuizHistory(
-  records: readonly QuizHistoryRecord[],
+  records: readonly QuizLog[],
   weakestLimit: number = 8
 ): QuizHistorySummary {
   let totalCorrect = 0;
@@ -169,7 +169,7 @@ export function summarizeQuizHistory(
 }
 
 export function summarizeKanjiQuizHistory(
-  records: readonly QuizHistoryRecord[]
+  records: readonly QuizLog[]
 ): KanjiQuizHistorySummary {
   let totalCorrect = 0;
   let lastAnsweredAt: number | null = null;

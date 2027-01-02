@@ -109,7 +109,7 @@ export function KanjiPracticePanel({
 
   if (stage === 'summary') {
     return (
-      <Card className="py-6 sm:py-8 rounded-2xl shadow-xs">
+      <Card className="py-6 sm:py-8 rounded-2xl">
         <CardContent className="text-center space-y-6 py-2">
           <Award
             className="w-10 h-10 text-success mx-auto"
@@ -122,20 +122,20 @@ export function KanjiPracticePanel({
             <div className="font-mono text-4xl font-semibold tabular-nums">
               {session.scorePercentage}%
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-on-surface-subtle">
               Quiz:{' '}
-              <span className="font-mono font-semibold tabular-nums text-foreground">
+              <span className="font-mono font-semibold tabular-nums text-on-surface">
                 {session.correctCount} / {session.questions.length}
               </span>{' '}
               · Guided Drag:{' '}
-              <span className="font-medium text-foreground">
+              <span className="font-medium text-on-surface">
                 {guidedDragOutcome ? 'Done' : 'Skipped'}
               </span>
               {missingOutcomes.length > 0 && (
                 <>
                   {' '}
                   · Parts:{' '}
-                  <span className="font-medium text-foreground">
+                  <span className="font-medium text-on-surface">
                     {cleanMissingCount}/{missingOutcomes.length} clean
                   </span>
                 </>
@@ -144,7 +144,7 @@ export function KanjiPracticePanel({
                 <>
                   {' '}
                   · Guided Recall:{' '}
-                  <span className="font-medium text-foreground">
+                  <span className="font-medium text-on-surface">
                     {guidedRecallOutcome.result.totalMistakes === 0
                       ? 'Clean'
                       : `${guidedRecallOutcome.result.totalMistakes} ${guidedRecallOutcome.result.totalMistakes === 1 ? 'miss' : 'misses'}`}
@@ -155,7 +155,7 @@ export function KanjiPracticePanel({
                 <>
                   {' '}
                   · Stroke Recall:{' '}
-                  <span className="font-medium text-foreground">
+                  <span className="font-medium text-on-surface">
                     {fullRecallOutcome.result.usedHint ? 'With hint' : 'Clean'}
                   </span>
                 </>
@@ -163,13 +163,13 @@ export function KanjiPracticePanel({
             </p>
           </div>
 
-          <div className="max-w-lg mx-auto rounded-xl border border-border bg-muted/40 p-4 text-left space-y-1">
-            <div className="text-xs font-medium text-muted-foreground">
+          <div className="max-w-lg mx-auto rounded-xl border border-outline-subtle bg-surface-high/40 p-4 text-left space-y-1">
+            <div className="text-sm font-medium text-on-surface-subtle">
               {kanji.meanings.join(' / ')} · On:{' '}
               {kanji.onyomi.join('、') || '—'} · Kun:{' '}
               {kanji.kunyomi.join('、') || '—'}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-on-surface-subtle">
               Radical {kanji.radical} · {kanji.strokeCount} strokes
             </p>
           </div>
@@ -301,7 +301,7 @@ export function KanjiPracticePanel({
           </motion.div>
         </AnimatePresence>
       ) : (
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-base text-on-surface-subtle">
           Preparing practice quiz...
         </p>
       )}

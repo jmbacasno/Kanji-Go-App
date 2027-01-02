@@ -52,15 +52,15 @@ function QuizQuestionBody({
 
   const isSingleKanjiPrompt = question.type === 'kanji-to-meaning';
   const promptClassName = isSingleKanjiPrompt
-    ? 'font-kanji text-8xl sm:text-9xl font-bold leading-none text-card-foreground select-none'
+    ? 'font-kanji text-8xl sm:text-9xl font-bold leading-none text-on-surface select-none'
     : isQuizPromptJapanese(question.type)
-      ? 'font-kanji text-5xl sm:text-6xl font-bold tracking-tight text-card-foreground select-none'
-      : 'font-display text-2xl sm:text-3xl font-bold tracking-tight text-card-foreground text-balance';
+      ? 'font-kanji text-5xl sm:text-6xl font-bold tracking-tight text-on-surface select-none'
+      : 'font-display text-2xl sm:text-3xl font-bold tracking-tight text-on-surface text-balance';
 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col items-center justify-center text-center gap-4">
-        <p className="text-sm font-semibold text-muted-foreground">
+        <p className="text-base font-semibold text-on-surface-subtle">
           {getQuizPromptLabel(question.type)}
         </p>
         <div className={promptClassName}>{question.promptText}</div>
@@ -81,7 +81,7 @@ function QuizQuestionBody({
               }
             />
             {!isAnswered && (
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="text-center text-sm text-on-surface-subtle">
                 Drag the arrow along each stroke in order to build muscle memory.
               </p>
             )}
@@ -102,7 +102,7 @@ function QuizQuestionBody({
               onComplete={onStrokeComplete}
             />
             {!isAnswered && (
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="text-center text-sm text-on-surface-subtle">
                 {question.type === 'missing-component'
                   ? 'Fill the dashed area by drawing the missing strokes in order — tap Clue for a component hint.'
                   : question.type === 'guided-recall'
@@ -121,10 +121,10 @@ function QuizQuestionBody({
               const isCheckedOpt = isAnswered && opt.id === selectedOptionId;
 
               let buttonClasses =
-                'border-2 border-border bg-card hover:bg-muted/40 hover:border-border/80';
+                'border-2 border-outline-subtle bg-surface hover:bg-surface-high/40 hover:border-outline-subtle/80';
               if (isDraftOpt) {
                 buttonClasses =
-                  'border-2 border-info bg-info/10 text-info-strong hover:bg-info/15';
+                  'border-2 border-info bg-info-container text-on-info-container hover:bg-info/15';
               } else if (isAnswered) {
                 if (isCorrectOpt) {
                   buttonClasses =
@@ -134,7 +134,7 @@ function QuizQuestionBody({
                     'border-2 border-danger bg-danger/12 text-danger opacity-100 data-disabled:opacity-100';
                 } else {
                   buttonClasses =
-                    'border-2 border-border bg-muted/20 opacity-50 data-disabled:opacity-50';
+                    'border-2 border-outline-subtle bg-surface-high/20 opacity-50 data-disabled:opacity-50';
                 }
               }
 
@@ -150,7 +150,7 @@ function QuizQuestionBody({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`inline-flex items-center justify-center w-7 h-7 rounded-lg border font-mono text-xs tabular-nums shrink-0 ${
+                      className={`inline-flex items-center justify-center w-7 h-7 rounded-lg border font-mono text-sm tabular-nums shrink-0 ${
                         isDraftOpt
                           ? 'border-info/40'
                           : 'border-current/20'
@@ -162,7 +162,7 @@ function QuizQuestionBody({
                       className={
                         areQuizOptionsJapanese(question.type)
                           ? 'font-kanji text-xl sm:text-2xl font-bold truncate'
-                          : 'text-sm sm:text-base font-semibold'
+                          : 'text-base font-semibold'
                       }
                     >
                       {opt.label}
@@ -181,7 +181,7 @@ function QuizQuestionBody({
           </div>
 
           {!isAnswered && (
-            <p className="hidden sm:block text-center text-xs text-muted-foreground pt-1">
+            <p className="hidden sm:block text-center text-sm text-on-surface-subtle pt-1">
               {draftOptionId
                 ? 'Press Enter to check'
                 : 'Press keys 1–4 to choose'}

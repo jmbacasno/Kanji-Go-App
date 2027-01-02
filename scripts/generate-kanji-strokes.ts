@@ -71,7 +71,7 @@ async function generate(): Promise<void> {
 
     const kanjiDir = path.join(extractDir, 'kanji');
     const kanjiEntries = readJson<KanjiEntry[]>(PUBLIC_DATA_DIR, 'kanji.json');
-    const strokesByCode: Record<string, KanjiStrokeData> = {};
+    const strokesByCharacter: Record<string, KanjiStrokeData> = {};
     const missing: string[] = [];
     let withNumsCount = 0;
 
@@ -93,14 +93,14 @@ async function generate(): Promise<void> {
       if (parsed.nums.length > 0) {
         withNumsCount += 1;
       }
-      strokesByCode[code] = parsed;
+      strokesByCharacter[entry.character] = parsed;
     }
 
-    writeJson(PUBLIC_DATA_DIR, OUTPUT_FILE, strokesByCode);
+    writeJson(PUBLIC_DATA_DIR, OUTPUT_FILE, strokesByCharacter);
 
     const outputPath = path.join(PUBLIC_DATA_DIR, OUTPUT_FILE);
     const sizeKb = Math.round(fs.statSync(outputPath).size / 1024);
-    const writtenCount = Object.keys(strokesByCode).length;
+    const writtenCount = Object.keys(strokesByCharacter).length;
 
     process.stdout.write(
       `Generated public/data/${OUTPUT_FILE}\n` +

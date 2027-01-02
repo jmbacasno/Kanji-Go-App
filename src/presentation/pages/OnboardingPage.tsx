@@ -141,7 +141,7 @@ function StepProgressBar({ step }: { step: 2 | 3 | 4 }) {
           <div
             key={part}
             className={`h-1.5 rounded-full transition-colors ${
-              filled ? 'bg-[#A92F25]' : 'bg-muted'
+              filled ? 'bg-[#A92F25]' : 'bg-surface-high'
             }`}
           />
         );
@@ -362,19 +362,19 @@ export function OnboardingPage() {
         onPress={() => handleSelectGoal(goal.id)}
         className={`w-full h-auto min-h-[48px] px-4 py-3 text-left flex items-center justify-between gap-3 whitespace-normal ${
           isSelected
-            ? 'border-danger bg-[#A92F25]/8 text-foreground hover:bg-danger/12 hover:text-foreground'
-            : 'bg-card text-card-foreground hover:border-info'
+            ? 'border-danger bg-[#A92F25]/8 text-on-surface hover:bg-danger/12 hover:text-on-surface'
+            : 'bg-surface text-on-surface hover:border-info'
         }`}
       >
         <div className="min-w-0">
-          <div className="text-sm font-semibold leading-snug">{goal.label}</div>
-          <div className="text-xs font-normal text-muted-foreground leading-snug">
+          <div className="text-base font-semibold leading-snug">{goal.label}</div>
+          <div className="text-sm font-normal text-on-surface-subtle leading-snug">
             {goal.subtitle}
           </div>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <span className="font-mono text-xs tabular-nums text-info font-medium">
+          <span className="font-mono text-sm tabular-nums text-info font-medium">
             {count} kanji
           </span>
           <span
@@ -382,7 +382,7 @@ export function OnboardingPage() {
             className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors ${
               isSelected
                 ? 'border-danger bg-[#A92F25] text-white'
-                : 'border-border bg-transparent'
+                : 'border-outline-subtle bg-transparent'
             }`}
           >
             {isSelected && <Check className="w-3 h-3" strokeWidth={2.5} />}
@@ -404,7 +404,7 @@ export function OnboardingPage() {
         className={`relative h-[60px] w-full flex-col justify-center py-2 px-1 ${
           isKnown
             ? 'border-success bg-[#4C6632] text-white hover:bg-[#3F5628] hover:text-white'
-            : 'bg-card text-card-foreground hover:border-info'
+            : 'bg-surface text-on-surface hover:border-info'
         }`}
       >
         {isKnown && (
@@ -422,7 +422,7 @@ export function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-body flex flex-col items-center px-4 py-8 sm:py-12">
+    <div className="min-h-screen bg-surface-low text-on-surface font-body flex flex-col items-center px-4 py-8 sm:py-12">
       <main className="w-full max-w-2xl my-auto">
         {step > 1 && (
           <div className="flex items-center gap-3 mb-6">
@@ -431,7 +431,7 @@ export function OnboardingPage() {
               onPress={() =>
                 setStep(step === 4 ? 3 : step === 3 ? 2 : 1)
               }
-              className="min-h-[48px] px-3.5 text-sm font-medium shrink-0"
+              className="min-h-[48px] px-3.5 text-base font-medium shrink-0"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Back</span>
@@ -453,10 +453,10 @@ export function OnboardingPage() {
               </div>
 
               <div className="space-y-2">
-                <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+                <h1 className="font-display text-3xl font-bold tracking-tight text-on-surface">
                   漢字ゴー / Kanji Go
                 </h1>
-                <p className="text-base text-muted-foreground">
+                <p className="text-base text-on-surface-subtle">
                   Track every kanji you learn.
                 </p>
               </div>
@@ -465,7 +465,7 @@ export function OnboardingPage() {
             {importError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 p-3.5 rounded-lg border border-destructive/40 bg-destructive/10 text-sm text-destructive"
+                className="flex items-start gap-2.5 p-3.5 rounded-lg border border-danger/40 bg-danger/10 text-base text-danger"
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{importError}</span>
@@ -504,7 +504,7 @@ export function OnboardingPage() {
               </Button>
             </div>
 
-            <p className="text-center text-xs text-muted-foreground">
+            <p className="text-center text-sm text-on-surface-subtle">
               Your progress is saved on this device. No account needed.
             </p>
           </section>
@@ -520,10 +520,10 @@ export function OnboardingPage() {
             noValidate
           >
             <div className="space-y-1.5">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-on-surface">
                 About you
               </h1>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-base text-on-surface-subtle">
                 We&apos;ll use your name to personalize your study space.
               </p>
             </div>
@@ -568,7 +568,7 @@ export function OnboardingPage() {
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Button>
 
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="text-center text-sm text-on-surface-subtle">
                 Stored only on this device. You can edit this anytime in Settings.
               </p>
             </div>
@@ -579,11 +579,11 @@ export function OnboardingPage() {
           <section className="space-y-6">
             <div className="space-y-1.5">
               {trimmedName && (
-                <p className="text-sm font-medium text-info">
+                <p className="text-base font-medium text-info">
                   Nice to meet you, {trimmedName}!
                 </p>
               )}
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-on-surface">
                 What are you working towards?
               </h1>
             </div>
@@ -600,11 +600,11 @@ export function OnboardingPage() {
               <div className="flex items-center justify-between gap-2">
                 <FieldLabel
                   htmlFor="onboarding-daily-target"
-                  className="text-sm font-semibold"
+                  className="text-base font-semibold"
                 >
                   Daily kanji review target
                 </FieldLabel>
-                <span className="font-mono text-xs tabular-nums font-medium text-info">
+                <span className="font-mono text-sm tabular-nums font-medium text-info">
                   {dailyReviewTarget} / day
                 </span>
               </div>
@@ -622,10 +622,10 @@ export function OnboardingPage() {
                         setDailyTargetInput(String(val));
                         setDailyTargetError(null);
                       }}
-                      className={`min-h-[48px] font-mono text-sm font-medium tabular-nums ${
+                      className={`min-h-[48px] font-mono text-base font-medium tabular-nums ${
                         active
                           ? 'border-danger bg-danger/10 text-danger hover:bg-danger/15 hover:text-danger'
-                          : 'bg-card hover:border-info'
+                          : 'bg-surface hover:border-info'
                       }`}
                     >
                       {val}
@@ -678,7 +678,7 @@ export function OnboardingPage() {
                     }
                   }}
                   placeholder="1–50"
-                  className="min-h-[48px] px-2 font-mono text-sm text-center tabular-nums"
+                  className="min-h-[48px] px-2 font-mono text-base text-center tabular-nums"
                 />
               </div>
 
@@ -699,7 +699,7 @@ export function OnboardingPage() {
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Button>
 
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="text-center text-sm text-on-surface-subtle">
                 You can change this later in Settings.
               </p>
             </div>
@@ -709,10 +709,10 @@ export function OnboardingPage() {
         {step === 4 && (
           <section className="space-y-5">
             <div className="space-y-1">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-on-surface">
                 Tap the kanji you already know
               </h1>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-base text-on-surface-subtle">
                 We&apos;ll mark them mastered and spread their first reviews out.
               </p>
             </div>
@@ -740,22 +740,22 @@ export function OnboardingPage() {
                         onPress={() => handleSelectTab(tab.level)}
                         className={`h-auto min-h-[48px] min-w-0 px-1 py-1.5 flex-col gap-0.5 ${
                           isActive
-                            ? 'border-danger bg-danger/10 text-foreground hover:bg-danger/15'
-                            : 'bg-card text-muted-foreground hover:border-info'
+                            ? 'border-danger bg-danger/10 text-on-surface hover:bg-danger/15'
+                            : 'bg-surface text-on-surface-subtle hover:border-info'
                         }`}
                       >
                         <span
-                          className={`text-xs font-bold leading-none ${
-                            isActive ? 'text-[#A92F25]' : 'text-foreground'
+                          className={`text-sm font-bold leading-none ${
+                            isActive ? 'text-[#A92F25]' : 'text-on-surface'
                           }`}
                         >
                           {tab.level}
                         </span>
                         <span
-                          className={`font-mono text-[10px] sm:text-[11px] leading-none tabular-nums whitespace-nowrap ${
+                          className={`font-mono text-xs leading-none tabular-nums whitespace-nowrap ${
                             allSelected || tabSelected > 0
                               ? 'text-success font-medium'
-                              : 'text-muted-foreground'
+                              : 'text-on-surface-subtle'
                           }`}
                         >
                           {tabSelected}/{tab.items.length}
@@ -771,7 +771,7 @@ export function OnboardingPage() {
                       variant="outline"
                       isDisabled={allInActiveTabSelected}
                       onPress={() => handleSelectAllInTab(activeTabGroup.items)}
-                      className="min-h-[48px] px-3.5 border-success/40 text-xs font-medium text-success hover:bg-success/10"
+                      className="min-h-[48px] px-3.5 border-success/40 text-sm font-medium text-success hover:bg-success/10"
                     >
                       Select all {activeTabGroup.level}
                     </Button>
@@ -779,13 +779,13 @@ export function OnboardingPage() {
                       variant="outline"
                       isDisabled={activeTabSelectedCount === 0}
                       onPress={() => handleClearTab(activeTabGroup.items)}
-                      className="min-h-[48px] px-3.5 text-xs font-medium"
+                      className="min-h-[48px] px-3.5 text-sm font-medium"
                     >
                       Clear {activeTabGroup.level}
                     </Button>
                   </div>
 
-                  <span className="font-mono text-xs tabular-nums font-medium text-success shrink-0">
+                  <span className="font-mono text-sm tabular-nums font-medium text-success shrink-0">
                     {selectedIds.size} selected
                   </span>
                 </div>
@@ -819,7 +819,7 @@ export function OnboardingPage() {
                 onPress={() => {
                   void handleFinish([]);
                 }}
-                className="w-full min-h-[48px] px-5 text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="w-full min-h-[48px] px-5 text-base font-medium text-on-surface-subtle hover:text-on-surface"
               >
                 Skip for now
               </Button>

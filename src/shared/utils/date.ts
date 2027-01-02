@@ -81,3 +81,13 @@ export function plainDateKeyToLocalDate(dateKey: string): Date {
   const plain = toLocalPlainDate(dateKey);
   return new Date(plain.year, plain.month - 1, plain.day);
 }
+
+/**
+ * Parses a date/ISO timestamp string into epoch milliseconds, or returns null
+ * if missing or invalid.
+ */
+export function parseTimestamp(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}

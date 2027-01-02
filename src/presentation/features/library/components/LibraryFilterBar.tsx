@@ -71,7 +71,7 @@ export function LibraryFilterBar({
             }}
             className="w-auto shrink-0"
           >
-            <SelectTrigger className="h-9 px-3 text-xs font-medium bg-card">
+            <SelectTrigger className="h-9 px-3 text-sm font-medium bg-surface">
               <SelectValue />
             </SelectTrigger>
             <SelectPopover className="min-w-[180px]">
@@ -99,7 +99,7 @@ export function LibraryFilterBar({
             }}
             className="w-auto shrink-0"
           >
-            <SelectTrigger className="h-9 px-3 text-xs font-medium bg-card">
+            <SelectTrigger className="h-9 px-3 text-sm font-medium bg-surface">
               <SelectValue />
             </SelectTrigger>
             <SelectPopover className="min-w-[160px]">
@@ -130,7 +130,7 @@ export function LibraryFilterBar({
             }}
             className="w-auto shrink-0"
           >
-            <SelectTrigger className="h-9 px-3 text-xs font-medium bg-card">
+            <SelectTrigger className="h-9 px-3 text-sm font-medium bg-surface">
               <SelectValue />
             </SelectTrigger>
             <SelectPopover className="min-w-[180px]">
@@ -149,7 +149,7 @@ export function LibraryFilterBar({
           </Select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground ml-auto">
+        <div className="flex flex-wrap items-center gap-4 text-sm text-on-surface-subtle ml-auto">
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden="true"
@@ -167,7 +167,7 @@ export function LibraryFilterBar({
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="w-3.5 h-3.5 rounded-[4px] border border-border bg-card inline-block"
+              className="w-3.5 h-3.5 rounded-[4px] border border-outline-subtle bg-surface inline-block"
             />
             <span>New</span>
           </span>
@@ -191,7 +191,7 @@ export function LibraryFilterBar({
                     variant="outline"
                     size="sm"
                     onPress={() => onToggleComponent(key)}
-                    className="min-h-[32px] px-2.5 py-1 text-xs font-medium bg-card border-danger/40 text-danger"
+                    className="min-h-[32px] px-2.5 py-1 text-sm font-medium bg-surface border-danger/40 text-danger"
                   >
                     <span>
                       {opt
@@ -207,7 +207,7 @@ export function LibraryFilterBar({
 
           {(isSearchingAcrossAllLevels ||
             isFilteringComponentsAcrossAllLevels) && (
-            <span className="text-[11px] text-info ml-auto">
+            <span className="text-xs text-info ml-auto">
               {isSearchingAcrossAllLevels
                 ? 'Searching across all levels'
                 : 'Filtering by components across all levels'}

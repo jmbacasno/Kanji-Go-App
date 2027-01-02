@@ -34,7 +34,7 @@ const drawerOverlayVariants = cva(
 );
 
 const drawerContentVariants = cva(
-  'bg-popover text-popover-foreground border-border flex flex-col outline-none shadow-xl overflow-hidden',
+  'bg-surface text-on-surface border-outline-subtle flex flex-col outline-none shadow-xl overflow-hidden',
   {
     variants: {
       direction: {
@@ -109,7 +109,7 @@ function DrawerContent({
               {showHandle && (
                 <div
                   aria-hidden="true"
-                  className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted"
+                  className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-surface-high"
                 />
               )}
               {renderedChildren}
@@ -136,7 +136,7 @@ function DrawerBody({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="drawer-body"
       className={cn(
-        'flex-1 min-h-0 overflow-y-auto px-4 pb-4 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]',
+        'flex-1 min-h-0 overflow-y-auto px-4 pb-4 [scrollbar-width:thin] [scrollbar-color:var(--outline)_transparent]',
         className
       )}
       {...props}
@@ -159,7 +159,7 @@ function DrawerTitle({ className, ...props }: AriaHeadingProps) {
     <AriaHeading
       slot="title"
       data-slot="drawer-title"
-      className={cn('text-foreground text-base font-semibold leading-none', className)}
+      className={cn('text-on-surface text-lg font-semibold leading-none', className)}
       {...props}
     />
   );
@@ -169,7 +169,7 @@ function DrawerDescription({ className, ...props }: ComponentProps<'p'>) {
   return (
     <p
       data-slot="drawer-description"
-      className={cn('text-muted-foreground text-sm', className)}
+      className={cn('text-on-surface-subtle text-base', className)}
       {...props}
     />
   );

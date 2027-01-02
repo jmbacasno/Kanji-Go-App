@@ -1,10 +1,10 @@
-import type { KanjiProgressRecord } from '@/domain/entities/progress';
+import type { KanjiProgress } from '@/domain/entities/progress';
 
 export interface ProgressRepository {
-  getAll(): Promise<Record<string, KanjiProgressRecord>>;
-  getByCharacter(character: string): Promise<KanjiProgressRecord | null>;
-  save(record: KanjiProgressRecord): Promise<void>;
-  saveMany(records: KanjiProgressRecord[]): Promise<void>;
+  getAll(): Promise<Record<string, KanjiProgress>>;
+  getByCharacter(character: string): Promise<KanjiProgress | null>;
+  save(record: KanjiProgress): Promise<void>;
+  saveMany(records: KanjiProgress[]): Promise<void>;
   delete(character: string): Promise<void>;
   deleteMany(characters: string[]): Promise<void>;
   clear(): Promise<void>;

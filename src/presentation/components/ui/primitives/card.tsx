@@ -1,14 +1,28 @@
 import type { ComponentProps } from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/presentation/utils/cn';
 
-function Card({ className, ...props }: ComponentProps<'div'>) {
+const cardVariants = cva('text-on-surface flex flex-col gap-6 rounded-xl py-6', {
+  variants: {
+    variant: {
+      filled: 'bg-surface',
+      outlined: 'bg-surface-low border border-outline-subtle',
+    },
+  },
+  defaultVariants: {
+    variant: 'outlined',
+  },
+});
+
+export interface CardProps
+  extends ComponentProps<'div'>,
+    VariantProps<typeof cardVariants> {}
+
+function Card({ className, variant, ...props }: CardProps) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm',
-        className
-      )}
+      className={cn(cardVariants({ variant }), className)}
       {...props}
     />
   );
@@ -41,7 +55,7 @@ function CardDescription({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-description"
-      className={cn('text-muted-foreground text-sm', className)}
+      className={cn('text-on-surface-subtle text-base', className)}
       {...props}
     />
   );

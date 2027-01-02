@@ -106,30 +106,32 @@ function InnerRecallPad({
   onComplete,
 }: InnerRecallPadProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const { kanjiService } = useAppServices();
+  const { kanjiService, strokeService } = useAppServices();
   const { user } = useUserQuery();
   const soundEnabled = user.soundEnabled ?? true;
 
   const missingGroup = useMemo(() => {
     if (!missingComponentMode) return null;
-    if (targetGroupIndex !== undefined) {
+    const validIndices = strokeService.getValidComponentGroupIndices(
+      strokeData.groups,
+      strokeData.paths.length
+    );
+    if (
+      targetGroupIndex !== undefined &&
+      validIndices.includes(targetGroupIndex)
+    ) {
       const pinned = strokeData.groups?.[targetGroupIndex];
-      if (
-        pinned &&
-        pinned.strokeIndices.length >= 1 &&
-        pinned.strokeIndices.length < strokeData.paths.length
-      ) {
-        return pinned;
-      }
+      if (pinned) return pinned;
     }
     return selectMissingComponentGroup(
       strokeData.groups,
-      strokeData.paths.length,
+      validIndices,
       selectionSeed
     );
   }, [
     missingComponentMode,
     targetGroupIndex,
+    strokeService,
     strokeData.groups,
     strokeData.paths.length,
     selectionSeed,
@@ -366,7 +368,7 @@ function InnerRecallPad({
   const footer = (
     <>
       {isMissingMode && showPartClue && missingGroup?.element && (
-        <div className="w-full px-3 py-1.5 rounded-lg border border-stroke-hint/30 bg-stroke-hint/10 text-xs text-center text-stroke-hint">
+        <div className="w-full px-3 py-1.5 rounded-lg border border-info/30 bg-info/10 text-sm text-center text-info">
           Missing {formatGroupPositionLabel(missingGroup.position)}:{' '}
           <span className="font-display font-bold">{missingGroup.element}</span>
           {clueQuery.data?.meanings?.[0]
@@ -378,7 +380,7 @@ function InnerRecallPad({
       <div className="flex flex-col gap-2 w-full">
         <div className="flex items-center justify-between gap-2">
           <span
-            className="font-mono text-xs tabular-nums text-muted-foreground"
+            className="font-mono text-sm tabular-nums text-on-surface-subtle"
             aria-live="polite"
           >
             {matchedCount} / {totalTargetStrokes} strokes
@@ -392,7 +394,7 @@ function InnerRecallPad({
                 size="sm"
                 onPress={() => setShowPartClue((v) => !v)}
                 aria-pressed={showPartClue}
-                className="text-xs"
+                className="text-sm"
               >
                 <HelpCircle className="size-3.5" aria-hidden="true" />
                 <span>{showPartClue ? 'Hide' : 'Clue'}</span>
@@ -404,7 +406,7 @@ function InnerRecallPad({
               variant="outline"
               size="sm"
               onPress={handleReset}
-              className="text-xs"
+              className="text-sm"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
               <span>Reset</span>
@@ -413,14 +415,14 @@ function InnerRecallPad({
         </div>
 
         <div
-          className={`text-xs flex items-center gap-1.5 min-w-0 ${
+          className={`text-sm flex items-center gap-1.5 min-w-0 ${
             feedback.tone === 'success'
-              ? 'text-stroke-success font-medium'
+              ? 'text-success font-medium'
               : feedback.tone === 'error'
-                ? 'text-stroke-active'
+                ? 'text-danger'
                 : feedback.tone === 'hint'
-                  ? 'text-stroke-hint font-medium'
-                  : 'text-muted-foreground'
+                  ? 'text-info font-medium'
+                  : 'text-on-surface-subtle'
           }`}
         >
           {feedback.tone === 'success' && isComplete && (
@@ -463,9 +465,9 @@ function InnerRecallPad({
           width={missingBounds.width}
           height={missingBounds.height}
           rx={3}
-          fill="var(--stroke-active)"
+          fill="var(--danger)"
           fillOpacity="0.045"
-          stroke="var(--stroke-active)"
+          stroke="var(--danger)"
           strokeOpacity="0.35"
           strokeWidth="0.8"
           strokeDasharray="2.5 2"
@@ -477,7 +479,7 @@ function InnerRecallPad({
         <StrokePaths
           paths={anchorIndices.map((idx) => strokeData.paths[idx])}
           keyPrefix="recall-anchor"
-          stroke={isComplete ? 'var(--stroke-ink)' : 'var(--stroke-anchor)'}
+          stroke={isComplete ? 'var(--on-surface)' : 'color-mix(in oklch, var(--on-surface) 64%, transparent)'}
           strokeWidth={STROKE_WIDTH.base}
           className="pointer-events-none"
         />
@@ -487,7 +489,7 @@ function InnerRecallPad({
         <path
           d={targetPaths[matchedCount].d}
           {...STROKE_PATH_PROPS}
-          stroke="var(--stroke-hint)"
+          stroke="var(--info)"
           strokeOpacity="0.52"
           strokeWidth={STROKE_WIDTH.base}
           strokeDasharray="2.8 2.2"
@@ -498,7 +500,7 @@ function InnerRecallPad({
       <StrokePaths
         paths={targetPaths.slice(0, matchedCount)}
         keyPrefix="recall-matched"
-        stroke="var(--stroke-ink)"
+        stroke="var(--on-surface)"
         strokeWidth={STROKE_WIDTH.base}
       />
 
@@ -506,7 +508,7 @@ function InnerRecallPad({
         <path
           d={lastMissedPath}
           {...STROKE_PATH_PROPS}
-          stroke="var(--stroke-active)"
+          stroke="var(--danger)"
           strokeOpacity="0.42"
           strokeWidth={STROKE_WIDTH.missed}
           strokeDasharray="2 2"
@@ -527,7 +529,7 @@ function InnerRecallPad({
               x={startGuidePos.x}
               y={startGuidePos.y}
               angle={startGuideAngle}
-              color="var(--stroke-active)"
+              color="var(--danger)"
               radius={5.5}
             />
           </motion.g>
@@ -539,7 +541,7 @@ function InnerRecallPad({
           x={startGuidePos.x}
           y={startGuidePos.y}
           angle={startGuideAngle}
-          color={guidedMode ? 'var(--stroke-active)' : 'var(--stroke-hint)'}
+          color={guidedMode ? 'var(--danger)' : 'var(--info)'}
           radius={5.5}
         />
       )}
@@ -548,7 +550,7 @@ function InnerRecallPad({
         <path
           d={pointsToSvgPath(activeDraw)}
           {...STROKE_PATH_PROPS}
-          stroke="var(--stroke-ink)"
+          stroke="var(--on-surface)"
           strokeWidth={STROKE_WIDTH.base}
         />
       )}

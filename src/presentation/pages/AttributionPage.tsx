@@ -91,15 +91,6 @@ const ATTRIBUTION_GROUPS: readonly AttributionGroup[] = [
         licenseUrl: 'https://openfontlicense.org/',
       },
       {
-        id: 'kosugi-maru',
-        name: 'Kosugi Maru',
-        creator: 'MOTOYA',
-        description: 'Rounded typeface used for numbers, counters, and tabular values.',
-        projectUrl: 'https://fonts.google.com/specimen/Kosugi+Maru',
-        licenseLabel: 'Apache-2.0',
-        licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
-      },
-      {
         id: 'lxgw-wenkai-tc',
         name: 'LXGW WenKai TC',
         creator: 'LXGW',
@@ -109,20 +100,29 @@ const ATTRIBUTION_GROUPS: readonly AttributionGroup[] = [
         licenseUrl: 'https://openfontlicense.org/',
       },
       {
-        id: 'zen-maru-gothic',
-        name: 'Zen Maru Gothic',
-        creator: 'Yoshimichi Ohira',
-        description: 'Rounded Japanese sans-serif typeface used for body text and UI labels.',
-        projectUrl: 'https://fonts.google.com/specimen/Zen+Maru+Gothic',
+        id: 'noto-sans',
+        name: 'Noto Sans',
+        creator: 'Google',
+        description: 'Sans-serif typeface used for display text, headings, body copy, and UI labels.',
+        projectUrl: 'https://fonts.google.com/specimen/Noto+Sans',
         licenseLabel: 'SIL OFL 1.1',
         licenseUrl: 'https://openfontlicense.org/',
       },
       {
-        id: 'zen-old-mincho',
-        name: 'Zen Old Mincho',
-        creator: 'Yoshimichi Ohira',
-        description: 'Japanese serif typeface used for headings and display titles.',
-        projectUrl: 'https://fonts.google.com/specimen/Zen+Old+Mincho',
+        id: 'noto-sans-jp',
+        name: 'Noto Sans JP',
+        creator: 'Google',
+        description: 'Japanese sans-serif typeface paired with Noto Sans for headings, body text, and UI labels.',
+        projectUrl: 'https://fonts.google.com/specimen/Noto+Sans+JP',
+        licenseLabel: 'SIL OFL 1.1',
+        licenseUrl: 'https://openfontlicense.org/',
+      },
+      {
+        id: 'noto-sans-mono',
+        name: 'Noto Sans Mono',
+        creator: 'Google',
+        description: 'Monospace typeface used for numbers, counters, and tabular values.',
+        projectUrl: 'https://fonts.google.com/specimen/Noto+Sans+Mono',
         licenseLabel: 'SIL OFL 1.1',
         licenseUrl: 'https://openfontlicense.org/',
       },
@@ -145,7 +145,7 @@ const ATTRIBUTION_GROUPS: readonly AttributionGroup[] = [
         name: 'jsDelivr',
         creator: 'ProspectOne',
         description:
-          'Serves KanjiVG stroke SVG files before they are saved locally for offline use.',
+          'Serves Google Font files used when generating printable practice sheet PDFs.',
         projectUrl: 'https://www.jsdelivr.com/',
         licenseLabel: 'MIT',
         licenseUrl: 'https://github.com/jsdelivr/jsdelivr/blob/master/LICENSE',
@@ -239,7 +239,7 @@ const ATTRIBUTION_GROUPS: readonly AttributionGroup[] = [
 export function AttributionPage() {
   return (
     <div className="space-y-8">
-      <header className="border-b border-border pb-5">
+      <header className="border-b border-outline-subtle pb-5">
         <h1 className="font-display text-3xl font-bold tracking-tight text-balance">
           Open Source Attribution for Kanji Go
         </h1>
@@ -252,7 +252,7 @@ export function AttributionPage() {
           );
           return (
             <section key={group.title} className="space-y-3">
-              <h2 className="font-display text-xl font-bold text-foreground">
+              <h2 className="font-display text-xl font-bold text-on-surface">
                 {group.title}
               </h2>
 
@@ -263,17 +263,17 @@ export function AttributionPage() {
                       <AccordionTrigger className="font-display text-base font-semibold py-4">
                         {entry.name}
                       </AccordionTrigger>
-                      <AccordionContent className="text-sm">
+                      <AccordionContent className="text-base">
                         <div className="space-y-3">
-                          <p className="text-foreground/90 leading-relaxed">
+                          <p className="text-on-surface/90 leading-relaxed">
                             {entry.description}
                           </p>
 
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-sm text-on-surface-subtle">
                             By {entry.creator}
                           </p>
 
-                          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-medium">
+                          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm font-medium">
                             <a
                               href={entry.projectUrl}
                               target="_blank"
@@ -287,7 +287,7 @@ export function AttributionPage() {
                               href={entry.licenseUrl}
                               target="_blank"
                               rel="noreferrer noopener"
-                              className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:underline whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-sm"
+                              className="inline-flex items-center gap-1.5 text-on-surface-subtle hover:text-on-surface hover:underline whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-sm"
                             >
                               <span>{entry.licenseLabel}</span>
                               <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />

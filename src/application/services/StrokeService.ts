@@ -1,21 +1,52 @@
-import type { KanjiStrokeData } from '@/domain/entities/stroke';
+import type {
+  KanjiStrokeData,
+  KanjiStrokeGroup,
+} from '@/domain/entities/stroke';
 import type { StrokeProvider } from '@/application/ports/providers/StrokeProvider';
 import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
-
-function getKanjiCode(kanji: string): string | null {
-  const codePoint = kanji.codePointAt(0);
-  if (codePoint === undefined) return null;
-  return codePoint.toString(16).padStart(5, '0');
-}
+import { getValidComponentGroupIndices } from '@/domain/services/quizEngine';
+import { characterToHexCode } from '@/shared/utils/unicode';
 
 export class StrokeService {
+  private missingComponentEligiblePromise: Promise<ReadonlySet<string>> | null =
+    null;
+
   constructor(
     private readonly uow: UnitOfWork,
     private readonly strokeProvider: StrokeProvider
   ) {}
 
+  getValidComponentGroupIndices(
+    groups: readonly KanjiStrokeGroup[] | undefined,
+    totalStrokes: number
+  ): number[] {
+    return getValidComponentGroupIndices(groups, totalStrokes);
+  }
+
+  getMissingComponentEligibleCharacters(): Promise<ReadonlySet<string>> {
+    if (!this.missingComponentEligiblePromise) {
+      this.missingComponentEligiblePromise = this.strokeProvider
+        .getStrokeDataMap()
+        .then((strokeMap) => {
+          const eligible = new Set<string>();
+          if (!strokeMap) return eligible;
+          for (const [character, data] of Object.entries(strokeMap)) {
+            if (
+              getValidComponentGroupIndices(data.groups, data.paths.length)
+                .length > 0
+            ) {
+              eligible.add(character);
+            }
+          }
+          return eligible;
+        })
+        .catch(() => new Set<string>());
+    }
+    return this.missingComponentEligiblePromise;
+  }
+
   async getStrokes(character: string): Promise<KanjiStrokeData | null> {
-    const code = getKanjiCode(character);
+    const code = characterToHexCode(character);
     if (!code) return null;
 
     try {

@@ -1,4 +1,4 @@
-import { DEFAULT_USER, type UserRecord } from '@/domain/entities/user';
+import { DEFAULT_USER, type User } from '@/domain/entities/user';
 import type { UserRepository } from '@/application/ports/repositories/UserRepository';
 import { normalizeGoalType } from '@/domain/services/studyGoals';
 import {
@@ -7,8 +7,8 @@ import {
 } from '@/infrastructure/persistence/dexie/DexieClient';
 
 export function normalizeUser(
-  raw: Partial<UserRecord> | null | undefined
-): UserRecord {
+  raw: Partial<User> | null | undefined
+): User {
   return {
     displayName:
       typeof raw?.displayName === 'string'
@@ -45,7 +45,7 @@ export function normalizeUser(
 export class IndexedDbUserRepository implements UserRepository {
   constructor(private readonly db: DexieClient) {}
 
-  async get(): Promise<UserRecord> {
+  async get(): Promise<User> {
     const row = await this.db.user.get(SINGLETON_ROW_ID);
     if (!row) {
       return { ...DEFAULT_USER };
@@ -53,7 +53,7 @@ export class IndexedDbUserRepository implements UserRepository {
     return normalizeUser(row);
   }
 
-  async save(user: UserRecord): Promise<void> {
+  async save(user: User): Promise<void> {
     await this.db.user.put({
       id: SINGLETON_ROW_ID,
       ...normalizeUser(user),

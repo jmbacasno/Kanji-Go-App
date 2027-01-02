@@ -1,10 +1,10 @@
-import type { ThemePreference, UserRecord } from '@/domain/entities/user';
+import type { ThemePreference, User } from '@/domain/entities/user';
 import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
 import { normalizeGoalType } from '@/domain/services/studyGoals';
 
 export type UpdateUserInput = Partial<
   Pick<
-    UserRecord,
+    User,
     'displayName' | 'goalType' | 'dailyReviewTarget' | 'theme' | 'soundEnabled'
   >
 >;
@@ -12,13 +12,13 @@ export type UpdateUserInput = Partial<
 export class UserService {
   constructor(private readonly uow: UnitOfWork) {}
 
-  async get(): Promise<UserRecord> {
+  async get(): Promise<User> {
     return this.uow.user.get();
   }
 
-  async update(partial: UpdateUserInput): Promise<UserRecord> {
+  async update(partial: UpdateUserInput): Promise<User> {
     const current = await this.uow.user.get();
-    const nextUser: UserRecord = {
+    const nextUser: User = {
       ...current,
       displayName:
         partial.displayName !== undefined

@@ -45,7 +45,7 @@ function StrokePadGrid({ gridStyle }: { gridStyle: StrokePadGridStyle }) {
 
   if (gridStyle === 'line') {
     return (
-      <g stroke="var(--stroke-grid)" strokeWidth={GUIDE_STROKE_W} fill="none">
+      <g stroke="color-mix(in oklch, var(--on-surface) 14%, transparent)" strokeWidth={GUIDE_STROKE_W} fill="none">
         <line x1={mid} y1={0} x2={mid} y2={STROKE_VIEWBOX_SIZE} />
         <line x1={0} y1={mid} x2={STROKE_VIEWBOX_SIZE} y2={mid} />
       </g>
@@ -54,7 +54,7 @@ function StrokePadGrid({ gridStyle }: { gridStyle: StrokePadGridStyle }) {
 
   if (gridStyle === 'dotted') {
     return (
-      <g fill="var(--stroke-grid)">
+      <g fill="color-mix(in oklch, var(--on-surface) 14%, transparent)">
         <circle cx={mid} cy={mid} r={DOT_RADIUS} />
         {DOT_OFFSETS.map((offset) => {
           const d = offset * GRID_SCALE;
@@ -73,7 +73,7 @@ function StrokePadGrid({ gridStyle }: { gridStyle: StrokePadGridStyle }) {
 
   const crossHalf = 1.4 * GRID_SCALE;
   return (
-    <g stroke="var(--stroke-grid)" strokeWidth={GUIDE_STROKE_W} fill="none">
+    <g stroke="color-mix(in oklch, var(--on-surface) 14%, transparent)" strokeWidth={GUIDE_STROKE_W} fill="none">
       <line x1={mid - crossHalf} y1={mid} x2={mid + crossHalf} y2={mid} />
       <line x1={mid} y1={mid - crossHalf} x2={mid} y2={mid + crossHalf} />
       {CROSS_DASH_SEGMENTS.map(([from, to]) => {
@@ -141,8 +141,8 @@ export function StrokePadFrame({
       <div
         data-mode={mode}
         className={cn(
-          'relative w-full aspect-square bg-[var(--stroke-surface)] border border-border rounded-xl overflow-hidden',
-          isDraw && 'transition-colors hover:border-foreground/30',
+          'relative w-full aspect-square bg-surface border border-outline-subtle rounded-xl overflow-hidden',
+          isDraw && 'transition-colors hover:border-on-surface/30',
           canvasClassName
         )}
       >
@@ -196,16 +196,16 @@ export function StrokePadLoading({
     >
       <div
         className={cn(
-          '@container relative w-full aspect-square bg-[var(--stroke-surface)] border border-border rounded-xl flex flex-col items-center justify-center gap-2',
+          '@container relative w-full aspect-square bg-surface border border-outline-subtle rounded-xl flex flex-col items-center justify-center gap-2',
           canvasClassName
         )}
       >
         {character && (
-          <span className="font-display text-[clamp(1.75rem,30cqw,4rem)] leading-none font-bold text-muted-foreground/30 animate-pulse select-none">
+          <span className="font-display text-[clamp(1.75rem,30cqw,4rem)] leading-none font-bold text-on-surface-subtle/30 animate-pulse select-none">
             {character}
           </span>
         )}
-        <span className="text-xs text-muted-foreground text-center px-2">
+        <span className="text-sm text-on-surface-subtle text-center px-2">
           {message}
         </span>
       </div>
@@ -240,18 +240,18 @@ export function StrokePadError({
     >
       <div
         className={cn(
-          'relative w-full aspect-square bg-[var(--stroke-surface)] border border-border rounded-xl flex flex-col items-center justify-center gap-2.5 p-4 text-center',
+          'relative w-full aspect-square bg-surface border border-outline-subtle rounded-xl flex flex-col items-center justify-center gap-2.5 p-4 text-center',
           canvasClassName
         )}
       >
-        <AlertCircle className="w-5 h-5 text-stroke-active" aria-hidden="true" />
-        <p className="text-xs text-muted-foreground">{message}</p>
+        <AlertCircle className="w-5 h-5 text-danger" aria-hidden="true" />
+        <p className="text-sm text-on-surface-subtle">{message}</p>
         <Button
           type="button"
           variant="outline"
           size="sm"
           onPress={onRetry}
-          className="text-xs"
+          className="text-sm"
         >
           {retryLabel}
         </Button>

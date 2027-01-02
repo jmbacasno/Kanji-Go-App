@@ -7,8 +7,8 @@ import {
   type Grade,
 } from 'ts-fsrs';
 import type {
-  FsrsCardState,
-  KanjiProgressRecord,
+  FsrsCard,
+  KanjiProgress,
   MasteryStatus,
   ReviewRating,
 } from '@/domain/entities/progress';
@@ -26,10 +26,10 @@ export function isShortTermState(state: number | undefined): boolean {
   return state === State.Learning || state === State.Relearning;
 }
 
-export function getCardStage(fsrsState?: FsrsCardState): CardStage {
-  if (!fsrsState || fsrsState.state === State.New) return 'new';
-  if (fsrsState.state === State.Learning) return 'learning';
-  if (fsrsState.state === State.Relearning) return 'relearning';
+export function getCardStage(fsrsCard?: FsrsCard): CardStage {
+  if (!fsrsCard || fsrsCard.state === State.New) return 'new';
+  if (fsrsCard.state === State.Learning) return 'learning';
+  if (fsrsCard.state === State.Relearning) return 'relearning';
   return 'review';
 }
 
@@ -77,64 +77,43 @@ export function previewReview(
   };
 }
 
-export function serializeFsrsCard(card: Card): FsrsCardState {
+export function serializeFsrsCard(card: Card): FsrsCard {
   return {
-    due: card.due.toISOString(),
+    state: card.state,
+    dueAt: card.due.toISOString(),
+    lastReviewAt: card.last_review ? card.last_review.toISOString() : null,
+    intervalDays: card.scheduled_days,
     stability: card.stability,
     difficulty: card.difficulty,
-    scheduled_days: card.scheduled_days,
     reps: card.reps,
     lapses: card.lapses,
-    learning_steps: card.learning_steps,
-    state: card.state,
-    last_review: card.last_review ? card.last_review.toISOString() : undefined,
+    learningSteps: card.learning_steps,
   };
 }
 
-export function deserializeFsrsCard(snapshot: FsrsCardState): Card {
+export function deserializeFsrsCard(snapshot: FsrsCard): Card {
   return {
-    due: new Date(snapshot.due),
+    due: new Date(snapshot.dueAt),
     stability: snapshot.stability,
     difficulty: snapshot.difficulty,
-    scheduled_days: snapshot.scheduled_days,
+    scheduled_days: snapshot.intervalDays,
     reps: snapshot.reps,
     lapses: snapshot.lapses,
-    learning_steps: snapshot.learning_steps,
+    learning_steps: snapshot.learningSteps,
     state: snapshot.state as State,
-    last_review: snapshot.last_review ? new Date(snapshot.last_review) : undefined,
+    last_review: snapshot.lastReviewAt ? new Date(snapshot.lastReviewAt) : undefined,
   };
 }
 
 export function ensureFsrsCard(
-  record: KanjiProgressRecord,
+  record: KanjiProgress,
   now: Date = new Date()
 ): Card {
-  if (record.fsrs) {
-    return deserializeFsrsCard(record.fsrs);
+  if (record.fsrsCard) {
+    return deserializeFsrsCard(record.fsrsCard);
   }
 
-  if (record.status === 'new' || record.intervalDays <= 0) {
-    return createEmptyCard(now);
-  }
-
-  const intervalDays = Math.max(1, record.intervalDays);
-  const due = record.nextReviewAt ? new Date(record.nextReviewAt) : now;
-  const lastReview = record.lastReviewedAt
-    ? new Date(record.lastReviewedAt)
-    : new Date(now.getTime() - intervalDays * DAY_MS);
-
-  return {
-    ...createEmptyCard(now),
-    state: State.Review,
-    scheduled_days: intervalDays,
-    stability: intervalDays,
-    difficulty: 5,
-    reps: Math.max(1, record.attemptCount || record.correctCount || 1),
-    lapses: 0,
-    learning_steps: 0,
-    due,
-    last_review: lastReview,
-  };
+  return createEmptyCard(now);
 }
 
 export function createFsrsStateForManualStatus(
@@ -142,7 +121,7 @@ export function createFsrsStateForManualStatus(
   intervalDays: number,
   now: Date = new Date(),
   nextReviewAt?: string | null
-): FsrsCardState | undefined {
+): FsrsCard | undefined {
   if (status === 'new') {
     return undefined;
   }

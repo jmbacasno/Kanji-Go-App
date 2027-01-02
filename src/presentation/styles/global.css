@@ -1,0 +1,546 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme static {
+  --font-display: 'Noto Sans', 'Noto Sans JP', system-ui, sans-serif;
+  --font-heading: 'Noto Sans', 'Noto Sans JP', system-ui, sans-serif;
+  --font-body: 'Noto Sans', 'Noto Sans JP', system-ui, sans-serif;
+  --font-mono: 'Noto Sans Mono', monospace;
+  --font-kanji: 'Klee One', 'LXGW WenKai TC', serif;
+
+  /* Dark theme palette */
+  /* Surface colors */
+  --color-urushi: #1c1c1f;
+  --color-sumi: #232326;
+  --color-suzuri: #28282c;
+
+  /* Outline colors */
+  --color-ishi: #34343a;
+  --color-namari: #3e3e44;
+  --color-hai: #504f57;
+
+  /* Text colors */
+  --color-yuki: #fbfcfc;
+  --color-kumo: #c7cdd8;
+  --color-nezumi: #8a8f98;
+
+  /* Light theme palette */
+  /* Surface colors */
+  --color-shironeri: #fdfdfe;
+  --color-washi: #f7f6f7;
+  --color-gofun: #f3f1f3;
+
+  /* Outline colors */
+  --color-kiri: #e9e8ea;
+  --color-gin: #e4e2e4;
+  --color-suzu: #dcdbdd;
+
+  /* Text colors */
+  --color-kuro: #282a30;
+  --color-kasumi: #3c4149;
+  --color-usuzumi: #6f6e77;
+
+  /* Status palette */
+  /* Blue */
+  --color-umi: #23406B;
+  --color-sora: #6D94CE;
+  --color-sora-light: #A9C4EC;
+
+  /* Green */
+  --color-take: #2E7D5B;
+  --color-kusa: #57B389;
+
+  /* Red */
+  --color-beni: #A92F25;
+  --color-sango: #F06B68;
+  --color-tsubaki: #D95348;
+
+  /* Yellow */
+  --color-kuri: #92400E;
+  --color-yuzu: #FBBF24;
+
+  /* Kanji Go accent tokens */
+  --color-vermilion: #A92F25;
+  --color-indigo-jp: #23406B;
+  --color-matcha: #4C6632;
+}
+
+@theme inline {
+  /* Surfaces */
+  --color-surface-low: var(--surface-low);
+  --color-surface: var(--surface);
+  --color-surface-high: var(--surface-high);
+
+  /* Text on surfaces */
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-muted: var(--on-surface-muted);
+  --color-on-surface-subtle: var(--on-surface-subtle);
+
+  /* Outlines & focus ring */
+  --color-outline-subtle: var(--outline-subtle);
+  --color-outline: var(--outline);
+  --color-outline-strong: var(--outline-strong);
+  --color-ring: var(--ring);
+
+  /* Primary */
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+
+  /* Secondary */
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+
+  /* Accent */
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-container: var(--accent-container);
+  --color-on-accent-container: var(--on-accent-container);
+
+  /* Info */
+  --color-info: var(--info);
+  --color-on-info: var(--on-info);
+  --color-info-container: var(--info-container);
+  --color-on-info-container: var(--on-info-container);
+
+  /* Success */
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+
+  /* Danger */
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-danger-container: var(--danger-container);
+  --color-on-danger-container: var(--on-danger-container);
+
+  /* Warning */
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+
+  /* Charts */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Radius scale */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+}
+
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  /* Surfaces */
+  --surface-low: var(--color-shironeri);
+  --surface: var(--color-washi);
+  --surface-high: var(--color-gofun);
+
+  /* Text on surfaces */
+  --on-surface: var(--color-kuro);
+  --on-surface-muted: var(--color-kasumi);
+  --on-surface-subtle: var(--color-usuzumi);
+
+  /* Outlines & focus ring */
+  --outline-subtle: var(--color-kiri);
+  --outline: var(--color-gin);
+  --outline-strong: var(--color-suzu);
+  --ring: var(--color-suzu);
+
+  /* Primary */
+  --primary: var(--color-kuro);
+  --on-primary: var(--color-shironeri);
+  --primary-container: var(--color-gofun);
+  --on-primary-container: var(--color-kuro);
+
+  /* Secondary */
+  --secondary: var(--color-gofun);
+  --on-secondary: var(--color-kuro);
+  --secondary-container: var(--color-washi);
+  --on-secondary-container: var(--color-kasumi);
+
+  /* Accent */
+  --accent: var(--color-gofun);
+  --on-accent: var(--color-kuro);
+  --accent-container: var(--color-washi);
+  --on-accent-container: var(--color-kuro);
+
+  /* Info */
+  --info: var(--color-umi);
+  --on-info: var(--color-shironeri);
+  --info-container: color-mix(in oklch, var(--color-umi) 12%, transparent);
+  --on-info-container: var(--color-umi);
+
+  /* Success */
+  --success: var(--color-take);
+  --on-success: var(--color-shironeri);
+  --success-container: color-mix(in oklch, var(--color-take) 12%, transparent);
+  --on-success-container: var(--color-take);
+
+  /* Danger */
+  --danger: var(--color-beni);
+  --on-danger: var(--color-shironeri);
+  --danger-container: color-mix(in oklch, var(--color-beni) 12%, transparent);
+  --on-danger-container: var(--color-beni);
+
+  /* Warning */
+  --warning: var(--color-kuri);
+  --on-warning: var(--color-shironeri);
+  --warning-container: color-mix(in oklch, var(--color-kuri) 12%, transparent);
+  --on-warning-container: var(--color-kuri);
+
+  /* Charts */
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --surface-low: var(--color-urushi);
+  --surface: var(--color-sumi);
+  --surface-high: var(--color-suzuri);
+
+  /* Text on surfaces */
+  --on-surface: var(--color-yuki);
+  --on-surface-muted: var(--color-kumo);
+  --on-surface-subtle: var(--color-nezumi);
+
+  /* Outlines & focus ring */
+  --outline-subtle: var(--color-ishi);
+  --outline: var(--color-namari);
+  --outline-strong: var(--color-hai);
+  --ring: var(--color-hai);
+
+  /* Primary */
+  --primary: var(--color-yuki);
+  --on-primary: var(--color-urushi);
+  --primary-container: var(--color-suzuri);
+  --on-primary-container: var(--color-yuki);
+
+  /* Secondary */
+  --secondary: var(--color-suzuri);
+  --on-secondary: var(--color-yuki);
+  --secondary-container: var(--color-sumi);
+  --on-secondary-container: var(--color-kumo);
+
+  /* Accent */
+  --accent: var(--color-suzuri);
+  --on-accent: var(--color-yuki);
+  --accent-container: var(--color-sumi);
+  --on-accent-container: var(--color-yuki);
+
+  /* Info */
+  --info: var(--color-sora);
+  --on-info: var(--color-urushi);
+  --info-container: color-mix(in oklch, var(--color-sora) 16%, transparent);
+  --on-info-container: var(--color-sora-light);
+
+  /* Success */
+  --success: var(--color-kusa);
+  --on-success: var(--color-urushi);
+  --success-container: color-mix(in oklch, var(--color-kusa) 16%, transparent);
+  --on-success-container: var(--color-kusa);
+
+  /* Danger */
+  --danger: var(--color-sango);
+  --on-danger: var(--color-urushi);
+  --danger-container: color-mix(in oklch, var(--color-sango) 16%, transparent);
+  --on-danger-container: var(--color-sango);
+
+  /* Warning */
+  --warning: var(--color-yuzu);
+  --on-warning: var(--color-urushi);
+  --warning-container: color-mix(in oklch, var(--color-yuzu) 16%, transparent);
+  --on-warning-container: var(--color-yuzu);
+
+  /* Charts */
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+}
+
+@layer base {
+  * {
+    @apply border-outline-subtle outline-ring/50;
+  }
+
+  html {
+    background-color: var(--surface-low);
+    scrollbar-width: thin;
+    scrollbar-color: var(--outline) var(--surface-low);
+  }
+
+  body {
+    @apply bg-surface-low text-on-surface font-body antialiased;
+  }
+
+  .font-kanji {
+    font-synthesis-weight: none;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes rac-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rac-popover-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes rac-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rac-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rac-drawer-in-bottom {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes rac-drawer-out-bottom {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes rac-drawer-in-top {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes rac-drawer-out-top {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes rac-drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes rac-drawer-out-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes rac-drawer-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes rac-drawer-out-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rac-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rac-toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+[data-rac][data-entering] {
+  animation: rac-popover-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-rac][data-exiting] {
+  animation: rac-popover-out 100ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-alert-dialog-overlay][data-entering] {
+  animation: rac-fade-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-alert-dialog-overlay][data-exiting] {
+  animation: rac-fade-out 120ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-alert-dialog-content][data-entering] {
+  animation: rac-popover-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-alert-dialog-content][data-exiting] {
+  animation: rac-popover-out 120ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-drawer-overlay][data-entering],
+[data-sheet-overlay][data-entering] {
+  animation: rac-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-drawer-overlay][data-exiting],
+[data-sheet-overlay][data-exiting] {
+  animation: rac-fade-out 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-drawer-content][data-direction="bottom"][data-entering],
+[data-sheet-content][data-side="bottom"][data-entering] {
+  animation: rac-drawer-in-bottom 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-drawer-content][data-direction="bottom"][data-exiting],
+[data-sheet-content][data-side="bottom"][data-exiting] {
+  animation: rac-drawer-out-bottom 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-drawer-content][data-direction="top"][data-entering],
+[data-sheet-content][data-side="top"][data-entering] {
+  animation: rac-drawer-in-top 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-drawer-content][data-direction="top"][data-exiting],
+[data-sheet-content][data-side="top"][data-exiting] {
+  animation: rac-drawer-out-top 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-drawer-content][data-direction="left"][data-entering],
+[data-sheet-content][data-side="left"][data-entering] {
+  animation: rac-drawer-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-drawer-content][data-direction="left"][data-exiting],
+[data-sheet-content][data-side="left"][data-exiting] {
+  animation: rac-drawer-out-left 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-drawer-content][data-direction="right"][data-entering],
+[data-sheet-content][data-side="right"][data-entering] {
+  animation: rac-drawer-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-drawer-content][data-direction="right"][data-exiting],
+[data-sheet-content][data-side="right"][data-exiting] {
+  animation: rac-drawer-out-right 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-slot="toast"] {
+  animation: rac-toast-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-slot="toast"][data-exiting] {
+  animation: rac-toast-out 140ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanji-stroke-animate,
+  [data-rac][data-entering],
+  [data-rac][data-exiting],
+  [data-alert-dialog-overlay][data-entering],
+  [data-alert-dialog-overlay][data-exiting],
+  [data-alert-dialog-content][data-entering],
+  [data-alert-dialog-content][data-exiting],
+  [data-drawer-overlay][data-entering],
+  [data-drawer-overlay][data-exiting],
+  [data-drawer-content][data-entering],
+  [data-drawer-content][data-exiting],
+  [data-sheet-overlay][data-entering],
+  [data-sheet-overlay][data-exiting],
+  [data-sheet-content][data-entering],
+  [data-sheet-content][data-exiting],
+  [data-slot="toast"],
+  [data-slot="toast"][data-exiting] {
+    transition: none !important;
+    animation: none !important;
+  }
+}

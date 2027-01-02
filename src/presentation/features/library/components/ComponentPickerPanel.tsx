@@ -14,6 +14,7 @@ import {
 } from '@/presentation/components/ui/primitives';
 
 import { getComponentPosition } from '@/presentation/utils/componentFormatters';
+import { groupBy, indexBy } from '@/shared/utils/collections';
 
 interface ComponentPickerPanelProps {
   options: readonly LibraryComponentOption[];
@@ -80,7 +81,7 @@ export function ComponentPickerPanel({
   );
 
   const selectedOptions = useMemo(() => {
-    const byKey = new Map(options.map((opt) => [opt.component, opt]));
+    const byKey = indexBy(options, (opt) => opt.component);
     return selectedComponents.map((key) => {
       const found = byKey.get(key);
       return (
@@ -101,12 +102,7 @@ export function ComponentPickerPanel({
     const filtered = options.filter((opt) =>
       matchesComponentQuery(opt, filterText)
     );
-    const byStroke = new Map<number, LibraryComponentOption[]>();
-    for (const opt of filtered) {
-      const bucket = byStroke.get(opt.strokeCount);
-      if (bucket) bucket.push(opt);
-      else byStroke.set(opt.strokeCount, [opt]);
-    }
+    const byStroke = groupBy(filtered, (opt) => opt.strokeCount);
     return Array.from(byStroke.entries())
       .sort(([a], [b]) => a - b)
       .map(([strokes, items]) => ({ strokes, items }));
@@ -114,7 +110,7 @@ export function ComponentPickerPanel({
 
   return (
     <div className="space-y-3">
-      <InputGroup className="bg-background">
+      <InputGroup className="bg-surface-low">
         <InputGroupAddon align="inline-start">
           <Search className="size-3.5" aria-hidden="true" />
         </InputGroupAddon>
@@ -124,7 +120,7 @@ export function ComponentPickerPanel({
           onChange={(e) => setFilterText(e.target.value)}
           placeholder="Filter by part, meaning, or strokes..."
           aria-label="Filter components by symbol, meaning, or stroke count"
-          className="text-xs md:text-xs"
+          className="text-sm"
         />
         {filterText && (
           <InputGroupAddon align="inline-end">
@@ -140,7 +136,7 @@ export function ComponentPickerPanel({
       </InputGroup>
 
       {selectedOptions.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border bg-muted/60 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-outline-subtle bg-surface-high/60 text-sm">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {selectedOptions.map((opt) => (
               <Button
@@ -149,14 +145,14 @@ export function ComponentPickerPanel({
                 size="sm"
                 onPress={() => onToggle(opt.component)}
                 aria-label={`Remove component ${formatComponentChipLabel(opt)}`}
-                className="h-6 px-2 gap-1 font-display text-xs font-bold"
+                className="h-6 px-2 gap-1 font-display text-sm font-bold"
               >
                 <span>{formatComponentChipLabel(opt)}</span>
                 <X className="size-3" aria-hidden="true" />
               </Button>
             ))}
             {typeof matchCount === 'number' && (
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground ml-1">
+              <span className="font-mono text-xs tabular-nums text-on-surface-subtle ml-1">
                 {matchCount} kanji
               </span>
             )}
@@ -166,7 +162,7 @@ export function ComponentPickerPanel({
             variant="link"
             size="sm"
             onPress={onClear}
-            className="h-auto p-0 text-xs font-semibold text-destructive"
+            className="h-auto p-0 text-sm font-semibold text-danger"
           >
             Clear
           </Button>
@@ -174,13 +170,13 @@ export function ComponentPickerPanel({
       )}
 
       {groups.length === 0 ? (
-        <div className="py-6 text-center text-xs text-muted-foreground">
+        <div className="py-6 text-center text-sm text-on-surface-subtle">
           No components match &ldquo;{filterText.trim()}&rdquo;.
         </div>
       ) : (() => {
         const groupNodes = groups.map((group) => (
           <div key={group.strokes} className="space-y-1.5">
-            <div className="sticky top-0 z-10 py-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground bg-popover/95 backdrop-blur-xs">
+            <div className="sticky top-0 z-10 py-0.5 text-xs font-semibold tracking-wide text-on-surface-subtle bg-surface/95 backdrop-blur-xs">
               {group.strokes} {group.strokes === 1 ? 'stroke' : 'strokes'}
             </div>
             <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5">
@@ -209,16 +205,16 @@ export function ComponentPickerPanel({
                     aria-pressed={isSelected}
                     aria-label={titleText}
                     onPress={() => onToggle(opt.component)}
-                    className="h-auto min-h-[52px] px-1 py-1.5 flex flex-col items-center justify-center gap-0.5"
+                    className="h-auto min-h-[56px] px-1 py-1.5 flex flex-col items-center justify-center gap-1"
                   >
                     <span className="font-kanji text-lg font-bold leading-none">
                       {opt.display}
                     </span>
                     <span
-                      className={`font-mono text-[9px] tabular-nums leading-none ${
+                      className={`font-mono text-xs tabular-nums leading-none ${
                         isSelected
-                          ? 'text-primary-foreground/80'
-                          : 'text-muted-foreground'
+                          ? 'text-on-primary/80'
+                          : 'text-on-surface-subtle'
                       }`}
                     >
                       {position ? `${position}·${opt.count}` : opt.count}

@@ -1,7 +1,7 @@
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type {
   BoardSummary,
-  KanjiProgressRecord,
+  KanjiProgress,
   MasteryStatus,
   ReviewRating,
 } from '@/domain/entities/progress';
@@ -12,29 +12,24 @@ import {
 } from '@/domain/services/reviewScheduler';
 import { createFsrsStateForManualStatus } from '@/domain/services/scheduler';
 
-export function createDefaultKanjiRecord(character: string): KanjiProgressRecord {
+export function createDefaultKanjiRecord(character: string): KanjiProgress {
   return {
     character,
-    status: 'new',
-    correctCount: 0,
-    attemptCount: 0,
-    intervalDays: 0,
-    nextReviewAt: null,
-    lastReviewedAt: null,
+    masteryStatus: 'new',
+    isInStudyList: false,
     lastPracticedAt: null,
-    inStudyList: false,
   };
 }
 
 export function getKanjiRecord(
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   character: string
-): KanjiProgressRecord {
+): KanjiProgress {
   return progress[character] ?? createDefaultKanjiRecord(character);
 }
 
 export function isKanjiDue(
-  record: KanjiProgressRecord,
+  record: KanjiProgress,
   now: Date = new Date()
 ): boolean {
   return isReviewDue(record, now);
@@ -42,7 +37,7 @@ export function isKanjiDue(
 
 export function computeBoardSummary(
   kanjiList: KanjiEntry[],
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   now: Date = new Date()
 ): BoardSummary {
   let statusNew = 0;
@@ -53,12 +48,12 @@ export function computeBoardSummary(
 
   for (const item of kanjiList) {
     const rec = getKanjiRecord(progress, item.character);
-    if (rec.status === 'mastered') mastered += 1;
-    else if (rec.status === 'learning') learning += 1;
+    if (rec.masteryStatus === 'mastered') mastered += 1;
+    else if (rec.masteryStatus === 'learning') learning += 1;
     else statusNew += 1;
 
     if (isKanjiDue(rec, now)) dueCount += 1;
-    if (rec.inStudyList) studyListCount += 1;
+    if (rec.isInStudyList) studyListCount += 1;
   }
 
   const total = kanjiList.length;
@@ -88,68 +83,49 @@ export function spreadReviewDays(
 }
 
 export function computeManualStatusRecord(
-  prev: KanjiProgressRecord,
+  prev: KanjiProgress,
   status: MasteryStatus,
   now: Date = new Date()
-): KanjiProgressRecord {
-  const nowIso = now.toISOString();
-
+): KanjiProgress {
   if (status === 'new') {
     return {
       ...prev,
-      status: 'new',
-      correctCount: 0,
-      intervalDays: 0,
-      nextReviewAt: null,
-      lastReviewedAt: null,
-      fsrs: undefined,
+      masteryStatus: 'new',
+      fsrsCard: undefined,
     };
   }
 
   if (status === 'learning') {
-    const nextReviewAt = prev.inStudyList
-      ? prev.status === 'learning' && prev.nextReviewAt
-        ? prev.nextReviewAt
-        : addLocalDaysIso(now, 0)
-      : null;
-    if (prev.status === 'learning' && prev.nextReviewAt === nextReviewAt) {
+    if (prev.masteryStatus === 'learning') {
       return prev;
     }
     return {
       ...prev,
-      status: 'learning',
-      correctCount: prev.status === 'learning' ? prev.correctCount : 0,
-      intervalDays: prev.status === 'learning' ? prev.intervalDays : 0,
-      nextReviewAt,
-      lastReviewedAt: prev.inStudyList ? nowIso : prev.lastReviewedAt,
-      fsrs: prev.inStudyList && prev.status === 'learning' ? prev.fsrs : undefined,
+      masteryStatus: 'learning',
+      fsrsCard: undefined,
     };
   }
 
-  const nextInterval = Math.max(7, prev.intervalDays);
-  const nextReview = addLocalDaysIso(now, 14);
+  const nextInterval = Math.max(7, prev.fsrsCard?.intervalDays ?? 0);
+  const nextReviewDue = addLocalDaysIso(now, 14);
   return {
     ...prev,
-    status: 'mastered',
-    correctCount: prev.correctCount,
-    intervalDays: nextInterval,
-    nextReviewAt: nextReview,
-    lastReviewedAt: nowIso,
-    fsrs: createFsrsStateForManualStatus(
+    masteryStatus: 'mastered',
+    fsrsCard: createFsrsStateForManualStatus(
       'mastered',
       nextInterval,
       now,
-      nextReview
+      nextReviewDue
     ),
   };
 }
 
 export function scheduleNextReview(
-  prev: KanjiProgressRecord,
+  prev: KanjiProgress,
   rating: ReviewRating,
   now: Date = new Date(),
   isRetry: boolean = false
-): KanjiProgressRecord {
+): KanjiProgress {
   return scheduleFlashcardReview(prev, rating, { now, isRetry });
 }
 

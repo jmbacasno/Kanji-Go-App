@@ -8,8 +8,8 @@ import { ScannerService } from '@/application/services/ScannerService';
 import { StrokeService } from '@/application/services/StrokeService';
 import { StudyDashboardService } from '@/application/services/StudyDashboardService';
 import { UserService } from '@/application/services/UserService';
-import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import { DEFAULT_USER, type UserRecord } from '@/domain/entities/user';
+import type { KanjiProgress } from '@/domain/entities/progress';
+import { DEFAULT_USER, type User } from '@/domain/entities/user';
 import { createDefaultKanjiRecord } from '@/domain/services/kanjiEngine';
 import { bundledKanjiStrokeProvider } from '@/infrastructure/external/BundledKanjiStrokeProvider';
 import { createUnitOfWork } from '@/infrastructure/persistence/unitOfWork';
@@ -17,8 +17,8 @@ import { seedDatabase } from '@/infrastructure/seeds/seedDatabase';
 
 export interface AppServices {
   initialize: () => Promise<void>;
-  defaultUser: UserRecord;
-  createDefaultProgressRecord: (character: string) => KanjiProgressRecord;
+  defaultUser: User;
+  createDefaultProgressRecord: (character: string) => KanjiProgress;
   progressService: ProgressService;
   reviewService: ReviewService;
   onboardingService: OnboardingService;

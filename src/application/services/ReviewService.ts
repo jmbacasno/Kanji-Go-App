@@ -1,5 +1,5 @@
-import type { ActivityLogRecord } from '@/domain/entities/activity';
-import type { KanjiProgressRecord, ReviewRating } from '@/domain/entities/progress';
+import type { KanjiProgress, ReviewRating } from '@/domain/entities/progress';
+import type { ReviewLog } from '@/domain/entities/reviewLog';
 import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
 import {
   createDefaultKanjiRecord,
@@ -9,9 +9,7 @@ import {
   DEFAULT_REVIEW_DAILY_LIMIT,
   advanceReviewQueue,
   computeReviewDayState,
-  increaseDailyReviewLimit,
   previewFlashcardRatings,
-  recordDailyReviewedKanji,
   type RatingPreview,
   type ReviewDayState,
   type ReviewQueueItem,
@@ -21,34 +19,41 @@ import {
   isShortTermState,
   type CardStage,
 } from '@/domain/services/scheduler';
-import { toLocalDateKey } from '@/shared/utils/date';
 
 export { getCardStage, type CardStage };
 
 export interface ReviewAnswerSnapshot {
   character: string;
-  dateKey: string;
   wasRetry: boolean;
-  previousProgress: KanjiProgressRecord | null;
-  previousActivityLog: ActivityLogRecord | null;
+  previousProgress: KanjiProgress | null;
+  reviewLogId?: number;
 }
 
 export interface SubmitReviewResult {
   snapshot: ReviewAnswerSnapshot;
-  updatedProgress: KanjiProgressRecord;
-  updatedActivityLog: ActivityLogRecord;
+  updatedProgress: KanjiProgress;
   staysInSession: boolean;
   scheduledMinutes: number;
+  recordedDurationMs?: number;
 }
 
 export class ReviewService {
   constructor(private readonly uow: UnitOfWork) {}
 
+  async getAllReviewLogs(): Promise<ReviewLog[]> {
+    return this.uow.reviewLogs.getAll();
+  }
+
+  async getReviewLogsByCharacter(character: string): Promise<ReviewLog[]> {
+    return this.uow.reviewLogs.getByCharacter(character);
+  }
+
   async getReviewDayState(now: Date = new Date()): Promise<ReviewDayState> {
-    const [allKanji, progress, activityLogs, user] = await Promise.all([
+    const [allKanji, progress, reviewLogs, quizHistory, user] = await Promise.all([
       this.uow.kanji.getAll(),
       this.uow.progress.getAll(),
-      this.uow.activity.getAll(),
+      this.uow.reviewLogs.getAll(),
+      this.uow.quizHistory.getAll(),
       this.uow.user.get(),
     ]);
 
@@ -62,13 +67,14 @@ export class ReviewService {
       progress,
       goalType: user.goalType,
       dailyLimit,
-      activityLogs,
+      reviewLogs,
+      quizHistory,
       now,
     });
   }
 
   previewRatings(
-    record: KanjiProgressRecord,
+    record: KanjiProgress,
     now: Date = new Date()
   ): Record<ReviewRating, RatingPreview> {
     return previewFlashcardRatings(record, now);
@@ -86,32 +92,20 @@ export class ReviewService {
   async submitAnswer(
     character: string,
     rating: ReviewRating,
-    isRetry: boolean = false
+    isRetry: boolean = false,
+    durationMs?: number
   ): Promise<SubmitReviewResult> {
     return this.uow.transaction(async () => {
-      const todayKey = toLocalDateKey();
-      const [existingProgress, existingLog] = await Promise.all([
-        this.uow.progress.getByCharacter(character),
-        this.uow.activity.getByDateKey(todayKey),
-      ]);
+      const existingProgress = await this.uow.progress.getByCharacter(character);
 
       const snapshot: ReviewAnswerSnapshot = {
         character,
-        dateKey: todayKey,
         wasRetry: isRetry,
         previousProgress: existingProgress
           ? {
               ...existingProgress,
-              fsrs: existingProgress.fsrs
-                ? { ...existingProgress.fsrs }
-                : undefined,
-            }
-          : null,
-        previousActivityLog: existingLog
-          ? {
-              ...existingLog,
-              reviewedCharacters: existingLog.reviewedCharacters
-                ? [...existingLog.reviewedCharacters]
+              fsrsCard: existingProgress.fsrsCard
+                ? { ...existingProgress.fsrsCard }
                 : undefined,
             }
           : null,
@@ -120,46 +114,49 @@ export class ReviewService {
       const now = new Date();
       const prev = existingProgress ?? createDefaultKanjiRecord(character);
       const updatedProgress = scheduleNextReview(prev, rating, now, false);
-      const staysInSession = isShortTermState(updatedProgress.fsrs?.state);
+      const staysInSession = isShortTermState(updatedProgress.fsrsCard?.state);
       const scheduledMinutes =
-        staysInSession && updatedProgress.nextReviewAt
+        staysInSession && updatedProgress.fsrsCard?.dueAt
           ? Math.max(
               1,
               Math.round(
-                (Date.parse(updatedProgress.nextReviewAt) - now.getTime()) /
+                (Date.parse(updatedProgress.fsrsCard.dueAt) - now.getTime()) /
                   60_000
               )
             )
-          : updatedProgress.intervalDays * 1440;
+          : (updatedProgress.fsrsCard?.intervalDays ?? 0) * 1440;
 
-      const prevLog = existingLog ?? {
-        dateKey: todayKey,
-        reviewedCount: 0,
-        learnedCount: 0,
-      };
-      const nextReviewedCharacters = recordDailyReviewedKanji(
-        prevLog,
+      const recordedDurationMs =
+        durationMs !== undefined && Number.isFinite(durationMs) && durationMs >= 0
+          ? Math.round(durationMs)
+          : undefined;
+
+      const reviewLogEntry: Omit<ReviewLog, 'id'> = {
         character,
-        todayKey,
-        false
-      );
-      const updatedActivityLog: ActivityLogRecord = {
-        ...prevLog,
-        reviewedCount: prevLog.reviewedCount + 1,
-        reviewedCharacters: nextReviewedCharacters,
+        rating,
+        reviewedAt: now.getTime(),
+        isRetry,
+        stateBefore: prev.fsrsCard?.state ?? 0,
+        intervalBefore: prev.fsrsCard?.intervalDays ?? 0,
+        intervalAfter: updatedProgress.fsrsCard?.intervalDays ?? 0,
+        ...(recordedDurationMs !== undefined
+          ? { durationMs: recordedDurationMs }
+          : {}),
       };
 
-      await Promise.all([
+      const [, reviewLogId] = await Promise.all([
         this.uow.progress.save(updatedProgress),
-        this.uow.activity.save(updatedActivityLog),
+        this.uow.reviewLogs.add(reviewLogEntry),
       ]);
+
+      snapshot.reviewLogId = reviewLogId;
 
       return {
         snapshot,
         updatedProgress,
-        updatedActivityLog,
         staysInSession,
         scheduledMinutes,
+        recordedDurationMs,
       };
     });
   }
@@ -170,26 +167,10 @@ export class ReviewService {
         snapshot.previousProgress
           ? this.uow.progress.save(snapshot.previousProgress)
           : this.uow.progress.deleteMany([snapshot.character]),
-        snapshot.previousActivityLog
-          ? this.uow.activity.save(snapshot.previousActivityLog)
-          : this.uow.activity.delete(snapshot.dateKey),
+        snapshot.reviewLogId !== undefined
+          ? this.uow.reviewLogs.delete(snapshot.reviewLogId)
+          : Promise.resolve(),
       ]);
     });
-  }
-
-  async increaseDailyLimit(amount: number): Promise<ActivityLogRecord> {
-    const safeAmount = Number.isFinite(amount)
-      ? Math.max(1, Math.floor(amount))
-      : 1;
-    const todayKey = toLocalDateKey();
-    const existingLog = await this.uow.activity.getByDateKey(todayKey);
-    const updatedLog = increaseDailyReviewLimit(
-      existingLog,
-      safeAmount,
-      todayKey
-    );
-
-    await this.uow.activity.save(updatedLog);
-    return updatedLog;
   }
 }

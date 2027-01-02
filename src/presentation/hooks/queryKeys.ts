@@ -3,7 +3,7 @@ export const queryKeys = {
   user: ['user'] as const,
   kanjiAll: ['kanji-all'] as const,
   progressAll: ['progress-all'] as const,
-  activityLogs: ['activity-logs'] as const,
+  reviewLogs: ['review-logs'] as const,
   quizHistory: ['quiz-history'] as const,
   onboardingGoals: ['onboarding-goal-options'] as const,
   homeOverview: ['home-overview'] as const,
@@ -12,4 +12,5 @@ export const queryKeys = {
   kanjiLibrary: ['kanji-library'] as const,
   scanner: ['scanner-analysis'] as const,
   strokes: (kanji: string) => ['strokes', kanji] as const,
+  missingComponentEligible: ['missing-component-eligible'] as const,
 };

@@ -1,11 +1,15 @@
-import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type { GoalType, KanjiEntry } from '@/domain/entities/kanji';
 import type {
-  KanjiProgressRecord,
+  KanjiProgress,
   MasteryStatus,
   ReviewRating,
 } from '@/domain/entities/progress';
-import { computeStreakStats } from '@/domain/services/homeStats';
+import type { QuizLog } from '@/domain/entities/quiz';
+import type { ReviewLog } from '@/domain/entities/reviewLog';
+import {
+  computeStreakStats,
+  deriveDailyActivity,
+} from '@/domain/services/homeStats';
 import {
   ensureFsrsCard,
   getCardStage,
@@ -18,6 +22,7 @@ import { getCumulativeKanjiForGoal } from '@/domain/services/studyGoals';
 import {
   addDaysToDateKey,
   addLocalCalendarDaysIso,
+  parseTimestamp,
   toLocalDateKey,
 } from '@/shared/utils/date';
 
@@ -69,9 +74,10 @@ export interface ReviewDayState {
   status: ReviewDayStatus;
   todayKey: string;
   dailyLimit: number;
-  extraLimit: number;
-  effectiveDailyLimit: number;
   reviewedTodayCount: number;
+  reviewedTodayTotal: number;
+  reviewedTodayDurationMs: number;
+  reviewedTodayAvgDurationMs: number | null;
   remainingLimit: number;
   startedCount: number;
   totalDueCount: number;
@@ -93,67 +99,21 @@ export function addLocalDaysIso(now: Date, days: number): string {
   return addLocalCalendarDaysIso(now, days);
 }
 
-export function getDailyReviewedIds(
-  activityLog: ActivityLogRecord | null | undefined
-): string[] {
-  if (!activityLog?.reviewedCharacters) {
-    return [];
-  }
-  return Array.from(new Set(activityLog.reviewedCharacters));
-}
-
-export function getDailyExtraLimit(
-  activityLog: ActivityLogRecord | null | undefined
-): number {
-  const raw = activityLog?.extraReviewLimit ?? 0;
-  return Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
-}
-
-export function increaseDailyReviewLimit(
-  activityLog: ActivityLogRecord | null | undefined,
-  amount: number,
-  todayKey: string = toLocalDateKey()
-): ActivityLogRecord {
-  const currentExtra = getDailyExtraLimit(activityLog);
-  const safeAmount = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
-  return {
-    dateKey: activityLog?.dateKey ?? todayKey,
-    reviewedCount: activityLog?.reviewedCount ?? 0,
-    learnedCount: activityLog?.learnedCount ?? 0,
-    reviewedCharacters: getDailyReviewedIds(activityLog),
-    extraReviewLimit: currentExtra + safeAmount,
-    dailyKanjiPick: activityLog?.dailyKanjiPick ?? null,
-  };
-}
-
-export function recordDailyReviewedKanji(
-  activityLog: ActivityLogRecord | null | undefined,
-  character: string,
-  todayKey: string = toLocalDateKey(),
-  isRetry: boolean = false
-): string[] {
-  void todayKey;
-  const current = getDailyReviewedIds(activityLog);
-  if (isRetry || current.includes(character)) {
-    return current;
-  }
-  return [...current, character];
-}
-
 export function isReviewDue(
-  record: KanjiProgressRecord | undefined,
+  record: KanjiProgress | undefined,
   now: Date = new Date()
 ): boolean {
-  if (!record || !record.inStudyList) return false;
-  if (!record.nextReviewAt) return true;
-  const dueKey = toLocalDateKey(record.nextReviewAt);
+  if (!record || !record.isInStudyList) return false;
+  const dueIso = record.fsrsCard?.dueAt;
+  if (!dueIso) return true;
+  const dueKey = toLocalDateKey(dueIso);
   const todayKey = toLocalDateKey(now);
   return dueKey <= todayKey;
 }
 
 export function buildReviewQueue(
   allKanji: readonly KanjiEntry[],
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   limit: number = DEFAULT_REVIEW_DAILY_LIMIT,
   now: Date = new Date()
 ): KanjiEntry[] {
@@ -165,8 +125,8 @@ export function buildReviewQueue(
     isReviewDue(progress[k.character], now)
   );
 
-  const getStageRank = (rec: KanjiProgressRecord | undefined): number => {
-    const stage = getCardStage(rec?.fsrs);
+  const getStageRank = (rec: KanjiProgress | undefined): number => {
+    const stage = getCardStage(rec?.fsrsCard);
     if (stage === 'learning' || stage === 'relearning') return 0;
     if (stage === 'review') return 1;
     return 2;
@@ -182,18 +142,18 @@ export function buildReviewQueue(
     }
 
     if (rankA === 0) {
-      const tsA = recA?.nextReviewAt ? Date.parse(recA.nextReviewAt) : 0;
-      const tsB = recB?.nextReviewAt ? Date.parse(recB.nextReviewAt) : 0;
+      const tsA = parseTimestamp(recA?.fsrsCard?.dueAt) ?? 0;
+      const tsB = parseTimestamp(recB?.fsrsCard?.dueAt) ?? 0;
       if (tsA !== tsB) return tsA - tsB;
     } else if (rankA === 1) {
-      const keyA = recA?.nextReviewAt ? toLocalDateKey(recA.nextReviewAt) : todayKey;
-      const keyB = recB?.nextReviewAt ? toLocalDateKey(recB.nextReviewAt) : todayKey;
+      const keyA = recA?.fsrsCard?.dueAt ? toLocalDateKey(recA.fsrsCard.dueAt) : todayKey;
+      const keyB = recB?.fsrsCard?.dueAt ? toLocalDateKey(recB.fsrsCard.dueAt) : todayKey;
       if (keyA !== keyB) {
         return keyA.localeCompare(keyB);
       }
 
-      const tsA = recA?.nextReviewAt ? Date.parse(recA.nextReviewAt) : Number.MAX_SAFE_INTEGER;
-      const tsB = recB?.nextReviewAt ? Date.parse(recB.nextReviewAt) : Number.MAX_SAFE_INTEGER;
+      const tsA = parseTimestamp(recA?.fsrsCard?.dueAt) ?? Number.MAX_SAFE_INTEGER;
+      const tsB = parseTimestamp(recB?.fsrsCard?.dueAt) ?? Number.MAX_SAFE_INTEGER;
       if (tsA !== tsB) {
         return tsA - tsB;
       }
@@ -234,7 +194,7 @@ function compareLearningOrder(a: KanjiEntry, b: KanjiEntry): number {
 export function selectSuggestedNewKanji(
   allKanji: readonly KanjiEntry[],
   goalType: GoalType,
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   limit: number = 6
 ): KanjiEntry[] {
   const safeLimit = Math.max(0, limit);
@@ -256,8 +216,8 @@ export function selectSuggestedNewKanji(
   const studyListNew = allKanji
     .filter(
       (k) =>
-        progress[k.character]?.inStudyList === true &&
-        (progress[k.character]?.status ?? 'new') === 'new'
+        progress[k.character]?.isInStudyList === true &&
+        (progress[k.character]?.masteryStatus ?? 'new') === 'new'
     )
     .sort(compareLearningOrder);
   pushUnique(studyListNew);
@@ -266,8 +226,8 @@ export function selectSuggestedNewKanji(
     const goalNew = getCumulativeKanjiForGoal(goalType, allKanji)
       .filter(
         (k) =>
-          (progress[k.character]?.status ?? 'new') === 'new' &&
-          !progress[k.character]?.inStudyList
+          (progress[k.character]?.masteryStatus ?? 'new') === 'new' &&
+          !progress[k.character]?.isInStudyList
       )
       .sort(compareLearningOrder);
     pushUnique(goalNew);
@@ -279,14 +239,14 @@ export function selectSuggestedNewKanji(
 export function selectNextNewKanji(
   allKanji: readonly KanjiEntry[],
   goalType: GoalType,
-  progress: Record<string, KanjiProgressRecord>
+  progress: Record<string, KanjiProgress>
 ): KanjiEntry | null {
   return selectSuggestedNewKanji(allKanji, goalType, progress, 1)[0] ?? null;
 }
 
 export function computeReviewForecast(
   allKanji: readonly KanjiEntry[],
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   days: number = 7,
   now: Date = new Date()
 ): ReviewForecastDay[] {
@@ -300,8 +260,8 @@ export function computeReviewForecast(
 
   for (const entry of allKanji) {
     const rec = progress[entry.character];
-    if (!rec || !rec.inStudyList) continue;
-    const dueKey = rec.nextReviewAt ? toLocalDateKey(rec.nextReviewAt) : todayKey;
+    if (!rec || !rec.isInStudyList) continue;
+    const dueKey = rec.fsrsCard?.dueAt ? toLocalDateKey(rec.fsrsCard.dueAt) : todayKey;
     const bucketKey = dueKey <= todayKey ? todayKey : dueKey;
     if (counts.has(bucketKey)) {
       counts.set(bucketKey, (counts.get(bucketKey) ?? 0) + 1);
@@ -322,7 +282,7 @@ export function computeReviewForecast(
 
 export function computeStudyListBreakdown(
   allKanji: readonly KanjiEntry[],
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   now: Date = new Date()
 ): StudyListBreakdown {
   const todayKey = toLocalDateKey(now);
@@ -337,21 +297,22 @@ export function computeStudyListBreakdown(
 
   for (const entry of allKanji) {
     const rec = progress[entry.character];
-    if (!rec || !rec.inStudyList) continue;
+    if (!rec || !rec.isInStudyList) continue;
     total += 1;
 
-    if (rec.status === 'mastered') {
+    if (rec.masteryStatus === 'mastered') {
       masteredCount += 1;
-    } else if (rec.status === 'learning') {
+    } else if (rec.masteryStatus === 'learning') {
       learningCount += 1;
     } else {
       unstartedCount += 1;
     }
 
-    if (!rec.nextReviewAt) {
+    const dueIso = rec.fsrsCard?.dueAt;
+    if (!dueIso) {
       dueTodayCount += 1;
     } else {
-      const dueKey = toLocalDateKey(rec.nextReviewAt);
+      const dueKey = toLocalDateKey(dueIso);
       if (dueKey < todayKey) {
         overdueCount += 1;
       } else if (dueKey === todayKey) {
@@ -359,8 +320,9 @@ export function computeStudyListBreakdown(
       }
     }
 
-    if (rec.intervalDays > 0) {
-      intervalSum += rec.intervalDays;
+    const intervalDays = rec.fsrsCard?.intervalDays ?? 0;
+    if (intervalDays > 0) {
+      intervalSum += intervalDays;
       intervalCount += 1;
     }
   }
@@ -379,7 +341,7 @@ export function computeStudyListBreakdown(
 
 export function getNextReviewSummary(
   allKanji: readonly KanjiEntry[],
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   now: Date = new Date()
 ): { dateKey: string | null; count: number } {
   const todayKey = toLocalDateKey(now);
@@ -388,8 +350,9 @@ export function getNextReviewSummary(
 
   for (const k of allKanji) {
     const rec = progress[k.character];
-    if (!rec || !rec.inStudyList || !rec.nextReviewAt) continue;
-    const dateKey = toLocalDateKey(rec.nextReviewAt);
+    const dueIso = rec?.fsrsCard?.dueAt;
+    if (!rec || !rec.isInStudyList || !dueIso) continue;
+    const dateKey = toLocalDateKey(dueIso);
     if (dateKey > todayKey) {
       futureCounts.set(dateKey, (futureCounts.get(dateKey) ?? 0) + 1);
       if (earliestFuture === null || dateKey < earliestFuture) {
@@ -410,7 +373,7 @@ export function getNextReviewSummary(
 
 export function getNextReviewDateKey(
   allKanji: readonly KanjiEntry[],
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   now: Date = new Date()
 ): string | null {
   return getNextReviewSummary(allKanji, progress, now).dateKey;
@@ -418,10 +381,11 @@ export function getNextReviewDateKey(
 
 export function computeReviewDayState(params: {
   allKanji: readonly KanjiEntry[];
-  progress: Record<string, KanjiProgressRecord>;
+  progress: Record<string, KanjiProgress>;
   goalType: GoalType;
   dailyLimit?: number;
-  activityLogs?: Record<string, ActivityLogRecord>;
+  reviewLogs?: readonly ReviewLog[];
+  quizHistory?: readonly QuizLog[];
   streakDays?: number;
   now?: Date;
 }): ReviewDayState {
@@ -430,22 +394,39 @@ export function computeReviewDayState(params: {
     progress,
     goalType,
     dailyLimit = DEFAULT_REVIEW_DAILY_LIMIT,
-    activityLogs,
+    reviewLogs,
+    quizHistory,
     streakDays,
     now = new Date(),
   } = params;
 
   const todayKey = toLocalDateKey(now);
-  const todayLog = activityLogs?.[todayKey];
   const baseDailyLimit = Math.max(1, dailyLimit || DEFAULT_REVIEW_DAILY_LIMIT);
-  const extraLimit = getDailyExtraLimit(todayLog);
-  const effectiveDailyLimit = baseDailyLimit + extraLimit;
-  const reviewedTodayIds = getDailyReviewedIds(todayLog);
-  const reviewedTodayCount = reviewedTodayIds.length;
-  const remainingLimit = Math.max(0, effectiveDailyLimit - reviewedTodayCount);
+  const todayReviewLogs = (reviewLogs ?? []).filter(
+    (log) => toLocalDateKey(new Date(log.reviewedAt)) === todayKey
+  );
+  const reviewedTodayCount = new Set(
+    todayReviewLogs.filter((log) => !log.isRetry).map((log) => log.character)
+  ).size;
+  const reviewedTodayTotal = todayReviewLogs.length;
+  const durationLogs = todayReviewLogs.filter(
+    (log): log is ReviewLog & { durationMs: number } =>
+      typeof log.durationMs === 'number' &&
+      Number.isFinite(log.durationMs) &&
+      log.durationMs >= 0
+  );
+  const reviewedTodayDurationMs = durationLogs.reduce(
+    (sum, log) => sum + log.durationMs,
+    0
+  );
+  const reviewedTodayAvgDurationMs =
+    durationLogs.length > 0
+      ? Math.round(reviewedTodayDurationMs / durationLogs.length)
+      : null;
+  const remainingLimit = Math.max(0, baseDailyLimit - reviewedTodayCount);
 
   const startedCount = allKanji.reduce((count, k) => {
-    return progress[k.character]?.inStudyList ? count + 1 : count;
+    return progress[k.character]?.isInStudyList ? count + 1 : count;
   }, 0);
 
   const allDueEntries = buildReviewQueue(
@@ -459,10 +440,10 @@ export function computeReviewDayState(params: {
   // In Anki, cards currently in learning/relearning steps bypass the daily cap
   // so learners can finish graduating cards they already started.
   const inProgressLearning = allDueEntries.filter((k) =>
-    isShortTermState(progress[k.character]?.fsrs?.state)
+    isShortTermState(progress[k.character]?.fsrsCard?.state)
   );
   const nonLearningDue = allDueEntries.filter(
-    (k) => !isShortTermState(progress[k.character]?.fsrs?.state)
+    (k) => !isShortTermState(progress[k.character]?.fsrsCard?.state)
   );
   const dueWithinLimitEntries = [
     ...inProgressLearning,
@@ -471,7 +452,7 @@ export function computeReviewDayState(params: {
 
   const dueStageCounts: ReviewStageCounts = dueWithinLimitEntries.reduce(
     (acc, entry) => {
-      const stage = getCardStage(progress[entry.character]?.fsrs);
+      const stage = getCardStage(progress[entry.character]?.fsrsCard);
       if (stage === 'learning' || stage === 'relearning') {
         acc.learningCount += 1;
       } else if (stage === 'review') {
@@ -491,8 +472,11 @@ export function computeReviewDayState(params: {
   const studyListBreakdown = computeStudyListBreakdown(allKanji, progress, now);
 
   const computedStreak =
-    activityLogs !== undefined
-      ? computeStreakStats(activityLogs, todayKey).streakDays
+    reviewLogs !== undefined || quizHistory !== undefined
+      ? computeStreakStats(
+          deriveDailyActivity(reviewLogs ?? [], quizHistory ?? []),
+          todayKey
+        ).streakDays
       : streakDays ?? 0;
 
   let status: ReviewDayStatus;
@@ -510,9 +494,10 @@ export function computeReviewDayState(params: {
     status,
     todayKey,
     dailyLimit: baseDailyLimit,
-    extraLimit,
-    effectiveDailyLimit,
     reviewedTodayCount,
+    reviewedTodayTotal,
+    reviewedTodayDurationMs,
+    reviewedTodayAvgDurationMs,
     remainingLimit,
     startedCount,
     totalDueCount,
@@ -561,7 +546,7 @@ function toRatingPreview(
 }
 
 export function previewFlashcardRatings(
-  record: KanjiProgressRecord,
+  record: KanjiProgress,
   now: Date = new Date()
 ): Record<ReviewRating, RatingPreview> {
   const card = ensureFsrsCard(record, now);
@@ -576,13 +561,12 @@ export function previewFlashcardRatings(
 }
 
 export function scheduleFlashcardReview(
-  prev: KanjiProgressRecord,
+  prev: KanjiProgress,
   rating: ReviewRating,
   options?: { isRetry?: boolean; now?: Date }
-): KanjiProgressRecord {
+): KanjiProgress {
   void options?.isRetry;
   const now = options?.now ?? new Date();
-  const nowIso = now.toISOString();
   const currentCard = ensureFsrsCard(prev, now);
   const nextCard = review(currentCard, rating, now);
   const serializedCard = serializeFsrsCard(nextCard);
@@ -591,48 +575,38 @@ export function scheduleFlashcardReview(
   if (staysInShortTerm) {
     return {
       ...prev,
-      status: 'learning',
-      correctCount: rating === 'again' ? 0 : prev.correctCount,
-      attemptCount: prev.attemptCount + 1,
-      intervalDays: 0,
-      nextReviewAt: nextCard.due.toISOString(),
-      lastReviewedAt: nowIso,
-      fsrs: serializedCard,
+      masteryStatus: 'learning',
+      fsrsCard: serializedCard,
     };
   }
 
   const nextInterval = Math.max(1, Math.round(nextCard.scheduled_days));
+  const alignedCard = {
+    ...serializedCard,
+    intervalDays: nextInterval,
+    dueAt: addLocalDaysIso(now, nextInterval),
+  };
 
   if (rating === 'again') {
     return {
       ...prev,
-      status: 'learning',
-      correctCount: 0,
-      attemptCount: prev.attemptCount + 1,
-      intervalDays: nextInterval,
-      nextReviewAt: addLocalDaysIso(now, nextInterval),
-      lastReviewedAt: nowIso,
-      fsrs: serializedCard,
+      masteryStatus: 'learning',
+      fsrsCard: alignedCard,
     };
   }
 
-  const nextStreak = prev.correctCount + 1;
   const nextStatus: MasteryStatus =
-    prev.status === 'mastered' ||
-    nextStreak >= MASTERED_STREAK_THRESHOLD ||
-    (rating === 'easy' && nextInterval >= 7)
+    prev.masteryStatus === 'mastered' ||
+    (rating === 'easy' && nextInterval >= 7) ||
+    nextInterval >= 14 ||
+    (nextCard.lapses === 0 && nextCard.reps >= MASTERED_STREAK_THRESHOLD)
       ? 'mastered'
       : 'learning';
 
   return {
     ...prev,
-    status: nextStatus,
-    correctCount: nextStreak,
-    attemptCount: prev.attemptCount + 1,
-    intervalDays: nextInterval,
-    nextReviewAt: addLocalDaysIso(now, nextInterval),
-    lastReviewedAt: nowIso,
-    fsrs: serializedCard,
+    masteryStatus: nextStatus,
+    fsrsCard: alignedCard,
   };
 }
 

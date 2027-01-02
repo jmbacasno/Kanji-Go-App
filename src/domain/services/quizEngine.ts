@@ -3,7 +3,7 @@ import type {
   KanjiEntry,
   KanjiWord,
 } from '@/domain/entities/kanji';
-import type { KanjiProgressRecord } from '@/domain/entities/progress';
+import type { KanjiProgress } from '@/domain/entities/progress';
 import type {
   KanjiChoiceQuestion,
   MissingComponentQuestion,
@@ -17,7 +17,7 @@ import type {
 } from '@/domain/entities/quiz';
 import type { KanjiStrokeGroup } from '@/domain/entities/stroke';
 import { getKanjiRecord } from '@/domain/services/kanjiEngine';
-import { shuffleArray } from '@/shared/utils/collections';
+import { indexBy, shuffleArray } from '@/shared/utils/collections';
 
 export const DECK_QUIZ_TYPES: readonly QuizQuestionType[] = [
   'kanji-to-meaning',
@@ -39,24 +39,29 @@ const WORD_QUESTION_TYPES = new Set<QuizQuestionType>([
 
 export function isKanjiEligibleForQuestionType(
   entry: KanjiEntry,
-  type: QuizQuestionType
+  type: QuizQuestionType,
+  missingComponentEligibleCharacters?: ReadonlySet<string>
 ): boolean {
   if (WORD_QUESTION_TYPES.has(type)) {
     return entry.words.length >= 1;
   }
   if (type === 'missing-component') {
-    // selectMissingComponentGroup also requires at least 3 total strokes.
-    return entry.components.length > 1 && entry.strokeCount >= 3;
+    return missingComponentEligibleCharacters?.has(entry.character) ?? false;
   }
   return true;
 }
 
 export function isKanjiEligibleForMode(
   entry: KanjiEntry,
-  mode: QuizMode
+  mode: QuizMode,
+  missingComponentEligibleCharacters?: ReadonlySet<string>
 ): boolean {
   if (mode === 'mixed') return true;
-  return isKanjiEligibleForQuestionType(entry, mode);
+  return isKanjiEligibleForQuestionType(
+    entry,
+    mode,
+    missingComponentEligibleCharacters
+  );
 }
 
 function pickUniqueDistractors(
@@ -365,7 +370,7 @@ function buildReadingToWordQuestion(
 
 export function filterQuizPool(
   allKanji: readonly KanjiEntry[],
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   poolFilter: QuizPoolFilter,
   jlptLevels?: readonly JlptLevel[]
 ): KanjiEntry[] {
@@ -378,7 +383,7 @@ export function filterQuizPool(
 
   if (poolFilter === 'study-list') {
     return levelFiltered.filter(
-      (k) => getKanjiRecord(progress, k.character).inStudyList
+      (k) => getKanjiRecord(progress, k.character).isInStudyList
     );
   }
   if (
@@ -387,7 +392,7 @@ export function filterQuizPool(
     poolFilter === 'mastered'
   ) {
     return levelFiltered.filter(
-      (k) => getKanjiRecord(progress, k.character).status === poolFilter
+      (k) => getKanjiRecord(progress, k.character).masteryStatus === poolFilter
     );
   }
   return [...levelFiltered];
@@ -395,13 +400,15 @@ export function filterQuizPool(
 
 export function filterEligibleQuizPool(
   allKanji: readonly KanjiEntry[],
-  progress: Record<string, KanjiProgressRecord>,
+  progress: Record<string, KanjiProgress>,
   poolFilter: QuizPoolFilter,
   mode: QuizMode,
-  jlptLevels?: readonly JlptLevel[]
+  jlptLevels?: readonly JlptLevel[],
+  missingComponentEligibleCharacters?: ReadonlySet<string>
 ): KanjiEntry[] {
   return filterQuizPool(allKanji, progress, poolFilter, jlptLevels).filter(
-    (entry) => isKanjiEligibleForMode(entry, mode)
+    (entry) =>
+      isKanjiEligibleForMode(entry, mode, missingComponentEligibleCharacters)
   );
 }
 
@@ -440,12 +447,19 @@ function pickQuestionTypeForEntry(
   entry: KanjiEntry,
   rotatedTypes: readonly QuizQuestionType[],
   index: number,
-  mode: QuizMode
+  mode: QuizMode,
+  missingComponentEligibleCharacters?: ReadonlySet<string>
 ): QuizQuestionType {
   if (mode !== 'mixed') return mode;
   for (let offset = 0; offset < rotatedTypes.length; offset += 1) {
     const candidate = rotatedTypes[(index + offset) % rotatedTypes.length];
-    if (isKanjiEligibleForQuestionType(entry, candidate)) {
+    if (
+      isKanjiEligibleForQuestionType(
+        entry,
+        candidate,
+        missingComponentEligibleCharacters
+      )
+    ) {
       return candidate;
     }
   }
@@ -455,22 +469,30 @@ function pickQuestionTypeForEntry(
 function buildQuestionsForMode(
   selectedEntries: readonly KanjiEntry[],
   allKanji: readonly KanjiEntry[],
-  mode: QuizMode
+  mode: QuizMode,
+  missingComponentEligibleCharacters?: ReadonlySet<string>
 ): QuizQuestion[] {
   const rotatedTypes = shuffleArray(DECK_QUIZ_TYPES);
   return selectedEntries.map((entry, index) => {
-    const qType = pickQuestionTypeForEntry(entry, rotatedTypes, index, mode);
+    const qType = pickQuestionTypeForEntry(
+      entry,
+      rotatedTypes,
+      index,
+      mode,
+      missingComponentEligibleCharacters
+    );
     return buildQuestionForEntry(entry, allKanji, qType, index);
   });
 }
 
 export function buildDeckQuizQuestions(params: {
   allKanji: readonly KanjiEntry[];
-  progress: Record<string, KanjiProgressRecord>;
+  progress: Record<string, KanjiProgress>;
   poolFilter: QuizPoolFilter;
   jlptLevels?: readonly JlptLevel[];
   mode: QuizMode;
   questionCount: number;
+  missingComponentEligibleCharacters?: ReadonlySet<string>;
 }): QuizQuestion[] {
   if (params.allKanji.length < 4 || params.questionCount <= 0) return [];
 
@@ -479,12 +501,18 @@ export function buildDeckQuizQuestions(params: {
     params.progress,
     params.poolFilter,
     params.mode,
-    params.jlptLevels
+    params.jlptLevels,
+    params.missingComponentEligibleCharacters
   );
   if (pool.length === 0) return [];
 
   const selectedEntries = shuffleArray(pool).slice(0, params.questionCount);
-  return buildQuestionsForMode(selectedEntries, params.allKanji, params.mode);
+  return buildQuestionsForMode(
+    selectedEntries,
+    params.allKanji,
+    params.mode,
+    params.missingComponentEligibleCharacters
+  );
 }
 
 export function buildKanjiPracticeQuestions(
@@ -524,22 +552,31 @@ export function buildRetryQuizQuestions(params: {
   allKanji: readonly KanjiEntry[];
   characters: readonly string[];
   mode: QuizMode;
+  missingComponentEligibleCharacters?: ReadonlySet<string>;
 }): QuizQuestion[] {
   const uniqueCharacters = Array.from(new Set(params.characters));
   if (uniqueCharacters.length === 0 || params.allKanji.length < 4) return [];
 
-  const byCharacter = new Map<string, KanjiEntry>(
-    params.allKanji.map((k) => [k.character, k])
-  );
+  const byCharacter = indexBy(params.allKanji, (k) => k.character);
   const selectedEntries = shuffleArray(
     uniqueCharacters
       .map((ch) => byCharacter.get(ch))
       .filter(
         (entry): entry is KanjiEntry =>
-          entry !== undefined && isKanjiEligibleForMode(entry, params.mode)
+          entry !== undefined &&
+          isKanjiEligibleForMode(
+            entry,
+            params.mode,
+            params.missingComponentEligibleCharacters
+          )
       )
   );
   if (selectedEntries.length === 0) return [];
 
-  return buildQuestionsForMode(selectedEntries, params.allKanji, params.mode);
+  return buildQuestionsForMode(
+    selectedEntries,
+    params.allKanji,
+    params.mode,
+    params.missingComponentEligibleCharacters
+  );
 }

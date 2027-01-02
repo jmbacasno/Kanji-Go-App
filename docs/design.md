@@ -15,7 +15,7 @@ public/data/
   kanjiComponents.json       # jmdict-simplified KRADFILE kanji decomposition mapping
 src/
   domain/                    # Zero external, React, DOM, UI copy, or storage imports
-    entities/                # kanji, progress, user, activity, quiz, stroke
+    entities/                # kanji, progress, user, quiz, reviewLog, stroke
     services/                # Pure business rules & FSRS scheduling
   application/               # Imports domain only
     dtos/                    # BackupFileDto.ts (JSON backup schema & validation)
@@ -25,23 +25,23 @@ src/
     services/                # KanjiService, StrokeService, StudyDashboardService, ScannerService, ProgressService, ReviewService, OnboardingService, QuizService, BackupService, UserService
   infrastructure/            # Persistence, external clients, and dataset seeders
     persistence/
-      dexie/                 # DexieClient and IndexedDb repositories (Kanji, Radicals, Components, Progress, Activity, QuizHistory, StrokeCache, User)
+      dexie/                 # DexieClient and IndexedDb repositories (Kanji, Radicals, Components, Progress, QuizHistory, ReviewLogs, StrokeCache, User)
       unitOfWork.ts          # Wires Dexie repositories into UnitOfWork
-    external/                # KanjiVgCdnClient (implements StrokeProvider)
+    external/                # BundledKanjiStrokeProvider (implements StrokeProvider)
     seeds/                   # seedDatabase, seedKanji, seedRadicals, seedComponents
   presentation/              # Consumes repository-backed application services via React Context; type-only imports from domain
     pages/                   # HomePage, KanjiListPage, KanjiDetailPage, SettingsPage, CreditsPage, OnboardingPage, ReviewPage, QuizPage, ScannerPage
-    components/              # AppShell, StatusIndicator, Stroke players/pads, QuizQuestionCard, StudyStatsSection, ExtraReviewLimitPicker
+    components/              # AppShell, StatusIndicator, Stroke players/pads, QuizQuestionCard, StudyStatsSection
       ui/
         primitives/          # shadcn-styled React Aria primitives (button, card, field, input, input-group, select)
     hooks/                   # useAppServices, useAppData, useStudyMutations, queryKeys, useFocusNow, useQuizSession, useStrokes, soundEffects
     stores/                  # useUiStore (Zustand store for ephemeral UI state like library filters/scroll)
     utils/                   # cn, goalUi, studyFormatters, quizUi, themeHint, geometry, strokeMatcher, svgPathSampler
     context/                 # AppServicesContext & AppServicesProvider (DI-only container)
-  styles/
-    global.css               # Tailwind v4 + shadcn default oklch theme tokens & React Aria animations
+    styles/
+      global.css             # Tailwind v4 + shadcn default oklch theme tokens & React Aria animations
   shared/                    # Pure general utilities shared across layers (no layer/React/DOM/storage imports)
-    utils/                   # collections (shuffleArray), date (toLocalDateKey)
+    utils/                   # collections (shuffleArray, groupBy, indexBy, countBy), date (toLocalDateKey, parseTimestamp), unicode (hex code helpers)
   composition.ts             # Composition root factory wiring repositories & application services
   main.tsx                   # Entry point bootstrapping QueryClientProvider & AppServicesProvider
 ```
@@ -67,8 +67,8 @@ flowchart LR
   AppServices --> UoW["application/ports/repositories/UnitOfWork"]
   AppServices --> StrokePort["application/ports/providers/StrokeProvider"]
   UoW -. implemented by .-> PersistenceUoW["infrastructure/persistence/unitOfWork.ts"]
-  StrokePort -. implemented by .-> CdnClient["external/KanjiVgCdnClient (KanjiVG CDN)"]
-  PersistenceUoW --> IDB["persistence/dexie/* (Kanji, Progress, Activity, QuizHistory, StrokeCache, User)"]
+  StrokePort -. implemented by .-> StrokeBundle["external/BundledKanjiStrokeProvider (/data/kanji-strokes.json)"]
+  PersistenceUoW --> IDB["persistence/dexie/* (Kanji, Progress, QuizHistory, ReviewLogs, StrokeCache, User)"]
   IDB --> DexieClient["DexieClient (IndexedDB + meta)"]
   Comp --> Seeds["infrastructure/seeds/* (startup seedDatabase)"]
   Seeds --> IDB
@@ -122,21 +122,10 @@ erDiagram
   }
   KANJI_PROGRESS {
     string character PK
-    string status
-    number correctCount
-    number attemptCount
-    number intervalDays
-    string nextReviewAt
-    string lastReviewedAt
-    boolean inStudyList
-  }
-  ACTIVITY_LOGS {
-    string dateKey PK
-    number reviewedCount
-    number learnedCount
-    json reviewedCharacters
-    number extraReviewLimit
-    string dailyKanjiPick
+    string masteryStatus
+    boolean isInStudyList
+    string lastPracticedAt
+    json fsrsCard
   }
   QUIZ_HISTORY {
     number id PK
@@ -147,6 +136,17 @@ erDiagram
     boolean isCorrect
     number answeredAt
   }
+  REVIEW_LOGS {
+    number id PK
+    string character
+    string rating
+    number reviewedAt
+    boolean isRetry
+    number stateBefore
+    number intervalBefore
+    number intervalAfter
+    number durationMs
+  }
   STROKE_CACHE {
     string character PK
     string code
@@ -155,7 +155,7 @@ erDiagram
     string cachedAt
   }
 
-  USER ||--o{ ACTIVITY_LOGS : configures_daily_limit
   USER ||--o{ KANJI_PROGRESS : configures_target
   KANJI ||--o{ QUIZ_HISTORY : tracks_answers
+  KANJI ||--o{ REVIEW_LOGS : logs_reviews
 ```

@@ -5,7 +5,7 @@ import type {
   KanjiFilterQuery,
 } from '@/domain/entities/kanji';
 import type { UnitOfWork } from '@/application/ports/repositories/UnitOfWork';
-import { buildFilteredKanjiResult } from '@/domain/services/kanjiLibraryEngine';
+import { filterKanjiLibrary } from '@/domain/services/kanjiLibrary/kanjiFilters';
 
 export class KanjiService {
   constructor(private readonly uow: UnitOfWork) {}
@@ -38,21 +38,16 @@ export class KanjiService {
   }
 
   async getWithFilters(filters: KanjiFilterQuery): Promise<FilteredKanjiResult> {
-    const [
-      kanjiList,
-      componentList,
-      kanjiComponentsList,
-      progress,
-      user,
-    ] = await Promise.all([
-      this.uow.kanji.getAll(),
-      this.uow.components.getAllComponents(),
-      this.uow.components.getAllKanjiComponents(),
-      this.uow.progress.getAll(),
-      this.uow.user.get(),
-    ]);
+    const [kanjiList, componentList, kanjiComponentsList, progress, user] =
+      await Promise.all([
+        this.uow.kanji.getAll(),
+        this.uow.components.getAllComponents(),
+        this.uow.components.getAllKanjiComponents(),
+        this.uow.progress.getAll(),
+        this.uow.user.get(),
+      ]);
 
-    return buildFilteredKanjiResult({
+    return filterKanjiLibrary({
       kanjiList,
       componentList,
       kanjiComponentsList,

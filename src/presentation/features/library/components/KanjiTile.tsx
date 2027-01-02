@@ -15,8 +15,8 @@ const TILE_CLASSES_BY_STATUS: Record<MasteryStatus, string> = {
   mastered:
     'border border-success bg-[#4C6632] text-white hover:bg-[#3F5628]',
   learning:
-    'border border-info/35 bg-info/12 text-info-strong hover:bg-info/20',
-  new: 'border border-border bg-card text-card-foreground hover:border-info',
+    'border border-info/35 bg-info-container text-on-info-container hover:bg-info/20',
+  new: 'border border-outline-subtle bg-transparent text-on-surface hover:border-info',
 };
 
 interface KanjiTileProps {
@@ -50,11 +50,11 @@ function KanjiTileInner({
 }: KanjiTileProps) {
   const statusLabel = STATUS_LABELS[status];
 
-  const tileClass = `relative flex flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 sm:px-2 sm:py-2.5 select-none transition-colors ${
+  const tileClass = `relative flex flex-col items-center justify-center gap-2 sm:gap-2.5 rounded-lg px-1.5 py-2 sm:px-2 sm:py-2.5 select-none transition-colors ${
     TILE_CLASSES_BY_STATUS[status]
   } ${
     isSelected
-      ? 'ring-2 ring-[#C83E3B] ring-offset-1 ring-offset-background'
+      ? 'ring-2 ring-[#C83E3B] ring-offset-1 ring-offset-surface-low'
       : ''
   }`;
 
@@ -74,7 +74,7 @@ function KanjiTileInner({
               ? 'border-danger bg-[#C83E3B] text-white'
               : status === 'mastered'
                 ? 'border-white/70 bg-black/15'
-                : 'border-border bg-background/85'
+                : 'border-outline-subtle bg-surface-low/85'
           }`}
         >
           {isSelected && <Check className="w-3 h-3" strokeWidth={3} />}
@@ -86,8 +86,8 @@ function KanjiTileInner({
       </span>
 
       <span
-        className={`text-[10px] sm:text-xs leading-tight truncate max-w-full ${
-          status === 'mastered' ? 'text-white/90' : 'text-muted-foreground'
+        className={`text-xs sm:text-sm leading-tight truncate max-w-full ${
+          status === 'mastered' ? 'text-white/90' : 'text-on-surface-subtle'
         }`}
       >
         {kanji.meanings[0] ?? ''}

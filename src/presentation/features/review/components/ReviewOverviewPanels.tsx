@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookmarkCheck, BookmarkPlus } from 'lucide-react';
 import type { KanjiEntry } from '@/domain/entities/kanji';
-import type { KanjiProgressRecord } from '@/domain/entities/progress';
+import type { KanjiProgress } from '@/domain/entities/progress';
 import type {
   ReviewForecastDay,
   StudyListBreakdown,
@@ -25,17 +25,17 @@ import {
 const QUEUE_PREVIEW_LIMIT = 12;
 
 function getDueItemMeta(
-  record: KanjiProgressRecord,
+  record: KanjiProgress,
   todayKey: string,
   isWaiting: boolean
 ): { label: string; toneClass: string } {
   if (isWaiting) {
     return {
       label: 'Next batch',
-      toneClass: 'text-muted-foreground',
+      toneClass: 'text-on-surface-subtle',
     };
   }
-  const stage = getCardStage(record.fsrs);
+  const stage = getCardStage(record.fsrsCard);
   if (stage === 'relearning') {
     return {
       label: 'Relearning',
@@ -48,13 +48,14 @@ function getDueItemMeta(
       toneClass: 'text-info',
     };
   }
-  if (!record.nextReviewAt) {
+  const dueIso = record.fsrsCard?.dueAt;
+  if (!dueIso) {
     return {
       label: 'First review',
       toneClass: 'text-info',
     };
   }
-  const dueKey = toLocalDateKey(record.nextReviewAt);
+  const dueKey = toLocalDateKey(dueIso);
   if (dueKey < todayKey) {
     const daysOverdue = diffCalendarDays(dueKey, todayKey);
     return {
@@ -62,7 +63,7 @@ function getDueItemMeta(
       toneClass: 'text-danger',
     };
   }
-  if (record.attemptCount === 0) {
+  if ((record.fsrsCard?.reps ?? 0) === 0) {
     return {
       label: 'First review',
       toneClass: 'text-info',
@@ -70,7 +71,7 @@ function getDueItemMeta(
   }
   return {
     label: 'Due today',
-    toneClass: 'text-muted-foreground',
+    toneClass: 'text-on-surface-subtle',
   };
 }
 
@@ -85,17 +86,17 @@ export function ReviewForecastCard({ forecast }: ReviewForecastCardProps) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-baseline justify-between gap-3">
-        <CardTitle className="font-display text-base font-bold">
+        <CardTitle className="font-display text-lg font-bold">
           7-day forecast
         </CardTitle>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground whitespace-nowrap shrink-0">
+        <span className="font-mono text-sm tabular-nums text-on-surface-subtle whitespace-nowrap shrink-0">
           {totalScheduled} total
         </span>
       </CardHeader>
 
       <CardContent>
         {totalScheduled === 0 ? (
-          <p className="text-sm text-muted-foreground py-6 text-center">
+          <p className="text-base text-on-surface-subtle py-6 text-center">
             No Study List reviews scheduled over the next 7 days.
           </p>
         ) : (
@@ -122,43 +123,43 @@ export function ReviewForecastCard({ forecast }: ReviewForecastCardProps) {
                   title={`${weekday} (${day.dateKey}): ${day.count} kanji`}
                 >
                   <span
-                    className={`font-mono text-xs tabular-nums font-semibold ${
+                    className={`font-mono text-sm tabular-nums font-semibold ${
                       day.count === 0
-                        ? 'text-muted-foreground/50'
+                        ? 'text-on-surface-subtle/50'
                         : day.isToday
                           ? 'text-danger'
-                          : 'text-foreground'
+                          : 'text-on-surface'
                     }`}
                   >
                     {day.count}
                   </span>
 
-                  <div className="w-full h-28 flex items-end justify-center border-b border-border pb-0.5">
+                  <div className="w-full h-28 flex items-end justify-center border-b border-outline-subtle pb-0.5">
                     {heightPct > 0 ? (
                       <div
                         className={`w-full max-w-[28px] rounded-t-[4px] transition-all duration-200 ${
                           day.isToday
-                            ? 'bg-danger-solid'
+                            ? 'bg-danger'
                             : 'bg-info/80'
                         }`}
                         style={{ height: `${heightPct}%` }}
                       />
                     ) : (
-                      <div className="w-full max-w-[28px] h-[2px] rounded-full bg-border" />
+                      <div className="w-full max-w-[28px] h-[2px] rounded-full bg-outline-subtle" />
                     )}
                   </div>
 
                   <div className="text-center leading-tight">
                     <div
-                      className={`text-[11px] font-medium whitespace-nowrap ${
+                      className={`text-xs font-medium whitespace-nowrap ${
                         day.isToday
-                          ? 'text-foreground'
-                          : 'text-muted-foreground'
+                          ? 'text-on-surface'
+                          : 'text-on-surface-subtle'
                       }`}
                     >
                       {weekday}
                     </div>
-                    <div className="font-mono text-[10px] tabular-nums text-muted-foreground/80">
+                    <div className="font-mono text-xs tabular-nums text-on-surface-subtle/80">
                       {dayNum}
                     </div>
                   </div>
@@ -196,10 +197,10 @@ export function StudyListBreakdownCard({
   return (
     <Card>
       <CardHeader className="flex flex-row items-baseline justify-between gap-3">
-        <CardTitle className="font-display text-base font-bold">
+        <CardTitle className="font-display text-lg font-bold">
           Study List health
         </CardTitle>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground whitespace-nowrap shrink-0">
+        <span className="font-mono text-sm tabular-nums text-on-surface-subtle whitespace-nowrap shrink-0">
           {total} saved
         </span>
       </CardHeader>
@@ -207,13 +208,13 @@ export function StudyListBreakdownCard({
       <CardContent className="space-y-5">
         {total === 0 ? (
           <div className="space-y-2 py-2">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-on-surface-subtle">
               Add kanji to your Study List to track overdue, learning, and mastered
               progress here.
             </p>
             <Link
               to="/kanji"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-info hover:underline"
+              className="inline-flex items-center gap-1.5 text-base font-medium text-info hover:underline"
             >
               <span>Browse kanji library</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -223,7 +224,7 @@ export function StudyListBreakdownCard({
           <>
             <div className="space-y-2">
               <div
-                className="h-2.5 w-full flex overflow-hidden rounded-full bg-muted"
+                className="h-2.5 w-full flex overflow-hidden rounded-full bg-surface-high"
                 role="img"
                 aria-label={`${masteredCount} mastered, ${learningCount} learning, ${unstartedCount} unstarted out of ${total} Study List kanji`}
               >
@@ -241,12 +242,12 @@ export function StudyListBreakdownCard({
                 )}
                 {unstartedPct > 0 && (
                   <div
-                    className="h-full bg-muted-foreground/40"
+                    className="h-full bg-on-surface-subtle/40"
                     style={{ width: `${unstartedPct}%` }}
                   />
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-on-surface-subtle">
                 <span className="inline-flex items-center gap-1.5">
                   <span
                     aria-hidden="true"
@@ -265,7 +266,7 @@ export function StudyListBreakdownCard({
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       aria-hidden="true"
-                      className="w-2.5 h-2.5 rounded-[2px] bg-muted-foreground/40 shrink-0"
+                      className="w-2.5 h-2.5 rounded-[2px] bg-on-surface-subtle/40 shrink-0"
                     />
                     <span>New</span>
                   </span>
@@ -273,14 +274,14 @@ export function StudyListBreakdownCard({
               </div>
             </div>
 
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-border">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-outline-subtle">
               <div className="space-y-0.5">
-                <dt className="text-xs text-muted-foreground">Overdue</dt>
+                <dt className="text-sm text-on-surface-subtle">Overdue</dt>
                 <dd
                   className={`font-mono text-2xl font-bold tabular-nums ${
                     overdueCount > 0
                       ? 'text-danger'
-                      : 'text-foreground'
+                      : 'text-on-surface'
                   }`}
                 >
                   {overdueCount}
@@ -288,21 +289,21 @@ export function StudyListBreakdownCard({
               </div>
 
               <div className="space-y-0.5">
-                <dt className="text-xs text-muted-foreground">Due today</dt>
+                <dt className="text-sm text-on-surface-subtle">Due today</dt>
                 <dd className="font-mono text-2xl font-bold tabular-nums">
                   {dueTodayCount}
                 </dd>
               </div>
 
               <div className="space-y-0.5">
-                <dt className="text-xs text-muted-foreground">Learning</dt>
+                <dt className="text-sm text-on-surface-subtle">Learning</dt>
                 <dd className="font-mono text-2xl font-bold tabular-nums text-info">
                   {learningCount}
                 </dd>
               </div>
 
               <div className="space-y-0.5">
-                <dt className="text-xs text-muted-foreground">Mastered</dt>
+                <dt className="text-sm text-on-surface-subtle">Mastered</dt>
                 <dd className="font-mono text-2xl font-bold tabular-nums text-success">
                   {masteredCount}
                 </dd>
@@ -310,8 +311,8 @@ export function StudyListBreakdownCard({
             </dl>
 
             {averageIntervalDays !== null && (
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-border text-xs">
-                <span className="text-muted-foreground">
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-subtle text-sm">
+                <span className="text-on-surface-subtle">
                   Average review interval
                 </span>
                 <span className="font-mono font-semibold tabular-nums">
@@ -331,7 +332,7 @@ interface ReviewQueuePreviewCardProps {
   dueWithinLimitCount: number;
   suggestedKanji: KanjiEntry[];
   todayKey: string;
-  getProgressRecord: (character: string) => KanjiProgressRecord;
+  getProgressRecord: (character: string) => KanjiProgress;
   onToggleStudyList: (character: string) => void;
 }
 
@@ -356,10 +357,10 @@ export function ReviewQueuePreviewCard({
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-baseline justify-between gap-2">
-        <CardTitle className="font-display text-base font-bold">
+        <CardTitle className="font-display text-lg font-bold">
           {hasDue ? "Today's queue preview" : 'Suggested kanji to add'}
         </CardTitle>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-on-surface-subtle">
           {hasDue
             ? `${Math.min(allDueEntries.length, dueWithinLimitCount)} in this session${
                 allDueEntries.length > dueWithinLimitCount
@@ -373,7 +374,7 @@ export function ReviewQueuePreviewCard({
       <CardContent>
         {hasDue ? (
           <div className="space-y-3">
-            <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 divide-y divide-border sm:divide-y-0">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 divide-y divide-outline-subtle sm:divide-y-0">
               {visibleDue.map((entry, idx) => {
                 const record = getProgressRecord(entry.character);
                 const isWaiting = idx >= dueWithinLimitCount;
@@ -383,7 +384,7 @@ export function ReviewQueuePreviewCard({
                 return (
                   <li
                     key={entry.character}
-                    className="sm:border-b sm:border-border"
+                    className="sm:border-b sm:border-outline-subtle"
                   >
                     <KanjiLink
                       character={entry.character}
@@ -396,10 +397,10 @@ export function ReviewQueuePreviewCard({
                       </span>
 
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="text-sm font-medium truncate">
+                        <div className="text-base font-medium truncate">
                           {primaryMeaning || '—'}
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap overflow-hidden">
+                        <div className="flex items-center gap-1.5 text-sm text-on-surface-subtle whitespace-nowrap overflow-hidden">
                           {entry.jlptLevel && <span>{entry.jlptLevel}</span>}
                           {entry.jlptLevel && <span aria-hidden="true">·</span>}
                           <span className={`font-medium ${dueMeta.toneClass}`}>
@@ -414,19 +415,19 @@ export function ReviewQueuePreviewCard({
             </ul>
 
             {hiddenCount > 0 && (
-              <p className="text-xs text-muted-foreground pt-1">
+              <p className="text-sm text-on-surface-subtle pt-1">
                 +{hiddenCount} more kanji in your queue.
               </p>
             )}
           </div>
         ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y divide-border sm:divide-y-0">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y divide-outline-subtle sm:divide-y-0">
             {suggestedKanji.map((entry) => {
-              const inList = getProgressRecord(entry.character).inStudyList;
+              const inList = getProgressRecord(entry.character).isInStudyList;
               return (
                 <li
                   key={entry.character}
-                  className="flex items-center justify-between gap-3 py-3 sm:border-b sm:border-border"
+                  className="flex items-center justify-between gap-3 py-3 sm:border-b sm:border-outline-subtle"
                 >
                   <KanjiLink
                     character={entry.character}
@@ -436,10 +437,10 @@ export function ReviewQueuePreviewCard({
                       {entry.character}
                     </span>
                     <div className="min-w-0 space-y-0.5">
-                      <div className="text-sm font-medium truncate">
+                      <div className="text-base font-medium truncate">
                         {entry.meanings.slice(0, 2).join(', ') || '—'}
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
+                      <div className="flex items-center gap-1.5 text-sm text-on-surface-subtle whitespace-nowrap">
                         {entry.jlptLevel && <span>{entry.jlptLevel}</span>}
                         {entry.jlptLevel && <span aria-hidden="true">·</span>}
                         <span className="font-mono tabular-nums">
@@ -455,7 +456,7 @@ export function ReviewQueuePreviewCard({
                     size="sm"
                     variant={inList ? 'secondary' : 'outline'}
                     onPress={() => onToggleStudyList(entry.character)}
-                    className={`min-h-[40px] text-xs ${
+                    className={`min-h-[40px] text-sm ${
                       inList
                         ? 'text-success'
                         : 'text-info'

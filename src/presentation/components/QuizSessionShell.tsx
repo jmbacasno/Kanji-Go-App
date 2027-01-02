@@ -52,12 +52,12 @@ export function getQuizFooterTone({
 }
 
 const FOOTER_TONE_CLASSES: Record<QuizFooterTone, string> = {
-  neutral: 'bg-background border-border',
+  neutral: 'bg-surface-low border-outline-subtle',
   correct:
     'bg-success/12 border-success/35',
   incorrect:
     'bg-danger/12 border-danger/35',
-  skipped: 'bg-muted/80 border-border',
+  skipped: 'bg-surface-high/80 border-outline-subtle',
 };
 
 interface QuizSessionShellProps {
@@ -111,14 +111,14 @@ export function QuizSessionShell({
       size="icon"
       aria-label="Exit session"
       onPress={onExit}
-      className="size-10 shrink-0 text-muted-foreground hover:text-foreground"
+      className="size-10 shrink-0 text-on-surface-subtle hover:text-on-surface"
     >
       <X className="size-5" aria-hidden="true" />
     </Button>
   );
 
   return (
-    <div className="fixed inset-0 z-[45] bg-background flex flex-col">
+    <div className="fixed inset-0 z-[45] bg-surface-low flex flex-col">
       <header className="shrink-0 w-full max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3 sm:gap-5">
         {onExit ? (
           exitButton
@@ -147,11 +147,11 @@ export function QuizSessionShell({
           aria-label={progressAriaLabel}
           value={progressValue}
           maxValue={Math.max(1, progressMax)}
-          className="flex-1 h-3 rounded-full bg-muted"
+          className="flex-1 h-3 rounded-full bg-surface-high"
           indicatorClassName="bg-[#A92F25] rounded-full"
         />
 
-        <span className="font-mono text-sm font-semibold tabular-nums text-muted-foreground whitespace-nowrap shrink-0">
+        <span className="font-mono text-base font-semibold tabular-nums text-on-surface-subtle whitespace-nowrap shrink-0">
           {progressLabel}
         </span>
       </header>
@@ -229,7 +229,7 @@ export function QuizSessionFooter({
           variant="outline"
           size="lg"
           onPress={onSkip}
-          className="min-h-[48px] px-6 text-sm font-semibold"
+          className="min-h-[48px] px-6 text-base font-semibold"
         >
           Skip
         </Button>
@@ -239,7 +239,7 @@ export function QuizSessionFooter({
           size="lg"
           isDisabled={!canCheck}
           onPress={onCheck}
-          className="min-h-[48px] px-7 text-sm font-semibold bg-[#2E7D5B] hover:bg-[#256649] text-white disabled:bg-muted disabled:text-muted-foreground data-disabled:bg-muted data-disabled:text-muted-foreground data-disabled:opacity-100"
+          className="min-h-[48px] px-7 text-base font-semibold bg-[#2E7D5B] hover:bg-[#256649] text-white disabled:bg-surface-high disabled:text-on-surface-subtle data-disabled:bg-surface-high data-disabled:text-on-surface-subtle data-disabled:opacity-100"
         >
           Check
         </Button>
@@ -262,13 +262,13 @@ export function QuizSessionFooter({
   }
 
   const toneTextClass = wasSkipped
-    ? 'text-foreground'
+    ? 'text-on-surface'
     : isCorrect
       ? 'text-success'
       : 'text-danger';
 
   const continueButtonClass = wasSkipped
-    ? 'bg-primary hover:bg-primary/90 text-primary-foreground'
+    ? 'bg-primary hover:bg-primary/90 text-on-primary'
     : isCorrect
       ? 'bg-[#2E7D5B] hover:bg-[#256649] text-white'
       : 'bg-[#A92F25] hover:bg-[#8E261E] text-white';
@@ -279,7 +279,7 @@ export function QuizSessionFooter({
         <div className="flex items-start gap-3 min-w-0">
           <div
             className={cn(
-              'shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-background/80',
+              'shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-surface-low/80',
               toneTextClass
             )}
           >
@@ -295,7 +295,7 @@ export function QuizSessionFooter({
             <div className={cn('text-base font-bold leading-snug', toneTextClass)}>
               {heading}
             </div>
-            <p className="text-xs sm:text-sm text-foreground/80 leading-snug">
+            <p className="text-sm sm:text-base text-on-surface/80 leading-snug">
               {formatQuizExplanation(question)}
             </p>
           </div>
@@ -308,7 +308,7 @@ export function QuizSessionFooter({
               variant="outline"
               size="lg"
               onPress={() => setStrokesOpen(true)}
-              className="min-h-[48px] px-4 bg-background/80 text-sm font-medium"
+              className="min-h-[48px] px-4 bg-surface-low/80 text-base font-medium"
             >
               <PenLine className="size-4" aria-hidden="true" />
               <span>Strokes</span>
@@ -320,7 +320,7 @@ export function QuizSessionFooter({
             size="lg"
             onPress={onContinue}
             className={cn(
-              'flex-1 sm:flex-none min-h-[48px] px-7 text-sm font-semibold',
+              'flex-1 sm:flex-none min-h-[48px] px-7 text-base font-semibold',
               continueButtonClass
             )}
           >
@@ -339,7 +339,7 @@ export function QuizSessionFooter({
             aria-label={`Stroke order for ${question.kanjiCharacter}`}
           >
             <SheetHeader className="pt-5 pb-2">
-              <SheetTitle className="font-display text-base font-bold">
+              <SheetTitle className="font-display text-lg font-bold">
                 {question.kanjiCharacter} Stroke Order
               </SheetTitle>
             </SheetHeader>
@@ -360,12 +360,12 @@ export function QuizSessionFooter({
             aria-label={`Stroke order for ${question.kanjiCharacter}`}
           >
             <DrawerHeader className="flex-row items-center justify-between pt-2 pb-3">
-              <DrawerTitle className="font-display text-base font-bold">
+              <DrawerTitle className="font-display text-lg font-bold">
                 {question.kanjiCharacter} Stroke Order
               </DrawerTitle>
               <DrawerClose
                 aria-label="Close stroke order"
-                className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="inline-flex size-10 items-center justify-center rounded-md text-on-surface-subtle hover:bg-accent hover:text-on-accent outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 <X className="size-5" aria-hidden="true" />
               </DrawerClose>

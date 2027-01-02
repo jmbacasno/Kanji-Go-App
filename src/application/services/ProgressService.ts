@@ -1,6 +1,5 @@
-import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type {
-  KanjiProgressRecord,
+  KanjiProgress,
   MasteryStatus,
   ProgressSnapshotEntry,
 } from '@/domain/entities/progress';
@@ -11,20 +10,16 @@ import {
   spreadReviewDays,
 } from '@/domain/services/kanjiEngine';
 import { createFsrsStateForManualStatus } from '@/domain/services/scheduler';
-import {
-  addLocalCalendarDaysIso,
-  toLocalDateKey,
-} from '@/shared/utils/date';
+import { addLocalCalendarDaysIso } from '@/shared/utils/date';
 
 export interface MarkKanjiStatusResult {
-  updatedRecord: KanjiProgressRecord;
-  updatedActivityLog?: ActivityLogRecord;
+  updatedRecord: KanjiProgress;
 }
 
 export class ProgressService {
   constructor(private readonly uow: UnitOfWork) {}
 
-  async getAll(): Promise<Record<string, KanjiProgressRecord>> {
+  async getAll(): Promise<Record<string, KanjiProgress>> {
     return this.uow.progress.getAll();
   }
 
@@ -37,31 +32,10 @@ export class ProgressService {
         (await this.uow.progress.getByCharacter(character)) ??
         createDefaultKanjiRecord(character);
       const updatedRecord = computeManualStatusRecord(existing, status);
-      const studiedNewKanji = existing.status === 'new' && status !== 'new';
 
       await this.uow.progress.save(updatedRecord);
 
-      if (!studiedNewKanji) {
-        return { updatedRecord };
-      }
-
-      const todayKey = toLocalDateKey();
-      const prevLog = (await this.uow.activity.getByDateKey(todayKey)) ?? {
-        dateKey: todayKey,
-        reviewedCount: 0,
-        learnedCount: 0,
-      };
-      const updatedActivityLog: ActivityLogRecord = {
-        ...prevLog,
-        learnedCount: prevLog.learnedCount + 1,
-      };
-
-      await this.uow.activity.save(updatedActivityLog);
-
-      return {
-        updatedRecord,
-        updatedActivityLog,
-      };
+      return { updatedRecord };
     });
   }
 
@@ -69,7 +43,7 @@ export class ProgressService {
     characters: string[],
     status: MasteryStatus
   ): Promise<{
-    updatedRecords: KanjiProgressRecord[];
+    updatedRecords: KanjiProgress[];
     snapshot: ProgressSnapshotEntry[];
   }> {
     if (characters.length === 0) {
@@ -84,35 +58,30 @@ export class ProgressService {
         previous: existing
           ? {
               ...existing,
-              fsrs: existing.fsrs ? { ...existing.fsrs } : undefined,
+              fsrsCard: existing.fsrsCard ? { ...existing.fsrsCard } : undefined,
             }
           : null,
       };
     });
 
     const now = new Date();
-    const nowIso = now.toISOString();
     const newlyMarkedIds = characters.filter(
-      (character) => (currentProgress[character]?.status ?? 'new') !== status
+      (character) => (currentProgress[character]?.masteryStatus ?? 'new') !== status
     );
     const newlyMarkedIndex = new Map<string, number>();
     newlyMarkedIds.forEach((character, idx) =>
       newlyMarkedIndex.set(character, idx)
     );
 
-    const updatedRecords: KanjiProgressRecord[] = characters.map((character) => {
+    const updatedRecords: KanjiProgress[] = characters.map((character) => {
       const prev =
         currentProgress[character] ?? createDefaultKanjiRecord(character);
 
       if (status === 'new') {
         return {
           ...prev,
-          status: 'new',
-          correctCount: 0,
-          intervalDays: 0,
-          nextReviewAt: null,
-          lastReviewedAt: null,
-          fsrs: undefined,
+          masteryStatus: 'new',
+          fsrsCard: undefined,
         };
       }
 
@@ -121,14 +90,8 @@ export class ProgressService {
         if (status === 'learning') {
           return {
             ...prev,
-            status: 'learning',
-            correctCount: 0,
-            intervalDays: 0,
-            nextReviewAt: prev.inStudyList
-              ? addLocalCalendarDaysIso(now, 0)
-              : null,
-            lastReviewedAt: prev.inStudyList ? nowIso : prev.lastReviewedAt,
-            fsrs: undefined,
+            masteryStatus: 'learning',
+            fsrsCard: undefined,
           };
         }
 
@@ -138,34 +101,24 @@ export class ProgressService {
           7,
           35
         );
-        const nextReviewAt = addLocalCalendarDaysIso(now, spreadDays);
+        const nextReviewDue = addLocalCalendarDaysIso(now, spreadDays);
         return {
           ...prev,
-          status: 'mastered',
-          intervalDays: spreadDays,
-          nextReviewAt,
-          lastReviewedAt: nowIso,
-          fsrs: createFsrsStateForManualStatus(
+          masteryStatus: 'mastered',
+          fsrsCard: createFsrsStateForManualStatus(
             'mastered',
             spreadDays,
             now,
-            nextReviewAt
+            nextReviewDue
           ),
         };
       }
 
       return {
         ...prev,
-        status,
-        lastReviewedAt: prev.lastReviewedAt ?? nowIso,
-        fsrs:
-          prev.fsrs ??
-          createFsrsStateForManualStatus(
-            status,
-            Math.max(1, prev.intervalDays),
-            now,
-            prev.nextReviewAt
-          ),
+        masteryStatus: status,
+        fsrsCard:
+          prev.fsrsCard ?? createFsrsStateForManualStatus(status, 14, now),
       };
     });
 
@@ -176,7 +129,7 @@ export class ProgressService {
   async restoreSnapshot(snapshot: ProgressSnapshotEntry[]): Promise<void> {
     if (snapshot.length === 0) return;
 
-    const toSave: KanjiProgressRecord[] = [];
+    const toSave: KanjiProgress[] = [];
     const toDelete: string[] = [];
 
     for (const entry of snapshot) {
@@ -199,34 +152,32 @@ export class ProgressService {
     });
   }
 
-  async toggleStudyList(character: string): Promise<KanjiProgressRecord> {
+  async toggleStudyList(character: string): Promise<KanjiProgress> {
     const prev =
       (await this.uow.progress.getByCharacter(character)) ??
       createDefaultKanjiRecord(character);
-    const nextInStudyList = !prev.inStudyList;
-    const updated: KanjiProgressRecord = nextInStudyList
+    const nextInStudyList = !prev.isInStudyList;
+    const updated: KanjiProgress = nextInStudyList
       ? computeManualStatusRecord(
-          { ...prev, inStudyList: true },
+          { ...prev, isInStudyList: true },
           'learning',
           new Date()
         )
       : {
           ...prev,
-          inStudyList: false,
+          isInStudyList: false,
         };
     await this.uow.progress.save(updated);
     return updated;
   }
 
-  async addManyToStudyList(
-    characters: string[]
-  ): Promise<KanjiProgressRecord[]> {
+  async addManyToStudyList(characters: string[]): Promise<KanjiProgress[]> {
     const { updatedRecords } = await this.bulkAddToStudyList(characters);
     return updatedRecords;
   }
 
   async bulkAddToStudyList(characters: string[]): Promise<{
-    updatedRecords: KanjiProgressRecord[];
+    updatedRecords: KanjiProgress[];
     snapshot: ProgressSnapshotEntry[];
   }> {
     if (characters.length === 0) {
@@ -235,11 +186,11 @@ export class ProgressService {
     const now = new Date();
     const currentProgress = await this.uow.progress.getAll();
     const snapshot: ProgressSnapshotEntry[] = [];
-    const updatedRecords: KanjiProgressRecord[] = [];
+    const updatedRecords: KanjiProgress[] = [];
 
     for (const character of characters) {
       const prev = currentProgress[character];
-      if (prev?.inStudyList) {
+      if (prev?.isInStudyList) {
         continue;
       }
       snapshot.push({
@@ -247,13 +198,13 @@ export class ProgressService {
         previous: prev
           ? {
               ...prev,
-              fsrs: prev.fsrs ? { ...prev.fsrs } : undefined,
+              fsrsCard: prev.fsrsCard ? { ...prev.fsrsCard } : undefined,
             }
           : null,
       });
       const base = prev ?? createDefaultKanjiRecord(character);
       updatedRecords.push(
-        computeManualStatusRecord({ ...base, inStudyList: true }, 'learning', now)
+        computeManualStatusRecord({ ...base, isInStudyList: true }, 'learning', now)
       );
     }
 
@@ -266,11 +217,11 @@ export class ProgressService {
   async markPracticed(
     character: string,
     now: Date = new Date()
-  ): Promise<KanjiProgressRecord> {
+  ): Promise<KanjiProgress> {
     const prev =
       (await this.uow.progress.getByCharacter(character)) ??
       createDefaultKanjiRecord(character);
-    const updated: KanjiProgressRecord = {
+    const updated: KanjiProgress = {
       ...prev,
       lastPracticedAt: now.toISOString(),
     };

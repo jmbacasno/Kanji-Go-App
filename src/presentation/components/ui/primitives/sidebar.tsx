@@ -94,7 +94,7 @@ function SidebarProvider({
         data-slot="sidebar-wrapper"
         data-state={state}
         className={cn(
-          'group/sidebar-wrapper flex min-h-screen w-full bg-background text-foreground',
+          'group/sidebar-wrapper flex min-h-screen w-full bg-surface-low text-on-surface',
           className
         )}
         {...props}
@@ -127,10 +127,10 @@ function Sidebar({
       data-side={side}
       data-collapsible={collapsible}
       className={cn(
-        'hidden md:flex md:flex-col shrink-0 sticky top-0 h-screen bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out overflow-hidden z-30',
+        'hidden md:flex md:flex-col shrink-0 sticky top-0 h-screen bg-surface-low text-on-surface transition-[width] duration-200 ease-out overflow-hidden z-30',
         side === 'left'
-          ? 'border-r border-sidebar-border'
-          : 'border-l border-sidebar-border',
+          ? 'border-r border-outline-subtle'
+          : 'border-l border-outline-subtle',
         isCollapsed ? 'w-16' : 'w-60',
         className
       )}
@@ -146,7 +146,7 @@ function SidebarInset({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="sidebar-inset"
       className={cn(
-        'flex flex-1 min-w-0 flex-col min-h-screen bg-background',
+        'flex flex-1 min-w-0 flex-col min-h-screen bg-surface-low',
         className
       )}
       {...props}
@@ -174,7 +174,7 @@ function SidebarTrigger({
       className={composeRenderProps(className, (className) =>
         cn(
           buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
-          'text-sidebar-foreground/75 hover:text-sidebar-accent-foreground hover:bg-sidebar-accent data-hovered:bg-sidebar-accent',
+          'text-on-surface/75 hover:text-on-accent hover:bg-accent data-hovered:bg-accent',
           className
         )
       )}
@@ -190,7 +190,7 @@ function SidebarHeader({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="sidebar-header"
       className={cn(
-        'flex shrink-0 items-center border-b border-sidebar-border',
+        'flex shrink-0 items-center border-b border-outline-subtle',
         className
       )}
       {...props}
@@ -203,7 +203,7 @@ function SidebarContent({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="sidebar-content"
       className={cn(
-        'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden py-4 [scrollbar-width:thin] [scrollbar-color:var(--sidebar-border)_transparent]',
+        'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden py-4 [scrollbar-width:thin] [scrollbar-color:var(--outline-subtle)_transparent]',
         className
       )}
       {...props}
@@ -216,7 +216,7 @@ function SidebarFooter({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="sidebar-footer"
       className={cn(
-        'mt-auto shrink-0 border-t border-sidebar-border',
+        'mt-auto shrink-0 border-t border-outline-subtle',
         className
       )}
       {...props}
@@ -228,7 +228,7 @@ function SidebarSeparator({ className, ...props }: ComponentProps<'hr'>) {
   return (
     <hr
       data-slot="sidebar-separator"
-      className={cn('mx-2 border-sidebar-border', className)}
+      className={cn('mx-2 border-outline-subtle', className)}
       {...props}
     />
   );
@@ -252,7 +252,7 @@ function SidebarGroupLabel({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="sidebar-group-label"
       className={cn(
-        'px-2.5 pb-1.5 text-xs font-medium text-muted-foreground whitespace-nowrap',
+        'px-2.5 pb-1.5 text-sm font-medium text-on-surface-subtle whitespace-nowrap',
         className
       )}
       {...props}
@@ -264,7 +264,7 @@ function SidebarGroupContent({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="sidebar-group-content"
-      className={cn('w-full text-sm', className)}
+      className={cn('w-full text-base', className)}
       {...props}
     />
   );
@@ -291,17 +291,17 @@ function SidebarMenuItem({ className, ...props }: ComponentProps<'li'>) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium outline-none transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-sidebar-ring data-focus-visible:ring-2 data-focus-visible:ring-sidebar-ring [&>svg]:size-4 [&>svg]:shrink-0',
+  'flex w-full items-center gap-3 rounded-md px-3 py-2 text-base font-medium outline-none transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring data-focus-visible:ring-2 data-focus-visible:ring-ring [&>svg]:size-4 [&>svg]:shrink-0',
   {
     variants: {
       isActive: {
-        true: 'bg-sidebar-accent text-sidebar-accent-foreground',
+        true: 'bg-accent text-on-accent',
         false:
-          'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground data-hovered:bg-sidebar-accent/70 data-hovered:text-sidebar-accent-foreground',
+          'text-on-surface-subtle hover:bg-accent/70 hover:text-on-accent data-hovered:bg-accent/70 data-hovered:text-on-accent',
       },
       size: {
-        default: 'h-9 text-sm',
-        sm: 'h-8 text-xs',
+        default: 'h-9 text-base',
+        sm: 'h-8 text-sm',
       },
     },
     defaultVariants: {

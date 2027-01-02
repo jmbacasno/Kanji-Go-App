@@ -72,14 +72,14 @@ export function ReviewSessionShell({
     counts.newCount + counts.learningCount + counts.reviewCount;
 
   return (
-    <div className="fixed inset-0 z-[45] bg-background flex flex-col">
+    <div className="fixed inset-0 z-[45] bg-surface-low flex flex-col">
       <header className="shrink-0 w-full max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <Button
           variant="ghost"
           size="icon"
           aria-label="Exit review session"
           onPress={onExit}
-          className="size-10 shrink-0 text-muted-foreground hover:text-foreground"
+          className="size-10 shrink-0 text-on-surface-subtle hover:text-on-surface"
         >
           <X className="size-5" aria-hidden="true" />
         </Button>
@@ -101,13 +101,13 @@ export function ReviewSessionShell({
                     ? cn('border-current', activeClass)
                     : 'border-transparent',
                   !isActive && value > 0 && activeClass,
-                  !isActive && value === 0 && 'text-muted-foreground/45'
+                  !isActive && value === 0 && 'text-on-surface-subtle/45'
                 )}
               >
                 <span className="font-mono text-base sm:text-lg font-bold tabular-nums leading-none">
                   {value}
                 </span>
-                <span className="text-[11px] sm:text-xs font-medium leading-none">
+                <span className="text-xs sm:text-sm font-medium leading-none">
                   {label}
                 </span>
               </div>
@@ -122,7 +122,7 @@ export function ReviewSessionShell({
             aria-label="Undo last answer"
             isDisabled={!canUndo || undoDisabled}
             onPress={onUndo}
-            className="size-10 shrink-0 text-muted-foreground hover:text-foreground disabled:opacity-30 data-disabled:opacity-30"
+            className="size-10 shrink-0 text-on-surface-subtle hover:text-on-surface disabled:opacity-30 data-disabled:opacity-30"
           >
             <Undo2 className="size-5" aria-hidden="true" />
           </Button>
@@ -142,7 +142,7 @@ export function ReviewSessionShell({
         </div>
       </ScrollArea>
 
-      <footer className="shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
+      <footer className="shrink-0 border-t border-outline-subtle bg-surface-low pb-[env(safe-area-inset-bottom)]">
         <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
           {footer}
         </div>

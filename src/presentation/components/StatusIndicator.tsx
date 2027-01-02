@@ -17,7 +17,7 @@ const STATUS_META: Record<
 > = {
   new: {
     label: 'New',
-    colorClass: 'text-muted-foreground',
+    colorClass: 'text-on-surface-subtle',
     Icon: CircleDashed,
   },
   learning: {
@@ -37,7 +37,7 @@ export function StatusIndicator({ status, compact = false }: StatusIndicatorProp
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${colorClass}`}
+      className={`inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap shrink-0 ${colorClass}`}
     >
       <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       {!compact && <span>{label}</span>}

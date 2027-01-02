@@ -35,7 +35,7 @@ const sheetOverlayVariants = cva(
 );
 
 const sheetContentVariants = cva(
-  'bg-popover text-popover-foreground border-border relative flex flex-col outline-none shadow-lg overflow-hidden',
+  'bg-surface text-on-surface border-outline-subtle relative flex flex-col outline-none shadow-lg overflow-hidden',
   {
     variants: {
       side: {
@@ -124,7 +124,7 @@ function SheetContent({
               {showCloseButton && (
                 <SheetClose
                   aria-label="Close"
-                  className="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-opacity hover:opacity-100 hover:bg-accent hover:text-accent-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-on-surface-subtle opacity-70 transition-opacity hover:opacity-100 hover:bg-accent hover:text-on-accent outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </SheetClose>
@@ -152,7 +152,7 @@ function SheetBody({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="sheet-body"
       className={cn(
-        'flex-1 min-h-0 overflow-y-auto px-4 pb-4 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]',
+        'flex-1 min-h-0 overflow-y-auto px-4 pb-4 [scrollbar-width:thin] [scrollbar-color:var(--outline)_transparent]',
         className
       )}
       {...props}
@@ -175,7 +175,7 @@ function SheetTitle({ className, ...props }: AriaHeadingProps) {
     <AriaHeading
       slot="title"
       data-slot="sheet-title"
-      className={cn('text-foreground text-base font-semibold leading-none', className)}
+      className={cn('text-on-surface text-lg font-semibold leading-none', className)}
       {...props}
     />
   );
@@ -185,7 +185,7 @@ function SheetDescription({ className, ...props }: ComponentProps<'p'>) {
   return (
     <p
       data-slot="sheet-description"
-      className={cn('text-muted-foreground text-sm', className)}
+      className={cn('text-on-surface-subtle text-base', className)}
       {...props}
     />
   );

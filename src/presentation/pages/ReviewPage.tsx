@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -22,11 +22,12 @@ import {
 } from '@/application/services/ReviewService';
 import type { KanjiEntry } from '@/domain/entities/kanji';
 import type {
-  KanjiProgressRecord,
+  KanjiProgress,
   ReviewRating,
 } from '@/domain/entities/progress';
 import type { ReviewQueueItem } from '@/domain/services/reviewScheduler';
-import { ExtraReviewLimitPicker } from '@/presentation/components/ExtraReviewLimitPicker';
+import { indexBy } from '@/shared/utils/collections';
+import { parseTimestamp } from '@/shared/utils/date';
 import { KanjiLink } from '@/presentation/components/KanjiLink';
 import {
   ReviewForecastCard,
@@ -53,7 +54,6 @@ import {
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useFocusNow } from '@/presentation/hooks/useFocusNow';
 import {
-  useIncreaseTodayReviewLimit,
   useRestoreReviewAnswer,
   useSubmitReviewOutcome,
   useToggleStudyList,
@@ -61,6 +61,7 @@ import {
 import {
   estimateReviewMinutesLabel,
   formatDurationMinutes,
+  formatDurationMs,
   formatIntervalDays,
   formatReviewDateLabel,
 } from '@/presentation/utils/studyFormatters';
@@ -70,6 +71,9 @@ type ReviewScreen = 'overview' | 'question' | 'answer';
 interface SessionRecap {
   rememberedCount: number;
   forgottenCharacters: string[];
+  reviewedCount: number;
+  totalDurationMs: number;
+  avgDurationMs: number | null;
 }
 
 interface SessionUndoEntry {
@@ -78,6 +82,44 @@ interface SessionUndoEntry {
   previousCursor: number;
   previousRememberedCharacters: string[];
   previousForgottenCharacters: string[];
+  previousSessionReviewCount: number;
+  previousSessionTotalDurationMs: number;
+  previousSessionTimedCount: number;
+}
+
+function TodayReviewMetrics({
+  totalReviews,
+  totalDurationMs,
+  avgDurationMs,
+}: {
+  totalReviews: number;
+  totalDurationMs: number;
+  avgDurationMs: number | null;
+}) {
+  if (totalReviews <= 0) return null;
+
+  return (
+    <div className="grid grid-cols-3 gap-3 pt-4 border-t border-outline-subtle text-center">
+      <div className="space-y-0.5">
+        <div className="text-xs text-on-surface-subtle">Reviews today</div>
+        <div className="font-mono text-base font-semibold tabular-nums text-on-surface">
+          {totalReviews}
+        </div>
+      </div>
+      <div className="space-y-0.5">
+        <div className="text-xs text-on-surface-subtle">Duration</div>
+        <div className="font-mono text-base font-semibold tabular-nums text-on-surface">
+          {formatDurationMs(totalDurationMs)}
+        </div>
+      </div>
+      <div className="space-y-0.5">
+        <div className="text-xs text-on-surface-subtle">Avg / card</div>
+        <div className="font-mono text-base font-semibold tabular-nums text-on-surface">
+          {avgDurationMs !== null ? formatDurationMs(avgDurationMs) : '—'}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function formatGradeLabel(grade: number): string | null {
@@ -88,7 +130,6 @@ function formatGradeLabel(grade: number): string | null {
 }
 
 export function ReviewPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const { now, todayKey } = useFocusNow();
 
   const { reviewService } = useAppServices();
@@ -97,8 +138,6 @@ export function ReviewPage() {
     useProgressMapQuery();
   const { mutateAsync: submitReviewOutcome } = useSubmitReviewOutcome();
   const { mutateAsync: restoreReviewAnswer } = useRestoreReviewAnswer();
-  const { mutateAsync: increaseTodayReviewLimit } =
-    useIncreaseTodayReviewLimit();
   const { mutateAsync: toggleStudyList } = useToggleStudyList();
 
   const reviewQuery = useQuery({
@@ -110,21 +149,21 @@ export function ReviewPage() {
 
   const reviewState = reviewQuery.data ?? null;
 
-  const kanjiByCharacter = useMemo(() => {
-    const map = new Map<string, KanjiEntry>();
-    for (const entry of kanjiList) {
-      map.set(entry.character, entry);
-    }
-    return map;
-  }, [kanjiList]);
+  const kanjiByCharacter = useMemo(
+    () => indexBy(kanjiList, (entry) => entry.character),
+    [kanjiList]
+  );
 
   const [screen, setScreen] = useState<ReviewScreen>('overview');
   const [queue, setQueue] = useState<ReviewQueueItem[]>([]);
   const [cursor, setCursor] = useState<number>(0);
   const [rememberedCharacters, setRememberedCharacters] = useState<string[]>([]);
   const [forgottenCharacters, setForgottenCharacters] = useState<string[]>([]);
+  const [sessionReviewCount, setSessionReviewCount] = useState<number>(0);
+  const [sessionTotalDurationMs, setSessionTotalDurationMs] = useState<number>(0);
+  const [sessionTimedCount, setSessionTimedCount] = useState<number>(0);
   const [sessionProgressOverrides, setSessionProgressOverrides] = useState<
-    Record<string, KanjiProgressRecord>
+    Record<string, KanjiProgress>
   >({});
   const [lastSessionRecap, setLastSessionRecap] = useState<SessionRecap | null>(
     null
@@ -132,28 +171,13 @@ export function ReviewPage() {
   const [undoStack, setUndoStack] = useState<SessionUndoEntry[]>([]);
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const actionLockRef = useRef<boolean>(false);
+  const cardStartedAtRef = useRef<number | null>(null);
 
-  const isAutoMorePending =
-    searchParams.get('mode') === 'more' &&
-    screen === 'overview' &&
-    !lastSessionRecap &&
-    queue.length === 0 &&
-    Boolean(reviewState && reviewState.dueWithinLimitEntries.length > 0);
-
-  const effectiveScreen: ReviewScreen = isAutoMorePending ? 'question' : screen;
-  const effectiveQueue = useMemo<ReviewQueueItem[]>(
-    () =>
-      isAutoMorePending && reviewState
-        ? reviewState.dueWithinLimitEntries.map((k) => ({
-            character: k.character,
-            isRetry: false,
-          }))
-        : queue,
-    [isAutoMorePending, reviewState, queue]
-  );
+  const effectiveScreen: ReviewScreen = screen;
+  const effectiveQueue = queue;
 
   const getSessionRecord = useCallback(
-    (character: string): KanjiProgressRecord =>
+    (character: string): KanjiProgress =>
       sessionProgressOverrides[character] ?? getProgressRecord(character),
     [sessionProgressOverrides, getProgressRecord]
   );
@@ -164,9 +188,13 @@ export function ReviewPage() {
     setCursor(0);
     setRememberedCharacters([]);
     setForgottenCharacters([]);
+    setSessionReviewCount(0);
+    setSessionTotalDurationMs(0);
+    setSessionTimedCount(0);
     setSessionProgressOverrides({});
     setLastSessionRecap(null);
     setUndoStack([]);
+    cardStartedAtRef.current = Date.now();
     setScreen('question');
   }, []);
 
@@ -179,47 +207,34 @@ export function ReviewPage() {
     ? getSessionRecord(currentKanji.character)
     : null;
 
+  useEffect(() => {
+    if (effectiveScreen === 'question' && currentKanji) {
+      cardStartedAtRef.current = Date.now();
+    }
+  }, [effectiveScreen, cursor, currentKanji]);
+
   const handleStartReview = useCallback(() => {
     if (!reviewState) return;
     startBatch(reviewState.dueWithinLimitEntries);
   }, [startBatch, reviewState]);
 
-  const handleIncreaseLimitAndStart = useCallback(
-    async (amount: number) => {
-      if (!reviewState || actionLockRef.current) return;
-      actionLockRef.current = true;
-      setIsBusy(true);
-      try {
-        await increaseTodayReviewLimit(amount);
-        const nextEntries = reviewState.allDueEntries.slice(0, amount);
-        startBatch(nextEntries);
-      } finally {
-        actionLockRef.current = false;
-        setIsBusy(false);
-      }
-    },
-    [increaseTodayReviewLimit, reviewState, startBatch]
-  );
-
   const handleExit = useCallback(() => {
-    if (searchParams.has('mode')) {
-      setSearchParams({}, { replace: true });
-    }
+    cardStartedAtRef.current = null;
     setScreen('overview');
     setQueue([]);
     setCursor(0);
+    setSessionReviewCount(0);
+    setSessionTotalDurationMs(0);
+    setSessionTimedCount(0);
     setSessionProgressOverrides({});
     setUndoStack([]);
-  }, [searchParams, setSearchParams]);
+  }, []);
 
   const hasCurrentCard = currentKanji !== null;
   const handleShowAnswer = useCallback(() => {
     if (effectiveScreen !== 'question' || !hasCurrentCard) return;
-    if (isAutoMorePending) {
-      setQueue(effectiveQueue);
-    }
     setScreen('answer');
-  }, [effectiveScreen, hasCurrentCard, isAutoMorePending, effectiveQueue]);
+  }, [effectiveScreen, hasCurrentCard]);
 
   const handleAnswer = useCallback(
     async (rating: ReviewRating) => {
@@ -228,10 +243,15 @@ export function ReviewPage() {
       setIsBusy(true);
 
       try {
+        const durationMs =
+          cardStartedAtRef.current !== null
+            ? Math.max(0, Date.now() - cardStartedAtRef.current)
+            : undefined;
         const result = await submitReviewOutcome({
           character: currentItem.character,
           rating,
           isRetry: currentItem.isRetry,
+          durationMs,
         });
 
         const undoEntry: SessionUndoEntry = {
@@ -240,6 +260,9 @@ export function ReviewPage() {
           previousCursor: cursor,
           previousRememberedCharacters: [...rememberedCharacters],
           previousForgottenCharacters: [...forgottenCharacters],
+          previousSessionReviewCount: sessionReviewCount,
+          previousSessionTotalDurationMs: sessionTotalDurationMs,
+          previousSessionTimedCount: sessionTimedCount,
         };
 
         const { nextQueue, nextCursor } = reviewService.advanceQueue(
@@ -279,18 +302,31 @@ export function ReviewPage() {
           ];
         }
 
+        const nextSessionReviewCount = sessionReviewCount + 1;
+        const nextSessionTotalDurationMs =
+          sessionTotalDurationMs + (result.recordedDurationMs ?? 0);
+        const nextSessionTimedCount =
+          sessionTimedCount + (result.recordedDurationMs !== undefined ? 1 : 0);
+
         if (nextCursor >= nextQueue.length) {
-          if (searchParams.has('mode')) {
-            setSearchParams({}, { replace: true });
-          }
+          cardStartedAtRef.current = null;
           setLastSessionRecap({
             rememberedCount: nextRememberedCharacters.length,
             forgottenCharacters: nextForgottenCharacters,
+            reviewedCount: nextSessionReviewCount,
+            totalDurationMs: nextSessionTotalDurationMs,
+            avgDurationMs:
+              nextSessionTimedCount > 0
+                ? Math.round(nextSessionTotalDurationMs / nextSessionTimedCount)
+                : null,
           });
           setQueue([]);
           setCursor(0);
           setRememberedCharacters([]);
           setForgottenCharacters([]);
+          setSessionReviewCount(0);
+          setSessionTotalDurationMs(0);
+          setSessionTimedCount(0);
           setSessionProgressOverrides({});
           setUndoStack([]);
           setScreen('overview');
@@ -301,6 +337,9 @@ export function ReviewPage() {
           }));
           setRememberedCharacters(nextRememberedCharacters);
           setForgottenCharacters(nextForgottenCharacters);
+          setSessionReviewCount(nextSessionReviewCount);
+          setSessionTotalDurationMs(nextSessionTotalDurationMs);
+          setSessionTimedCount(nextSessionTimedCount);
           setUndoStack((prev) => [...prev, undoEntry]);
           setQueue(nextQueue);
           setCursor(nextCursor);
@@ -318,8 +357,9 @@ export function ReviewPage() {
       cursor,
       rememberedCharacters,
       forgottenCharacters,
-      searchParams,
-      setSearchParams,
+      sessionReviewCount,
+      sessionTotalDurationMs,
+      sessionTimedCount,
       reviewService,
       submitReviewOutcome,
     ]
@@ -349,6 +389,10 @@ export function ReviewPage() {
       setCursor(last.previousCursor);
       setRememberedCharacters(last.previousRememberedCharacters);
       setForgottenCharacters(last.previousForgottenCharacters);
+      setSessionReviewCount(last.previousSessionReviewCount);
+      setSessionTotalDurationMs(last.previousSessionTotalDurationMs);
+      setSessionTimedCount(last.previousSessionTimedCount);
+      cardStartedAtRef.current = Date.now();
       setScreen('answer');
     } finally {
       actionLockRef.current = false;
@@ -397,14 +441,12 @@ export function ReviewPage() {
   const ratingPreviews = useMemo(() => {
     if (!currentKanji) return null;
     const record = currentRecord ?? getSessionRecord(currentKanji.character);
-    const lastReviewMs = record.fsrs?.last_review
-      ? Date.parse(record.fsrs.last_review)
-      : 0;
+    const lastReviewMs = parseTimestamp(record.fsrsCard?.lastReviewAt) ?? 0;
     const previewNow = lastReviewMs > now.getTime() ? new Date(lastReviewMs) : now;
     return reviewService.previewRatings(record, previewNow);
   }, [currentKanji, currentRecord, getSessionRecord, reviewService, now]);
 
-  const currentStage = getCardStage(currentRecord?.fsrs);
+  const currentStage = getCardStage(currentRecord?.fsrsCard);
   const activeCounterBucket: ReviewCounterBucket =
     currentStage === 'learning' || currentStage === 'relearning'
       ? 'learning'
@@ -422,7 +464,7 @@ export function ReviewPage() {
       const ch = effectiveQueue[i]?.character;
       if (!ch || seen.has(ch)) continue;
       seen.add(ch);
-      const stage = getCardStage(getSessionRecord(ch).fsrs);
+      const stage = getCardStage(getSessionRecord(ch).fsrsCard);
       if (stage === 'learning' || stage === 'relearning') {
         learningCount += 1;
       } else if (stage === 'review') {
@@ -444,7 +486,7 @@ export function ReviewPage() {
   if (!reviewState) {
     return (
       <Card className="w-full">
-        <CardContent className="p-10 text-center text-sm text-muted-foreground">
+        <CardContent className="p-10 text-center text-base text-on-surface-subtle">
           Loading review queue...
         </CardContent>
       </Card>
@@ -455,11 +497,11 @@ export function ReviewPage() {
     <div className="w-full space-y-6">
       {effectiveScreen === 'overview' && (
         <section className="space-y-6">
-          <header className="border-b border-border pb-5 space-y-1.5">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+          <header className="border-b border-outline-subtle pb-5 space-y-1.5">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-on-surface">
               Flashcard Review
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-on-surface-subtle">
               Spaced-repetition recall for kanji in your Study List.
             </p>
           </header>
@@ -474,11 +516,11 @@ export function ReviewPage() {
                       aria-hidden="true"
                     />
                     <div>
-                      <h2 className="font-display text-lg font-bold text-card-foreground">
+                      <h2 className="font-display text-lg font-bold text-on-surface">
                         Session complete
                       </h2>
-                      <p className="text-sm text-muted-foreground">
-                        <span className="font-mono font-semibold tabular-nums text-card-foreground">
+                      <p className="text-base text-on-surface-subtle">
+                        <span className="font-mono font-semibold tabular-nums text-on-surface">
                           {lastSessionRecap.rememberedCount}
                         </span>{' '}
                         of{' '}
@@ -495,30 +537,53 @@ export function ReviewPage() {
                     size="icon"
                     onPress={() => setLastSessionRecap(null)}
                     aria-label="Dismiss session summary"
-                    className="text-muted-foreground shrink-0"
+                    className="text-on-surface-subtle shrink-0"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </Button>
                 </div>
 
+                <dl className="grid grid-cols-3 gap-3 pt-3 border-t border-outline-subtle text-center">
+                  <div className="space-y-0.5">
+                    <dt className="text-sm text-on-surface-subtle">Reviews made</dt>
+                    <dd className="font-mono text-lg font-bold tabular-nums text-on-surface">
+                      {lastSessionRecap.reviewedCount}
+                    </dd>
+                  </div>
+                  <div className="space-y-0.5">
+                    <dt className="text-sm text-on-surface-subtle">Duration</dt>
+                    <dd className="font-mono text-lg font-bold tabular-nums text-on-surface">
+                      {formatDurationMs(lastSessionRecap.totalDurationMs)}
+                    </dd>
+                  </div>
+                  <div className="space-y-0.5">
+                    <dt className="text-sm text-on-surface-subtle">Avg / card</dt>
+                    <dd className="font-mono text-lg font-bold tabular-nums text-on-surface">
+                      {lastSessionRecap.avgDurationMs !== null
+                        ? formatDurationMs(lastSessionRecap.avgDurationMs)
+                        : '—'}
+                    </dd>
+                  </div>
+                </dl>
+
                 {recapForgottenEntries.length > 0 ? (
-                  <div className="space-y-2 pt-3 border-t border-border">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <div className="space-y-2 pt-3 border-t border-outline-subtle">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-on-surface-subtle">
                       Forgotten kanji
                     </h3>
-                    <ul className="divide-y divide-border border border-border rounded-xl overflow-hidden">
+                    <ul className="divide-y divide-outline-subtle border border-outline-subtle rounded-xl overflow-hidden">
                       {recapForgottenEntries.map((entry) => {
-                        const inList = getProgressRecord(entry.character).inStudyList;
+                        const inList = getProgressRecord(entry.character).isInStudyList;
                         return (
                           <li
                             key={entry.character}
-                            className="flex items-center justify-between gap-3 px-4 py-2.5 bg-muted/40"
+                            className="flex items-center justify-between gap-3 px-4 py-2.5 bg-surface-high/40"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <span className="font-display text-2xl font-bold text-card-foreground shrink-0">
+                              <span className="font-display text-2xl font-bold text-on-surface shrink-0">
                                 {entry.character}
                               </span>
-                              <span className="text-sm text-muted-foreground truncate">
+                              <span className="text-base text-on-surface-subtle truncate">
                                 {entry.meanings.join(', ')}
                               </span>
                             </div>
@@ -529,7 +594,7 @@ export function ReviewPage() {
                               onPress={() => {
                                 void toggleStudyList(entry.character);
                               }}
-                              className={`min-h-[40px] px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                              className={`min-h-[40px] px-3 text-sm font-semibold whitespace-nowrap shrink-0 ${
                                 inList
                                   ? 'border-success/40 bg-success/10 text-success hover:bg-success/15'
                                   : 'border-info/40 text-info'
@@ -559,7 +624,7 @@ export function ReviewPage() {
                     </ul>
                   </div>
                 ) : (
-                  <p className="text-xs text-muted-foreground pt-3 border-t border-border">
+                  <p className="text-sm text-on-surface-subtle pt-3 border-t border-outline-subtle">
                     None forgotten in this session.
                   </p>
                 )}
@@ -577,10 +642,10 @@ export function ReviewPage() {
                       aria-hidden="true"
                     />
                     <div className="space-y-2">
-                      <h2 className="font-display text-2xl font-bold text-card-foreground">
+                      <h2 className="font-display text-2xl font-bold text-on-surface">
                         Nothing to review yet
                       </h2>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-base text-on-surface-subtle">
                         Add kanji to your Study List to mark them Learning and queue
                         them for review.
                       </p>
@@ -617,20 +682,20 @@ export function ReviewPage() {
               {reviewState.status === 'reviews-available' && (
                 <Card className="py-6 sm:py-8">
                   <CardContent className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4 pb-5 border-b border-border">
+                    <div className="grid grid-cols-2 gap-4 pb-5 border-b border-outline-subtle">
                       <div className="space-y-1">
-                        <div className="text-xs font-medium text-muted-foreground">
+                        <div className="text-sm font-medium text-on-surface-subtle">
                           Due within today&apos;s limit
                         </div>
                         <div className="flex items-baseline gap-2">
-                          <span className="font-mono text-4xl font-bold tabular-nums text-card-foreground">
+                          <span className="font-mono text-4xl font-bold tabular-nums text-on-surface">
                             {reviewState.dueWithinLimitCount}
                           </span>
-                          <span className="text-sm text-muted-foreground">
+                          <span className="text-base text-on-surface-subtle">
                             kanji
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-medium">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm font-medium">
                           {reviewState.dueStageCounts.newCount > 0 && (
                             <span className="font-mono tabular-nums text-info">
                               {reviewState.dueStageCounts.newCount}{' '}
@@ -651,14 +716,10 @@ export function ReviewPage() {
                           )}
                         </div>
                         {(reviewState.reviewedTodayCount > 0 ||
-                          reviewState.extraLimit > 0 ||
                           reviewState.totalDueCount > reviewState.dueWithinLimitCount) && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-sm text-on-surface-subtle">
                             {reviewState.reviewedTodayCount}/
-                            {reviewState.effectiveDailyLimit} reviewed today
-                            {reviewState.extraLimit > 0
-                              ? ` (+${reviewState.extraLimit} extra)`
-                              : ''}
+                            {reviewState.dailyLimit} reviewed today
                             {reviewState.totalDueCount > reviewState.dueWithinLimitCount
                               ? ` · ${reviewState.totalDueCount} total due`
                               : ''}
@@ -667,11 +728,11 @@ export function ReviewPage() {
                       </div>
 
                       <div className="space-y-1">
-                        <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                        <div className="text-sm font-medium text-on-surface-subtle flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Estimated time</span>
                         </div>
-                        <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-card-foreground">
+                        <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-on-surface">
                           {estimateReviewMinutesLabel(reviewState.dueWithinLimitCount)}
                         </div>
                       </div>
@@ -690,16 +751,22 @@ export function ReviewPage() {
                       <div className="flex items-center justify-between gap-3 pt-1">
                         <Link
                           to="/quiz"
-                          className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-info hover:underline"
+                          className="inline-flex items-center gap-2 min-h-[44px] text-base font-medium text-info hover:underline"
                         >
                           <ListChecks className="w-4 h-4" aria-hidden="true" />
                           <span>Practice quiz</span>
                         </Link>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-sm text-on-surface-subtle">
                           Quizzes don&apos;t change the schedule.
                         </span>
                       </div>
                     </div>
+
+                    <TodayReviewMetrics
+                      totalReviews={reviewState.reviewedTodayTotal}
+                      totalDurationMs={reviewState.reviewedTodayDurationMs}
+                      avgDurationMs={reviewState.reviewedTodayAvgDurationMs}
+                    />
                   </CardContent>
                 </Card>
               )}
@@ -715,44 +782,44 @@ export function ReviewPage() {
                       <p className="font-display text-lg font-bold text-success">
                         お疲れさま
                       </p>
-                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-card-foreground">
+                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-on-surface">
                         All caught up for today
                       </h2>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-3 py-4 border-y border-border text-center">
+                    <div className="grid grid-cols-3 gap-3 py-4 border-y border-outline-subtle text-center">
                       <div className="space-y-1">
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-sm text-on-surface-subtle">
                           Reviewed today
                         </div>
-                        <div className="font-mono text-2xl font-bold tabular-nums text-card-foreground">
+                        <div className="font-mono text-2xl font-bold tabular-nums text-on-surface">
                           {reviewState.reviewedTodayCount}
                         </div>
                       </div>
 
                       <div className="space-y-1">
-                        <div className="text-xs text-muted-foreground inline-flex items-center justify-center gap-1">
+                        <div className="text-sm text-on-surface-subtle inline-flex items-center justify-center gap-1">
                           <Flame className="w-3.5 h-3.5 text-[#A92F25]" aria-hidden="true" />
                           <span>Streak</span>
                         </div>
-                        <div className="font-mono text-2xl font-bold tabular-nums text-card-foreground">
+                        <div className="font-mono text-2xl font-bold tabular-nums text-on-surface">
                           {reviewState.streakDays}{' '}
-                          <span className="font-body text-xs font-normal text-muted-foreground">
+                          <span className="font-body text-sm font-normal text-on-surface-subtle">
                             {reviewState.streakDays === 1 ? 'day' : 'days'}
                           </span>
                         </div>
                       </div>
 
                       <div className="space-y-1">
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-sm text-on-surface-subtle">
                           Next review
                         </div>
-                        <div className="font-mono text-sm font-semibold tabular-nums text-card-foreground">
+                        <div className="font-mono text-base font-semibold tabular-nums text-on-surface">
                           {formatReviewDateLabel(reviewState.nextReviewDateKey, now) ??
                             'None scheduled'}
                         </div>
                         {reviewState.nextReviewCount > 0 && (
-                          <div className="font-mono text-xs tabular-nums text-muted-foreground">
+                          <div className="font-mono text-sm tabular-nums text-on-surface-subtle">
                             {reviewState.nextReviewCount} kanji
                           </div>
                         )}
@@ -783,6 +850,11 @@ export function ReviewPage() {
                         <span>Practice quiz</span>
                       </Link>
                     </div>
+                    <TodayReviewMetrics
+                      totalReviews={reviewState.reviewedTodayTotal}
+                      totalDurationMs={reviewState.reviewedTodayDurationMs}
+                      avgDurationMs={reviewState.reviewedTodayAvgDurationMs}
+                    />
                   </CardContent>
                 </Card>
               )}
@@ -795,48 +867,52 @@ export function ReviewPage() {
                         className="w-10 h-10 text-success mx-auto"
                         aria-hidden="true"
                       />
-                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-card-foreground">
+                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-on-surface">
                         Daily goal done
                       </h2>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-base text-on-surface-subtle">
                         You reviewed{' '}
-                        <span className="font-mono font-semibold tabular-nums text-card-foreground">
+                        <span className="font-mono font-semibold tabular-nums text-on-surface">
                           {reviewState.reviewedTodayCount}
                         </span>{' '}
-                        unique kanji today
-                        {reviewState.extraLimit > 0
-                          ? ` (${reviewState.dailyLimit} goal + ${reviewState.extraLimit} extra)`
-                          : ''}
-                        .{' '}
+                        unique kanji today.{' '}
                         <span className="font-mono font-semibold tabular-nums text-danger">
                           {reviewState.waitingCount}
                         </span>{' '}
                         {reviewState.waitingCount === 1 ? 'kanji is' : 'kanji are'}{' '}
-                        still waiting.
+                        waiting for tomorrow.
                       </p>
                     </div>
 
-                    <ExtraReviewLimitPicker
-                      key={`${reviewState.dailyLimit}-${reviewState.waitingCount}`}
-                      dailyLimit={reviewState.dailyLimit}
-                      waitingCount={reviewState.waitingCount}
-                      isBusy={isBusy}
-                      onConfirm={(amount) => {
-                        void handleIncreaseLimitAndStart(amount);
-                      }}
+                    <TodayReviewMetrics
+                      totalReviews={reviewState.reviewedTodayTotal}
+                      totalDurationMs={reviewState.reviewedTodayDurationMs}
+                      avgDurationMs={reviewState.reviewedTodayAvgDurationMs}
                     />
 
-                    <div className="flex items-center justify-between gap-3 pt-1">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+                      {reviewState.nextNewKanji && (
+                        <KanjiLink
+                          character={reviewState.nextNewKanji.character}
+                          className={cn(
+                            buttonVariants({ variant: 'outline', size: 'lg' }),
+                            'min-h-[48px] px-5 font-semibold'
+                          )}
+                        >
+                          <span>Study a new kanji</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </KanjiLink>
+                      )}
                       <Link
                         to="/quiz"
-                        className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-info hover:underline"
+                        className={cn(
+                          buttonVariants({ size: 'lg' }),
+                          'min-h-[48px] px-5 bg-[#23406B] hover:bg-[#1B3356] text-white font-semibold'
+                        )}
                       >
                         <ListChecks className="w-4 h-4" aria-hidden="true" />
                         <span>Practice quiz</span>
                       </Link>
-                      <span className="text-xs text-muted-foreground">
-                        Quizzes don&apos;t change the schedule.
-                      </span>
                     </div>
                   </CardContent>
                 </Card>
@@ -879,14 +955,14 @@ export function ReviewPage() {
             footer={
               effectiveScreen === 'question' ? (
                 <div className="flex items-center justify-between gap-4">
-                  <span className="hidden sm:inline text-xs text-muted-foreground">
+                  <span className="hidden sm:inline text-sm text-on-surface-subtle">
                     Press Space to reveal
                   </span>
 
                   <Button
                     size="lg"
                     onPress={handleShowAnswer}
-                    className="min-h-[48px] px-8 text-sm font-semibold w-full sm:w-auto"
+                    className="min-h-[48px] px-8 text-base font-semibold w-full sm:w-auto"
                   >
                     <Eye className="w-4 h-4" aria-hidden="true" />
                     <span>Show answer</span>
@@ -903,8 +979,8 @@ export function ReviewPage() {
                       }}
                       className="min-h-[56px] px-3 py-2 border-danger/50 bg-danger/10 text-danger hover:bg-danger/15 hover:text-danger flex-col gap-0.5"
                     >
-                      <span className="text-sm font-semibold">Again</span>
-                      <span className="font-mono text-[11px] opacity-80">
+                      <span className="text-base font-semibold">Again</span>
+                      <span className="font-mono text-xs opacity-80">
                         {ratingPreviews
                           ? formatDurationMinutes(ratingPreviews.again.scheduledMinutes)
                           : '1m'}
@@ -919,8 +995,8 @@ export function ReviewPage() {
                       }}
                       className="min-h-[56px] px-3 py-2 border-warning/40 bg-warning/10 text-warning hover:bg-warning/15 hover:text-warning flex-col gap-0.5"
                     >
-                      <span className="text-sm font-semibold">Hard</span>
-                      <span className="font-mono text-[11px] opacity-80">
+                      <span className="text-base font-semibold">Hard</span>
+                      <span className="font-mono text-xs opacity-80">
                         {ratingPreviews
                           ? formatDurationMinutes(ratingPreviews.hard.scheduledMinutes)
                           : '6m'}
@@ -934,8 +1010,8 @@ export function ReviewPage() {
                       }}
                       className="min-h-[56px] px-3 py-2 bg-[#4C6632] hover:bg-[#3E5328] text-white flex-col gap-0.5"
                     >
-                      <span className="text-sm font-semibold">Good</span>
-                      <span className="font-mono text-[11px] opacity-90">
+                      <span className="text-base font-semibold">Good</span>
+                      <span className="font-mono text-xs opacity-90">
                         {ratingPreviews
                           ? formatDurationMinutes(ratingPreviews.good.scheduledMinutes)
                           : '10m'}
@@ -949,8 +1025,8 @@ export function ReviewPage() {
                       }}
                       className="min-h-[56px] px-3 py-2 bg-[#23406B] hover:bg-[#1B3356] text-white flex-col gap-0.5"
                     >
-                      <span className="text-sm font-semibold">Easy</span>
-                      <span className="font-mono text-[11px] opacity-90">
+                      <span className="text-base font-semibold">Easy</span>
+                      <span className="font-mono text-xs opacity-90">
                         {ratingPreviews
                           ? formatDurationMinutes(ratingPreviews.easy.scheduledMinutes)
                           : '8d'}
@@ -958,7 +1034,7 @@ export function ReviewPage() {
                     </Button>
                   </div>
 
-                  <p className="hidden sm:block text-xs text-muted-foreground">
+                  <p className="hidden sm:block text-sm text-on-surface-subtle">
                     1 = Again · 2 = Hard · 3 = Good · 4 = Easy
                   </p>
                 </div>
@@ -975,7 +1051,7 @@ export function ReviewPage() {
                   transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                   className="flex flex-col items-center justify-center text-center gap-4 py-8"
                 >
-                  <p className="text-sm font-semibold text-muted-foreground">
+                  <p className="text-base font-semibold text-on-surface-subtle">
                     {currentStage === 'relearning' ? (
                       <span className="text-danger">
                         Relearning · Recall meaning and readings
@@ -988,7 +1064,7 @@ export function ReviewPage() {
                       'Recall meaning and readings'
                     )}
                   </p>
-                  <span className="font-kanji text-8xl sm:text-9xl font-bold leading-none text-foreground select-none">
+                  <span className="font-kanji text-8xl sm:text-9xl font-bold leading-none text-on-surface select-none">
                     {currentKanji.character}
                   </span>
                 </motion.div>
@@ -1003,26 +1079,26 @@ export function ReviewPage() {
                 >
                   <div className="lg:col-span-6 space-y-5">
                     <div className="flex items-start gap-5">
-                      <div className="w-24 h-24 rounded-2xl border border-border bg-muted/50 flex items-center justify-center font-kanji text-6xl font-bold text-foreground shrink-0">
+                      <div className="w-24 h-24 rounded-2xl border border-outline-subtle bg-surface-high/50 flex items-center justify-center font-kanji text-6xl font-bold text-on-surface shrink-0">
                         {currentKanji.character}
                       </div>
 
                       <div className="space-y-1.5 min-w-0 flex-1">
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-on-surface-subtle">
                           {currentStage === 'relearning'
                             ? 'Relearning step · Pass to return to review'
                             : currentStage === 'learning'
                               ? 'Learning step · Pass steps to graduate'
-                              : currentRecord && currentRecord.intervalDays > 0
-                                ? `Streak ${currentRecord.correctCount} · Interval ${formatIntervalDays(currentRecord.intervalDays)}`
+                              : currentRecord?.fsrsCard && currentRecord.fsrsCard.intervalDays > 0
+                                ? `Reps ${currentRecord.fsrsCard.reps} · Interval ${formatIntervalDays(currentRecord.fsrsCard.intervalDays)}`
                                 : 'New card · FSRS 90% recall'}
                         </p>
-                        <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground text-balance">
+                        <h2 className="font-display text-2xl sm:text-3xl font-bold text-on-surface text-balance">
                           {currentKanji.meanings.join(', ')}
                         </h2>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground pt-0.5">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-on-surface-subtle pt-0.5">
                           {currentKanji.jlptLevel && (
-                            <span className="font-medium text-foreground">
+                            <span className="font-medium text-on-surface">
                               JLPT {currentKanji.jlptLevel}
                             </span>
                           )}
@@ -1049,66 +1125,66 @@ export function ReviewPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 border-t border-border pt-4">
+                    <div className="grid grid-cols-2 gap-4 border-t border-outline-subtle pt-4">
                       <div className="space-y-0.5">
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-sm text-on-surface-subtle">
                           On&apos;yomi
                         </div>
-                        <div className="font-kanji text-base font-semibold text-foreground">
+                        <div className="font-kanji text-base font-semibold text-on-surface">
                           {currentKanji.onyomi.join('、') || '—'}
                         </div>
                       </div>
                       <div className="space-y-0.5">
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-sm text-on-surface-subtle">
                           Kun&apos;yomi
                         </div>
-                        <div className="font-kanji text-base font-semibold text-foreground">
+                        <div className="font-kanji text-base font-semibold text-on-surface">
                           {currentKanji.kunyomi.join('、') || '—'}
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="lg:col-span-6 lg:border-l lg:border-border lg:pl-8 border-t lg:border-t-0 border-border pt-4 lg:pt-0 space-y-2.5">
+                  <div className="lg:col-span-6 lg:border-l lg:border-outline-subtle lg:pl-8 border-t lg:border-t-0 border-outline-subtle pt-4 lg:pt-0 space-y-2.5">
                     <div className="flex items-baseline justify-between gap-2">
-                      <div className="text-xs font-medium text-muted-foreground">
+                      <div className="text-sm font-medium text-on-surface-subtle">
                         Example words
                       </div>
                       {exampleWords.length > 0 && (
-                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                        <span className="font-mono text-xs tabular-nums text-on-surface-subtle">
                           {exampleWords.length} of {currentKanji.words.length}
                         </span>
                       )}
                     </div>
 
                     {exampleWords.length > 0 ? (
-                      <ul className="divide-y divide-border">
+                      <ul className="divide-y divide-outline-subtle">
                         {exampleWords.map((word) => (
                           <li
                             key={`${word.word}-${word.reading}`}
                             className="py-2.5 first:pt-1 last:pb-0 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
                           >
-                            <span className="text-sm text-foreground">
+                            <span className="text-base text-on-surface">
                               <strong className="font-kanji text-base font-bold">
                                 {word.word}
                               </strong>{' '}
-                              <span className="text-muted-foreground">
+                              <span className="text-on-surface-subtle">
                                 ({word.reading})
                               </span>
                               {word.romaji && (
-                                <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                                <span className="ml-1.5 font-mono text-sm text-on-surface-subtle">
                                   {word.romaji}
                                 </span>
                               )}
                             </span>
-                            <span className="text-sm text-muted-foreground">
+                            <span className="text-base text-on-surface-subtle">
                               {word.meanings.join(', ')}
                             </span>
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-sm text-muted-foreground">—</p>
+                      <p className="text-base text-on-surface-subtle">—</p>
                     )}
                   </div>
                 </motion.div>
@@ -1123,7 +1199,7 @@ export function ReviewPage() {
             to="/"
             className={cn(
               buttonVariants({ variant: 'link' }),
-              'min-h-[44px] px-4 text-sm font-medium text-info'
+              'min-h-[44px] px-4 text-base font-medium text-info'
             )}
           >
             Back to Home

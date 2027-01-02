@@ -4,6 +4,7 @@ import type {
   LibraryGroupBy,
 } from '@/domain/entities/kanji';
 import type { MasteryStatus } from '@/domain/entities/progress';
+import { groupBy as groupItemsBy } from '@/shared/utils/collections';
 
 export interface KanjiLibraryGroup {
   key: string;
@@ -82,13 +83,7 @@ export function groupKanjiEntries(
   }
 
   if (groupBy === 'jlpt') {
-    const buckets = new Map<string, KanjiEntry[]>();
-    for (const entry of entries) {
-      const key = entry.jlptLevel ?? 'unassigned';
-      const list = buckets.get(key);
-      if (list) list.push(entry);
-      else buckets.set(key, [entry]);
-    }
+    const buckets = groupItemsBy(entries, (entry) => entry.jlptLevel ?? 'unassigned');
 
     const groups: KanjiLibraryGroup[] = [];
     for (const level of JLPT_ORDER) {
@@ -109,42 +104,27 @@ export function groupKanjiEntries(
   }
 
   if (groupBy === 'grade') {
-    const buckets = new Map<
-      string,
-      { label: string; order: number; items: KanjiEntry[] }
-    >();
-    for (const entry of entries) {
-      const meta = getGradeGroupMeta(entry.grade);
-      const existing = buckets.get(meta.key);
-      if (existing) {
-        existing.items.push(entry);
-      } else {
-        buckets.set(meta.key, {
-          label: meta.label,
-          order: meta.order,
-          items: [entry],
-        });
-      }
-    }
+    const buckets = groupItemsBy(entries, (entry) => getGradeGroupMeta(entry.grade).key);
     return Array.from(buckets.entries())
-      .sort((a, b) => a[1].order - b[1].order)
-      .map(([key, group]) => ({
+      .map(([key, items]) => ({
         key,
-        label: group.label,
-        items: group.items,
+        meta: getGradeGroupMeta(items[0].grade),
+        items,
+      }))
+      .sort((a, b) => a.meta.order - b.meta.order)
+      .map(({ key, meta, items }) => ({
+        key,
+        label: meta.label,
+        items,
       }));
   }
 
   if (groupBy === 'stroke') {
-    const buckets = new Map<number, KanjiEntry[]>();
-    for (const entry of entries) {
-      const strokes = Number.isFinite(entry.strokeCount) && entry.strokeCount > 0
+    const buckets = groupItemsBy(entries, (entry) =>
+      Number.isFinite(entry.strokeCount) && entry.strokeCount > 0
         ? entry.strokeCount
-        : 0;
-      const list = buckets.get(strokes);
-      if (list) list.push(entry);
-      else buckets.set(strokes, [entry]);
-    }
+        : 0
+    );
     return Array.from(buckets.entries())
       .sort((a, b) => {
         if (a[0] === 0) return 1;
@@ -161,13 +141,7 @@ export function groupKanjiEntries(
       }));
   }
 
-  const buckets = new Map<MasteryStatus, KanjiEntry[]>();
-  for (const entry of entries) {
-    const status = getStatus(entry.character);
-    const list = buckets.get(status);
-    if (list) list.push(entry);
-    else buckets.set(status, [entry]);
-  }
+  const buckets = groupItemsBy(entries, (entry) => getStatus(entry.character));
   return STATUS_ORDER.map((status) => {
     const items = buckets.get(status);
     if (!items || items.length === 0) return null;

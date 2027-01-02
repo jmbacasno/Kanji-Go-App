@@ -49,12 +49,12 @@ function SelectTrigger({
       data-size={size}
       className={composeRenderProps(className, (className) =>
         cn(
-          'border-input bg-transparent text-foreground flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none cursor-pointer',
+          'border-outline bg-transparent text-on-surface flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-base whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none cursor-pointer',
           'data-[size=default]:h-9 data-[size=sm]:h-8',
-          'dark:bg-input/30 dark:hover:bg-input/50 dark:data-hovered:bg-input/50',
+          'dark:bg-outline/30 dark:hover:bg-outline/50 dark:data-hovered:bg-outline/50',
           'hover:bg-accent/40 data-hovered:bg-accent/40',
           'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] data-focus-visible:border-ring data-focus-visible:ring-ring/50 data-focus-visible:ring-[3px]',
-          'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 group-data-invalid/select:border-destructive group-data-invalid/select:ring-destructive/20 dark:group-data-invalid/select:ring-destructive/40',
+          'aria-invalid:border-danger aria-invalid:ring-danger/20 dark:aria-invalid:ring-danger/40 group-data-invalid/select:border-danger group-data-invalid/select:ring-danger/20 dark:group-data-invalid/select:ring-danger/40',
           'disabled:cursor-not-allowed disabled:opacity-50 data-disabled:cursor-not-allowed data-disabled:opacity-50',
           '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
           className
@@ -66,7 +66,7 @@ function SelectTrigger({
         <>
           {children}
           <ChevronDown
-            className="text-muted-foreground size-4 shrink-0 opacity-60 transition-transform duration-150 group-data-[open]/select:rotate-180"
+            className="text-on-surface-subtle size-4 shrink-0 opacity-60 transition-transform duration-150 group-data-[open]/select:rotate-180"
             aria-hidden="true"
           />
         </>
@@ -84,7 +84,7 @@ function SelectValue<T extends object>({
       data-slot="select-value"
       className={composeRenderProps(className, (className) =>
         cn(
-          'flex min-w-0 flex-1 items-center gap-2 truncate text-left data-placeholder:text-muted-foreground',
+          'flex min-w-0 flex-1 items-center gap-2 truncate text-left data-placeholder:text-on-surface-subtle',
           className
         )
       )}
@@ -104,7 +104,7 @@ function SelectPopover({
       offset={offset}
       className={composeRenderProps(className, (className) =>
         cn(
-          'bg-popover text-popover-foreground z-50 min-w-(--trigger-width) overflow-hidden rounded-md border shadow-md outline-none',
+          'bg-surface text-on-surface z-50 min-w-(--trigger-width) overflow-hidden rounded-md border shadow-md outline-none',
           className
         )
       )}
@@ -121,7 +121,7 @@ function SelectListBox<T extends object>({
     <AriaListBox
       data-slot="select-listbox"
       className={cn(
-        'max-h-72 overflow-y-auto p-1 outline-none [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]',
+        'max-h-72 overflow-y-auto p-1 outline-none [scrollbar-width:thin] [scrollbar-color:var(--outline)_transparent]',
         typeof className === 'string' ? className : undefined
       )}
       {...props}
@@ -150,7 +150,7 @@ function SelectHeader({
     <AriaHeader
       data-slot="select-header"
       className={cn(
-        'text-muted-foreground px-2 py-1.5 text-xs font-medium',
+        'text-on-surface-subtle px-2 py-1.5 text-sm font-medium',
         className
       )}
       {...props}
@@ -171,8 +171,8 @@ function SelectItem<T extends object>({
       }
       className={composeRenderProps(className, (className) =>
         cn(
-          'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none',
-          'data-focused:bg-accent data-focused:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground',
+          'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-base outline-none select-none',
+          'data-focused:bg-accent data-focused:text-on-accent data-hovered:bg-accent data-hovered:text-on-accent',
           'data-disabled:pointer-events-none data-disabled:opacity-50',
           '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
           className
@@ -200,7 +200,7 @@ function SelectSeparator({ className, ...props }: AriaSeparatorProps) {
   return (
     <AriaSeparator
       data-slot="select-separator"
-      className={cn('bg-border pointer-events-none -mx-1 my-1 h-px', className)}
+      className={cn('bg-outline-subtle pointer-events-none -mx-1 my-1 h-px', className)}
       {...props}
     />
   );

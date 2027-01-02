@@ -36,6 +36,26 @@ export function formatDurationMinutes(minutes: number): string {
   return formatIntervalDays(safeMinutes / 1440);
 }
 
+export function formatDurationMs(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '0s';
+  const totalSeconds = ms / 1000;
+  if (totalSeconds < 10) {
+    return `${totalSeconds.toFixed(1).replace(/\.0$/, '')}s`;
+  }
+  const roundedSeconds = Math.round(totalSeconds);
+  if (roundedSeconds < 60) {
+    return `${roundedSeconds}s`;
+  }
+  const minutes = Math.floor(roundedSeconds / 60);
+  const seconds = roundedSeconds % 60;
+  if (minutes < 60) {
+    return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
+}
+
 export function formatReviewDateLabel(
   dateKey: string | null,
   now: Date = new Date()

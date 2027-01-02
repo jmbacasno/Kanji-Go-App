@@ -156,16 +156,16 @@ function InnerGuidedPad({
 
   const footer = (
     <div className="flex items-center justify-between gap-2 w-full">
-      <div className="text-xs text-muted-foreground">
+      <div className="text-sm text-on-surface-subtle">
         {isAllDone ? (
-          <span className="inline-flex items-center gap-1.5 font-medium text-stroke-success">
+          <span className="inline-flex items-center gap-1.5 font-medium text-success">
             <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
             <span>All {totalStrokes} strokes traced!</span>
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 flex-wrap">
             <span>Drag arrow along stroke {completedStrokes + 1}</span>
-            <span className="font-mono tabular-nums text-muted-foreground/80">
+            <span className="font-mono tabular-nums text-on-surface-subtle/80">
               ({completedStrokes}/{totalStrokes})
             </span>
           </span>
@@ -177,7 +177,7 @@ function InnerGuidedPad({
         variant="outline"
         size="sm"
         onPress={handleReset}
-        className="text-xs shrink-0"
+        className="text-sm shrink-0"
       >
         <RotateCcw className="size-3.5" aria-hidden="true" />
         <span>Restart</span>
@@ -204,14 +204,14 @@ function InnerGuidedPad({
       <StrokePaths
         paths={strokeData.paths}
         keyPrefix="guided-ghost"
-        stroke="var(--stroke-ghost)"
+        stroke="color-mix(in oklch, var(--on-surface) 16%, transparent)"
         strokeWidth={STROKE_WIDTH.ghost}
       />
 
       <StrokePaths
         paths={strokeData.paths.slice(0, completedStrokes)}
         keyPrefix="guided-done"
-        stroke="var(--stroke-ink)"
+        stroke="var(--on-surface)"
         strokeWidth={STROKE_WIDTH.base}
       />
 
@@ -220,7 +220,7 @@ function InnerGuidedPad({
           <path
             d={strokeData.paths[completedStrokes].d}
             {...STROKE_PATH_PROPS}
-            stroke="var(--stroke-hint)"
+            stroke="var(--info)"
             strokeOpacity="0.4"
             strokeWidth={STROKE_WIDTH.guide}
             strokeDasharray="2.2 2.2"
@@ -229,7 +229,7 @@ function InnerGuidedPad({
             <path
               d={partialTrailPath}
               {...STROKE_PATH_PROPS}
-              stroke="var(--stroke-active)"
+              stroke="var(--danger)"
               strokeWidth={STROKE_WIDTH.active}
             />
           )}
@@ -247,10 +247,10 @@ function InnerGuidedPad({
               fontWeight={idx === completedStrokes ? '700' : '500'}
               fill={
                 idx < completedStrokes
-                  ? 'var(--stroke-success)'
+                  ? 'var(--success)'
                   : idx === completedStrokes
-                    ? 'var(--stroke-active)'
-                    : 'var(--stroke-muted)'
+                    ? 'var(--danger)'
+                    : 'var(--on-surface-subtle)'
               }
             >
               {num.n}
@@ -264,7 +264,7 @@ function InnerGuidedPad({
           x={handlePos.x}
           y={handlePos.y}
           angle={handleAngle}
-          color="var(--stroke-active)"
+          color="var(--danger)"
           radius={5.6}
         />
       )}

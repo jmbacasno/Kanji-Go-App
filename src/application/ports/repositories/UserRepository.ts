@@ -1,7 +1,7 @@
-import type { UserRecord } from '@/domain/entities/user';
+import type { User } from '@/domain/entities/user';
 
 export interface UserRepository {
-  get(): Promise<UserRecord>;
-  save(user: UserRecord): Promise<void>;
+  get(): Promise<User>;
+  save(user: User): Promise<void>;
   clear(): Promise<void>;
 }

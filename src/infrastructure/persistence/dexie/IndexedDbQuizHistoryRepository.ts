@@ -1,15 +1,15 @@
-import type { QuizHistoryRecord } from '@/domain/entities/quiz';
+import type { QuizLog } from '@/domain/entities/quiz';
 import type { QuizHistoryRepository } from '@/application/ports/repositories/QuizHistoryRepository';
 import type { DexieClient } from '@/infrastructure/persistence/dexie/DexieClient';
 
 export class IndexedDbQuizHistoryRepository implements QuizHistoryRepository {
   constructor(private readonly db: DexieClient) {}
 
-  async getAll(): Promise<QuizHistoryRecord[]> {
+  async getAll(): Promise<QuizLog[]> {
     return this.db.quizHistory.orderBy('answeredAt').reverse().toArray();
   }
 
-  async getByCharacter(character: string): Promise<QuizHistoryRecord[]> {
+  async getByCharacter(character: string): Promise<QuizLog[]> {
     const rows = await this.db.quizHistory
       .where('character')
       .equals(character)
@@ -18,9 +18,9 @@ export class IndexedDbQuizHistoryRepository implements QuizHistoryRepository {
     return rows;
   }
 
-  async saveMany(records: readonly Omit<QuizHistoryRecord, 'id'>[]): Promise<void> {
+  async saveMany(records: readonly Omit<QuizLog, 'id'>[]): Promise<void> {
     if (records.length === 0) return;
-    const rows: QuizHistoryRecord[] = records.map((r) => ({
+    const rows: QuizLog[] = records.map((r) => ({
       sessionId: r.sessionId,
       character: r.character,
       quizSource: r.quizSource,

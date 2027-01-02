@@ -1,4 +1,3 @@
-import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type {
   GoalType,
   JlptLevel,
@@ -10,9 +9,11 @@ import {
   computeFinishEstimate,
   computeGoalProgress,
   computeStreakStats,
+  deriveDailyActivity,
   isStreakDayActive,
   selectTodaysKanji,
   shouldShowBackupReminder,
+  type DailyActivitySummary,
   type FinishEstimateResult,
   type GoalProgressStats,
   type StreakStats,
@@ -32,16 +33,10 @@ export interface HomeOverviewResult {
   streakStats: StreakStats;
   todaysKanji: KanjiEntry | null;
   todaysKanjiStatus: MasteryStatus | null;
-  todaysKanjiPinned: boolean;
   showBackupReminder: boolean;
 }
 
-export interface HeatmapDayStats {
-  dateKey: string;
-  reviewedCount: number;
-  learnedCount: number;
-  totalActivity: number;
-}
+export type HeatmapDayStats = DailyActivitySummary;
 
 export interface LevelBreakdownItem {
   level: JlptLevel;
@@ -59,43 +54,38 @@ export interface StudyStatsResult {
   levelBreakdown: LevelBreakdownItem[];
   estimate: FinishEstimateResult;
   goalType: GoalType;
+  dailyTarget: number;
 }
 
 export class StudyDashboardService {
   constructor(private readonly uow: UnitOfWork) {}
 
-  async getActivityLogs(): Promise<Record<string, ActivityLogRecord>> {
-    return this.uow.activity.getAll();
-  }
-
   async getHomeOverview(now: Date = new Date()): Promise<HomeOverviewResult> {
-    const [kanjiList, progress, activityLogs, user] = await Promise.all([
-      this.uow.kanji.getAll(),
-      this.uow.progress.getAll(),
-      this.uow.activity.getAll(),
-      this.uow.user.get(),
-    ]);
+    const [kanjiList, progress, reviewLogs, quizHistory, user] =
+      await Promise.all([
+        this.uow.kanji.getAll(),
+        this.uow.progress.getAll(),
+        this.uow.reviewLogs.getAll(),
+        this.uow.quizHistory.getAll(),
+        this.uow.user.get(),
+      ]);
 
     const todayKey = toLocalDateKey(now);
+    const dailyActivity = deriveDailyActivity(reviewLogs, quizHistory);
     const summary = computeBoardSummary(kanjiList, progress, now);
     const goalStats = computeGoalProgress(user.goalType, kanjiList, progress);
-    const streakStats = computeStreakStats(activityLogs, todayKey);
-    const todayLog = activityLogs[todayKey];
+    const streakStats = computeStreakStats(dailyActivity, todayKey);
     const todaysKanji = selectTodaysKanji({
       allKanji: kanjiList,
       goalType: user.goalType,
       progress,
-      pinnedCharacter: todayLog?.dailyKanjiPick,
     });
     const todaysKanjiStatus = todaysKanji
-      ? getKanjiRecord(progress, todaysKanji.character).status
+      ? getKanjiRecord(progress, todaysKanji.character).masteryStatus
       : null;
-    const todaysKanjiPinned = Boolean(
-      todaysKanji && todayLog?.dailyKanjiPick === todaysKanji.character
-    );
     const showBackupReminder = shouldShowBackupReminder({
       lastBackupExportAt: user.lastBackupExportAt,
-      activityLogs,
+      dailyActivity,
       now,
     });
 
@@ -105,63 +95,42 @@ export class StudyDashboardService {
       streakStats,
       todaysKanji,
       todaysKanjiStatus,
-      todaysKanjiPinned,
       showBackupReminder,
     };
-  }
-
-  async pinDailyKanji(
-    dateKey: string,
-    character: string
-  ): Promise<ActivityLogRecord | null> {
-    const existing = await this.uow.activity.getByDateKey(dateKey);
-    if (existing?.dailyKanjiPick === character) {
-      return null;
-    }
-    const updated: ActivityLogRecord = {
-      dateKey,
-      reviewedCount: existing?.reviewedCount ?? 0,
-      learnedCount: existing?.learnedCount ?? 0,
-      reviewedCharacters: existing?.reviewedCharacters,
-      extraReviewLimit: existing?.extraReviewLimit,
-      dailyKanjiPick: character,
-    };
-    await this.uow.activity.save(updated);
-    return updated;
   }
 
   async getStudyStats(
     now: Date,
     remainingInGoal: number
   ): Promise<StudyStatsResult> {
-    const [kanjiList, progress, activityLogs, user] = await Promise.all([
-      this.uow.kanji.getAll(),
-      this.uow.progress.getAll(),
-      this.uow.activity.getAll(),
-      this.uow.user.get(),
-    ]);
+    const [kanjiList, progress, reviewLogs, quizHistory, user] =
+      await Promise.all([
+        this.uow.kanji.getAll(),
+        this.uow.progress.getAll(),
+        this.uow.reviewLogs.getAll(),
+        this.uow.quizHistory.getAll(),
+        this.uow.user.get(),
+      ]);
 
     const todayKey = toLocalDateKey(now);
+    const dailyActivity = deriveDailyActivity(reviewLogs, quizHistory);
     const heatmapDays: HeatmapDayStats[] = [];
     for (let offset = HEATMAP_DAYS - 1; offset >= 0; offset -= 1) {
       const key = addDaysToDateKey(todayKey, -offset);
-      const log = activityLogs[key];
-      const reviewedCount = log?.reviewedCount ?? 0;
-      const learnedCount = log?.learnedCount ?? 0;
+      const day = dailyActivity[key];
+      const reviewCount = day?.reviewCount ?? 0;
+      const quizCount = day?.quizCount ?? 0;
       heatmapDays.push({
         dateKey: key,
-        reviewedCount,
-        learnedCount,
-        totalActivity: reviewedCount + learnedCount,
+        reviewCount,
+        quizCount,
+        totalActivity: reviewCount + quizCount,
       });
     }
 
-    const totalReviews = Object.values(activityLogs).reduce(
-      (sum, log) => sum + log.reviewedCount,
-      0
-    );
+    const totalReviews = reviewLogs.length;
     const activeDaysTotal =
-      Object.values(activityLogs).filter(isStreakDayActive).length;
+      Object.values(dailyActivity).filter(isStreakDayActive).length;
 
     const levelBreakdown: LevelBreakdownItem[] = JLPT_LEVELS.map((level) => {
       const subset = kanjiList.filter((k) => k.jlptLevel === level);
@@ -169,7 +138,7 @@ export class StudyDashboardService {
       let learning = 0;
       let statusNew = 0;
       for (const k of subset) {
-        const st = getKanjiRecord(progress, k.character).status;
+        const st = getKanjiRecord(progress, k.character).masteryStatus;
         if (st === 'mastered') mastered += 1;
         else if (st === 'learning') learning += 1;
         else statusNew += 1;
@@ -188,7 +157,7 @@ export class StudyDashboardService {
 
     const estimate = computeFinishEstimate({
       remainingKanji: remainingInGoal,
-      activityLogs,
+      dailyActivity,
       dailyTarget: user.dailyReviewTarget,
       now,
     });
@@ -200,6 +169,7 @@ export class StudyDashboardService {
       levelBreakdown,
       estimate,
       goalType: user.goalType,
+      dailyTarget: user.dailyReviewTarget,
     };
   }
 }

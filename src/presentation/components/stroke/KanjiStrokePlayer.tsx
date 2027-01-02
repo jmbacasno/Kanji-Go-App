@@ -338,8 +338,8 @@ function StrokePlayerCanvas({
           aria-label="Toggle stroke numbers"
           className={
             showNumbers
-              ? 'border border-stroke-hint/40 text-stroke-hint'
-              : 'text-muted-foreground'
+              ? 'border border-info/40 text-info'
+              : 'text-on-surface-subtle'
           }
         >
           <Hash className="size-4" />
@@ -361,7 +361,7 @@ function StrokePlayerCanvas({
       <StrokePaths
         paths={strokeData.paths}
         keyPrefix="ghost"
-        stroke="var(--stroke-ghost)"
+        stroke="color-mix(in oklch, var(--on-surface) 16%, transparent)"
         strokeWidth={STROKE_WIDTH.ghost}
       />
 
@@ -374,8 +374,8 @@ function StrokePlayerCanvas({
             (playMode !== 'reset' && idx === revealedCount && isPlaying);
 
           const strokeColor = isActive
-            ? 'var(--stroke-active)'
-            : 'var(--stroke-ink)';
+            ? 'var(--danger)'
+            : 'var(--on-surface)';
 
           let dashOffset = 100;
           if (isCompleted) {
@@ -423,10 +423,10 @@ function StrokePlayerCanvas({
                 fontWeight={isActiveNum ? '700' : '500'}
                 fill={
                   isActiveNum
-                    ? 'var(--stroke-active)'
+                    ? 'var(--danger)'
                     : isShown
-                      ? 'var(--stroke-hint)'
-                      : 'var(--stroke-muted)'
+                      ? 'var(--info)'
+                      : 'var(--on-surface-subtle)'
                 }
                 onClick={() => handleSelectStroke(idx)}
                 className="cursor-pointer"

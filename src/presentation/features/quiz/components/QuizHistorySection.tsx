@@ -58,7 +58,7 @@ export function QuizHistorySection() {
   if (!hydrated || historyQuery.isPending) {
     return (
       <Card aria-label="Quiz History">
-        <CardContent className="text-xs text-muted-foreground">
+        <CardContent className="text-sm text-on-surface-subtle">
           Loading quiz history...
         </CardContent>
       </Card>
@@ -71,12 +71,12 @@ export function QuizHistorySection() {
       <Card aria-label="Quiz History">
         <CardHeader className="gap-2">
           <div className="flex items-center gap-2">
-            <History className="size-4 text-muted-foreground" aria-hidden="true" />
-            <CardTitle className="font-display text-lg font-bold">
+            <History className="size-4 text-on-surface-subtle" aria-hidden="true" />
+            <CardTitle className="font-display text-xl font-bold">
               Quiz History
             </CardTitle>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-on-surface-subtle">
             No completed quizzes yet. Finish a deck quiz or kanji practice round to track accuracy, weak kanji, and past sessions here.
           </p>
         </CardHeader>
@@ -97,22 +97,22 @@ export function QuizHistorySection() {
             className="size-4 text-info"
             aria-hidden="true"
           />
-          <CardTitle className="font-display text-lg font-bold">
+          <CardTitle className="font-display text-xl font-bold">
             Quiz History
           </CardTitle>
         </div>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="font-mono text-sm tabular-nums text-on-surface-subtle">
           {summary.sessionCount} {summary.sessionCount === 1 ? 'session' : 'sessions'}
         </span>
       </CardHeader>
 
       <CardContent className="space-y-6">
-        <div className="grid grid-cols-3 gap-3 py-3 border-y border-border text-center">
+        <div className="grid grid-cols-3 gap-3 py-3 border-y border-outline-subtle text-center">
           <div className="space-y-0.5">
             <div className="font-mono text-2xl font-bold tabular-nums">
               {summary.totalAnswered}
             </div>
-            <div className="text-[11px] text-muted-foreground">Answered</div>
+            <div className="text-xs text-on-surface-subtle">Answered</div>
           </div>
           <div className="space-y-0.5">
             <div
@@ -120,30 +120,30 @@ export function QuizHistorySection() {
             >
               {summary.accuracyPct}%
             </div>
-            <div className="text-[11px] text-muted-foreground">Accuracy</div>
+            <div className="text-xs text-on-surface-subtle">Accuracy</div>
           </div>
           <div className="space-y-0.5">
             <div className="font-mono text-2xl font-bold tabular-nums">
               {summary.totalCorrect}
             </div>
-            <div className="text-[11px] text-muted-foreground">Correct</div>
+            <div className="text-xs text-on-surface-subtle">Correct</div>
           </div>
         </div>
 
         {summary.byType.length > 0 && (
           <div className="space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-sm font-medium text-on-surface-subtle">
               <BarChart3 className="size-3.5" aria-hidden="true" />
               <span>Accuracy by Question Type</span>
             </div>
             <div className="space-y-2.5">
               {summary.byType.map((item) => (
                 <div key={item.type} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 text-sm">
                     <span className="font-medium truncate">
                       {QUIZ_TYPE_LABELS[item.type]}
                     </span>
-                    <span className="font-mono tabular-nums text-muted-foreground shrink-0">
+                    <span className="font-mono tabular-nums text-on-surface-subtle shrink-0">
                       {item.correct}/{item.total}{' '}
                       <span
                         className={`font-semibold ${getAccuracyColorClass(item.accuracyPct)}`}
@@ -152,7 +152,7 @@ export function QuizHistorySection() {
                       </span>
                     </span>
                   </div>
-                  <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                  <div className="h-1.5 w-full bg-surface-high rounded-full overflow-hidden">
                     <div
                       className={`h-full transition-all duration-200 ${getAccuracyBarClass(item.accuracyPct)}`}
                       style={{ width: `${item.accuracyPct}%` }}
@@ -165,8 +165,8 @@ export function QuizHistorySection() {
         )}
 
         {summary.weakestKanji.length > 0 && (
-          <div className="space-y-3 pt-4 border-t border-border">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <div className="space-y-3 pt-4 border-t border-outline-subtle">
+            <div className="flex items-center gap-1.5 text-sm font-medium text-on-surface-subtle">
               <AlertCircle
                 className="size-3.5 text-danger"
                 aria-hidden="true"
@@ -178,18 +178,18 @@ export function QuizHistorySection() {
                 <KanjiLink
                   key={item.character}
                   character={item.character}
-                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border bg-muted/40 hover:border-ring transition-colors"
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-outline-subtle bg-surface-high/40 hover:border-ring transition-colors"
                 >
                   <span className="font-display text-2xl font-bold leading-none">
                     {item.character}
                   </span>
                   <div className="text-right leading-tight">
                     <div
-                      className={`font-mono text-xs font-semibold tabular-nums ${getAccuracyColorClass(item.accuracyPct)}`}
+                      className={`font-mono text-sm font-semibold tabular-nums ${getAccuracyColorClass(item.accuracyPct)}`}
                     >
                       {item.accuracyPct}%
                     </div>
-                    <div className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                    <div className="font-mono text-xs tabular-nums text-on-surface-subtle">
                       {item.misses} miss{item.misses === 1 ? '' : 'es'}
                     </div>
                   </div>
@@ -199,32 +199,32 @@ export function QuizHistorySection() {
           </div>
         )}
 
-        <div className="space-y-3 pt-4 border-t border-border">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <div className="space-y-3 pt-4 border-t border-outline-subtle">
+          <div className="flex items-center gap-1.5 text-sm font-medium text-on-surface-subtle">
             <Clock className="size-3.5" aria-hidden="true" />
             <span>Recent Sessions</span>
           </div>
-          <div className="divide-y divide-border border border-border rounded-xl overflow-hidden">
+          <div className="divide-y divide-outline-subtle border border-outline-subtle rounded-xl overflow-hidden">
             {visibleSessions.map((session) => (
               <div
                 key={session.sessionId}
-                className="px-4 py-3 bg-muted/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                className="px-4 py-3 bg-surface-high/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="text-sm font-semibold">
+                    <span className="text-base font-semibold">
                       {SOURCE_LABELS[session.quizSource]}
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-sm text-on-surface-subtle">
                       {formatQuizTimestamp(session.completedAt)}
                     </span>
                   </div>
-                  <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5">
+                  <div className="text-sm text-on-surface-subtle flex flex-wrap items-center gap-1.5">
                     {session.quizSource === 'practice' &&
                     session.characters[0] ? (
                       <KanjiLink
                         character={session.characters[0]}
-                        className="font-display font-bold text-sm text-foreground hover:text-info "
+                        className="font-display font-bold text-base text-on-surface hover:text-info "
                       >
                         {session.characters[0]}
                       </KanjiLink>
@@ -251,11 +251,11 @@ export function QuizHistorySection() {
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-sm text-on-surface-subtle">
                     {session.correctCount}/{session.totalCount}
                   </span>
                   <span
-                    className={`text-sm font-bold min-w-[3.25rem] text-right ${getAccuracyColorClass(session.accuracyPct)}`}
+                    className={`text-base font-bold min-w-[3.25rem] text-right ${getAccuracyColorClass(session.accuracyPct)}`}
                   >
                     {session.accuracyPct}%
                   </span>
@@ -270,7 +270,7 @@ export function QuizHistorySection() {
               variant="link"
               size="sm"
               onPress={() => setShowAllSessions((v) => !v)}
-              className="h-auto p-0 text-xs text-info"
+              className="h-auto p-0 text-sm text-info"
             >
               {showAllSessions
                 ? 'Show fewer sessions'

@@ -5,14 +5,12 @@ import {
   CheckCircle2,
   Eraser,
   ScanText,
-  X,
 } from 'lucide-react';
 import {
   tokenizeScannerText,
   type ScannerJlptKey,
 } from '@/application/services/ScannerService';
 import { KanjiLink } from '@/presentation/components/KanjiLink';
-import { KanjiStrokePlayer } from '@/presentation/components/stroke/KanjiStrokePlayer';
 import {
   Button,
   Card,
@@ -84,7 +82,7 @@ const JLPT_BUCKETS: readonly {
     label: 'Others',
     barClass: 'bg-zinc-400 dark:bg-zinc-500',
     highlightClass:
-      'bg-zinc-200/90 text-zinc-700 hover:bg-zinc-300/90 dark:bg-zinc-700/70 dark:text-zinc-200 dark:hover:bg-zinc-600/80',
+      'bg-zinc-200/90 text-zinc-700 dark:bg-zinc-700/70 dark:text-zinc-200',
   },
 ];
 
@@ -102,7 +100,6 @@ export function ScannerPage() {
   const [inputText, setInputText] = useState<string>(SAMPLE_PASSAGES[0].text);
   const [submittedText, setSubmittedText] = useState<string | null>(null);
   const [addedNotice, setAddedNotice] = useState<number | null>(null);
-  const [previewChar, setPreviewChar] = useState<string | null>(null);
 
   const scanQuery = useQuery({
     queryKey: [...queryKeys.scanner, submittedText],
@@ -122,14 +119,12 @@ export function ScannerPage() {
     if (!inputText.trim()) return;
     setSubmittedText(inputText);
     setAddedNotice(null);
-    setPreviewChar(null);
   };
 
   const handleClear = () => {
     setInputText('');
     setSubmittedText(null);
     setAddedNotice(null);
-    setPreviewChar(null);
   };
 
   const handleAddUnknown = async () => {
@@ -143,11 +138,11 @@ export function ScannerPage() {
 
   return (
     <div className="space-y-8">
-      <header className="border-b border-border pb-5 space-y-1.5">
+      <header className="border-b border-outline-subtle pb-5 space-y-1.5">
         <h1 className="font-display text-3xl font-bold tracking-tight">
           Japanese Text Scanner
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base text-on-surface-subtle">
           Paste any Japanese sentence or passage and scan it to inspect kanji by JLPT
           level, track mastered and unmastered characters, and open kanji details directly.
         </p>
@@ -159,7 +154,7 @@ export function ScannerPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <FieldLabel
                 htmlFor="scanner-textarea"
-                className="text-xs font-medium text-muted-foreground"
+                className="text-sm font-medium text-on-surface-subtle"
               >
                 Japanese Text Input
               </FieldLabel>
@@ -172,9 +167,8 @@ export function ScannerPage() {
                     onPress={() => {
                       setInputText(sample.text);
                       setAddedNotice(null);
-                      setPreviewChar(null);
                     }}
-                    className="h-8 text-xs whitespace-nowrap shrink-0"
+                    className="h-8 text-sm whitespace-nowrap shrink-0"
                   >
                     Sample: {sample.label}
                   </Button>
@@ -184,7 +178,7 @@ export function ScannerPage() {
                   size="sm"
                   onPress={handleClear}
                   isDisabled={!inputText && submittedText === null}
-                  className="h-8 text-xs"
+                  className="h-8 text-sm"
                 >
                   <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Clear</span>
@@ -201,7 +195,7 @@ export function ScannerPage() {
                 setAddedNotice(null);
               }}
               placeholder="ここに日本語の文章を貼り付けてください..."
-              className="bg-muted/40 p-4 text-base leading-relaxed resize-none"
+              className="bg-surface-high/40 p-4 text-base leading-relaxed resize-none"
             />
           </Field>
 
@@ -224,10 +218,10 @@ export function ScannerPage() {
           <Card className="py-10">
             <CardContent className="text-center space-y-2">
               <ScanText
-                className="w-8 h-8 text-muted-foreground mx-auto"
+                className="w-8 h-8 text-on-surface-subtle mx-auto"
                 aria-hidden="true"
               />
-              <p className="text-sm font-medium text-card-foreground">
+              <p className="text-base font-medium text-on-surface">
                 No kanji characters were found in the scanned text.
               </p>
             </CardContent>
@@ -236,12 +230,12 @@ export function ScannerPage() {
           <div className="space-y-6">
             <Card className="py-5 sm:py-6">
               <CardContent className="space-y-4">
-                <h2 className="font-display text-xl font-bold text-card-foreground">
+                <h2 className="font-display text-xl font-bold text-on-surface">
                   Result
                 </h2>
 
                 <div
-                  className="rounded-xl bg-muted/35 px-4 py-4 sm:px-5 sm:py-5 font-kanji text-xl sm:text-2xl leading-[2.1] text-card-foreground whitespace-pre-wrap break-words"
+                  className="rounded-xl bg-surface-high/35 px-4 py-4 sm:px-5 sm:py-5 font-kanji text-xl sm:text-2xl leading-[2.1] text-on-surface whitespace-pre-wrap break-words"
                   aria-label="Highlighted scanned text"
                 >
                   {segments.map((seg, idx) => {
@@ -258,8 +252,8 @@ export function ScannerPage() {
                       ? `${seg.value} · ${labelDetail} · ${info.primaryMeaning}`
                       : `${seg.value} · ${labelDetail}`;
 
-                    const highlightClass = cn(
-                      'inline-block rounded-md px-0.5 mx-[1px] leading-[1.35] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    const baseHighlightClass = cn(
+                      'inline-block rounded-md px-0.5 mx-[1px] leading-[1.35]',
                       style.highlightClass
                     );
 
@@ -270,7 +264,10 @@ export function ScannerPage() {
                           character={seg.value}
                           title={tooltip}
                           aria-label={tooltip}
-                          className={highlightClass}
+                          className={cn(
+                            baseHighlightClass,
+                            'transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                          )}
                         >
                           {seg.value}
                         </KanjiLink>
@@ -278,27 +275,24 @@ export function ScannerPage() {
                     }
 
                     return (
-                      <button
+                      <span
                         key={idx}
-                        type="button"
-                        onClick={() => setPreviewChar(seg.value)}
-                        title={`${tooltip} (Preview stroke order)`}
-                        aria-label={`${tooltip}, preview stroke order`}
-                        className={highlightClass}
+                        title={tooltip}
+                        className={baseHighlightClass}
                       >
                         {seg.value}
-                      </button>
+                      </span>
                     );
                   })}
                 </div>
 
                 <div
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm"
                   aria-label="Kanji count by JLPT level"
                 >
                   <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="text-muted-foreground">All</span>
-                    <span className="font-mono font-semibold tabular-nums text-card-foreground">
+                    <span className="text-on-surface-subtle">All</span>
+                    <span className="font-mono font-semibold tabular-nums text-on-surface">
                       {totalUnique}
                     </span>
                   </div>
@@ -316,15 +310,15 @@ export function ScannerPage() {
                             bucket.barClass
                           )}
                         />
-                        <span className="text-muted-foreground">
+                        <span className="text-on-surface-subtle">
                           {bucket.label}
                         </span>
                         <span
                           className={cn(
                             'font-mono font-semibold tabular-nums',
                             count > 0
-                              ? 'text-card-foreground'
-                              : 'text-muted-foreground/60'
+                              ? 'text-on-surface'
+                              : 'text-on-surface-subtle/60'
                           )}
                         >
                           {count}
@@ -340,10 +334,10 @@ export function ScannerPage() {
               <CardContent className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-bold text-card-foreground">
+                    <h2 className="font-display text-lg font-bold text-on-surface">
                       Unmastered Kanji ({analysis.unknownItems.length})
                     </h2>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-on-surface-subtle">
                       Click a tile to open its details, or queue them for study.
                     </p>
                   </div>
@@ -353,7 +347,7 @@ export function ScannerPage() {
                     onPress={() => {
                       void handleAddUnknown();
                     }}
-                    className="h-10 px-4 bg-[#C83E3B] hover:bg-[#AE322F] text-white text-xs font-medium whitespace-nowrap shrink-0"
+                    className="h-10 px-4 bg-[#C83E3B] hover:bg-[#AE322F] text-white text-sm font-medium whitespace-nowrap shrink-0"
                   >
                     <BookmarkPlus className="w-4 h-4" aria-hidden="true" />
                     <span>
@@ -365,14 +359,14 @@ export function ScannerPage() {
                 </div>
 
                 {addedNotice !== null && (
-                  <div className="inline-flex items-center gap-2 text-xs font-medium text-success">
+                  <div className="inline-flex items-center gap-2 text-sm font-medium text-success">
                     <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                     <span>Added {addedNotice} kanji to your study list.</span>
                   </div>
                 )}
 
                 {analysis.unknownItems.length === 0 ? (
-                  <p className="text-xs text-success">
+                  <p className="text-sm text-success">
                     You have already mastered every library kanji found in this text.
                   </p>
                 ) : (
@@ -383,7 +377,7 @@ export function ScannerPage() {
                         character={kanji.character}
                         aria-label={`${kanji.character}, ${kanji.meanings[0] ?? ''}, ${status}`}
                         title={`${kanji.character} · ${kanji.meanings[0] ?? ''}`}
-                        className="flex size-13 sm:size-14 items-center justify-center rounded-lg border border-border bg-card font-kanji text-3xl font-bold leading-none text-card-foreground hover:border-info hover:bg-muted/50 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="flex size-13 sm:size-14 items-center justify-center rounded-lg border border-outline-subtle bg-surface font-kanji text-3xl font-bold leading-none text-on-surface hover:border-info hover:bg-surface-high/50 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {kanji.character}
                       </KanjiLink>
@@ -395,12 +389,12 @@ export function ScannerPage() {
 
             <Card className="py-5 sm:py-6">
               <CardContent className="space-y-4">
-                <h2 className="font-display text-lg font-bold text-card-foreground">
+                <h2 className="font-display text-lg font-bold text-on-surface">
                   Mastered Kanji ({analysis.masteredEntries.length})
                 </h2>
 
                 {analysis.masteredEntries.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-on-surface-subtle">
                     No mastered kanji detected in this text yet.
                   </p>
                 ) : (
@@ -420,36 +414,6 @@ export function ScannerPage() {
                 )}
               </CardContent>
             </Card>
-
-            {previewChar && (
-              <Card className="py-5 sm:py-6">
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <h3 className="font-display text-xl font-bold text-card-foreground">
-                        Live KanjiVG Stroke Preview: {previewChar}
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        Outside the starter deck — stroke order fetched on demand from KanjiVG.
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onPress={() => setPreviewChar(null)}
-                      aria-label="Close stroke preview"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  <KanjiStrokePlayer
-                    key={`scanner-preview-${previewChar}`}
-                    character={previewChar}
-                    autoPlay={true}
-                  />
-                </CardContent>
-              </Card>
-            )}
           </div>
         )
       )}

@@ -6,14 +6,14 @@ import {
 } from '@tanstack/react-query';
 import type { UpdateUserInput } from '@/application/services/UserService';
 import type { KanjiEntry } from '@/domain/entities/kanji';
-import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { UserRecord } from '@/domain/entities/user';
+import type { KanjiProgress } from '@/domain/entities/progress';
+import type { User } from '@/domain/entities/user';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import { useAppServices } from '@/presentation/hooks/useAppServices';
 import { useUiStore } from '@/presentation/stores/useUiStore';
 
 const EMPTY_KANJI_LIST: KanjiEntry[] = [];
-const EMPTY_PROGRESS_MAP: Record<string, KanjiProgressRecord> = {};
+const EMPTY_PROGRESS_MAP: Record<string, KanjiProgress> = {};
 
 export function useAppBootstrap() {
   const services = useAppServices();
@@ -38,7 +38,7 @@ export function useAppBootstrap() {
 export function useUserQuery() {
   const services = useAppServices();
   const { hydrated } = useAppBootstrap();
-  const query = useQuery<UserRecord>({
+  const query = useQuery<User>({
     queryKey: queryKeys.user,
     queryFn: () => services.userService.get(),
     enabled: hydrated,
@@ -70,7 +70,7 @@ export function useKanjiListQuery() {
 export function useProgressMapQuery() {
   const services = useAppServices();
   const { hydrated } = useAppBootstrap();
-  const query = useQuery<Record<string, KanjiProgressRecord>>({
+  const query = useQuery<Record<string, KanjiProgress>>({
     queryKey: queryKeys.progressAll,
     queryFn: () => services.progressService.getAll(),
     enabled: hydrated,
@@ -79,7 +79,7 @@ export function useProgressMapQuery() {
   const progress = query.data ?? EMPTY_PROGRESS_MAP;
 
   const getProgressRecord = useCallback(
-    (character: string): KanjiProgressRecord =>
+    (character: string): KanjiProgress =>
       progress[character] ?? services.createDefaultProgressRecord(character),
     [progress, services]
   );

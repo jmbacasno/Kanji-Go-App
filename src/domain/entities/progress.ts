@@ -2,29 +2,24 @@ export type MasteryStatus = 'new' | 'learning' | 'mastered';
 
 export type ReviewRating = 'again' | 'hard' | 'good' | 'easy';
 
-export interface FsrsCardState {
-  due: string;
+export interface FsrsCard {
+  state: number;
+  dueAt: string;
+  lastReviewAt: string | null;
+  intervalDays: number;
   stability: number;
   difficulty: number;
-  scheduled_days: number;
   reps: number;
   lapses: number;
-  learning_steps: number;
-  state: number;
-  last_review?: string;
+  learningSteps: number;
 }
 
-export interface KanjiProgressRecord {
+export interface KanjiProgress {
   character: string;
-  status: MasteryStatus;
-  correctCount: number;
-  attemptCount: number;
-  intervalDays: number;
-  nextReviewAt: string | null;
-  lastReviewedAt: string | null;
-  lastPracticedAt?: string | null;
-  inStudyList: boolean;
-  fsrs?: FsrsCardState;
+  masteryStatus: MasteryStatus;
+  isInStudyList: boolean;
+  lastPracticedAt: string | null;
+  fsrsCard?: FsrsCard;
 }
 
 export interface BoardSummary {
@@ -39,5 +34,5 @@ export interface BoardSummary {
 
 export interface ProgressSnapshotEntry {
   character: string;
-  previous: KanjiProgressRecord | null;
+  previous: KanjiProgress | null;
 }

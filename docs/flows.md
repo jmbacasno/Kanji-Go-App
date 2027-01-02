@@ -89,7 +89,7 @@ flowchart TD
 - **Never early**: Kanji are only due when their stored `nextReviewAt` local date is `<= todayKey`.
 - **Queue priority**: Overdue started kanji first, capped by today's remaining limit (`dailyLimit + extraLimit - reviewedToday`, where `extraLimit` resets at midnight).
 - **Single retry**: Forgotten cards return once at the end of the session; answering the retry does not change SRS intervals or increment the daily unique review count.
-- **Study List queued**: Only kanji in the **Study List** (`inStudyList === true`) enter Review; adding a kanji marks it `learning` and schedules it due today. Marking `learning` alone does not queue it.
+- **Study List queued**: Only kanji in the **Study List** (`isInStudyList === true`) enter Review; adding a kanji marks it `learning` and schedules it due today. Marking `learning` alone does not queue it.
 
 ---
 
@@ -189,7 +189,7 @@ stateDiagram-v2
   Mastered --> New: Manual mark (clears schedule & FSRS)
 
   note right of Learning
-    Queued in /review ONLY when inStudyList === true.
+    Queued in /review ONLY when isInStudyList === true.
     Removing from Study List leaves status & FSRS intact.
   end note
 ```

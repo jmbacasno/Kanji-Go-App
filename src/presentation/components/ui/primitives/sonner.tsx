@@ -111,7 +111,7 @@ function ToastIcon({ variant }: { variant: ToastVariant }) {
   if (variant === 'error') {
     return (
       <AlertCircle
-        className="size-4 shrink-0 text-destructive"
+        className="size-4 shrink-0 text-danger"
         aria-hidden="true"
       />
     );
@@ -161,9 +161,9 @@ function Toaster({
               data-slot="toast"
               data-variant={variant}
               className={cn(
-                'pointer-events-auto relative flex w-full items-start gap-3 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg outline-none',
+                'pointer-events-auto relative flex w-full items-start gap-3 rounded-lg border border-outline-subtle bg-surface p-3.5 text-on-surface shadow-lg outline-none',
                 'focus-visible:ring-[3px] focus-visible:ring-ring/50 data-focus-visible:ring-[3px] data-focus-visible:ring-ring/50',
-                variant === 'error' && 'border-destructive/40',
+                variant === 'error' && 'border-danger/40',
                 variant === 'success' && 'border-[#2E7D5B]/35 dark:border-[#57B389]/40'
               )}
             >
@@ -174,14 +174,14 @@ function Toaster({
               <AriaToastContent className="flex min-w-0 flex-1 flex-col gap-1">
                 <AriaText
                   slot="title"
-                  className="text-sm font-medium leading-snug text-popover-foreground"
+                  className="text-base font-medium leading-snug text-on-surface"
                 >
                   {title}
                 </AriaText>
                 {description && (
                   <AriaText
                     slot="description"
-                    className="text-xs leading-relaxed text-muted-foreground"
+                    className="text-sm leading-relaxed text-on-surface-subtle"
                   >
                     {description}
                   </AriaText>
@@ -195,7 +195,7 @@ function Toaster({
                       }}
                       className={cn(
                         buttonVariants({ variant: 'default', size: 'sm' }),
-                        'h-7 px-2.5 text-xs font-medium'
+                        'h-7 px-2.5 text-sm font-medium'
                       )}
                     >
                       {action.label}
@@ -209,7 +209,7 @@ function Toaster({
                 aria-label="Dismiss notification"
                 className={cn(
                   buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
-                  'size-7 -mr-1 -mt-1 shrink-0 text-muted-foreground hover:text-foreground'
+                  'size-7 -mr-1 -mt-1 shrink-0 text-on-surface-subtle hover:text-on-surface'
                 )}
               >
                 <X className="size-3.5" aria-hidden="true" />

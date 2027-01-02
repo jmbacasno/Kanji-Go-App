@@ -19,25 +19,25 @@ Kanji Go is a Japanese-inspired kanji progress tracker built with React, Vite, T
 ## 3. Status Transitions & Study List Rules
 
 ### 3.1 When Kanji Status Changes (`new` / `learning` / `mastered`)
-| Trigger | Effect on `status` | Effect on Review Schedule / `inStudyList` |
+| Trigger | Effect on `masteryStatus` | Effect on Review Schedule / `isInStudyList` |
 | :--- | :--- | :--- |
-| **Onboarding** (selected known kanji) | `new` → `mastered` | Spreads `nextReviewAt` across 7–35 days (FSRS initialized). `inStudyList` stays `false` unless added later. |
-| **Manual mark → `New`** (Detail / Library bulk) | Any → `new` | Clears `correctCount`, `intervalDays`, `nextReviewAt`, `lastReviewedAt`, and `fsrs`. |
-| **Manual mark → `Learning`** (Detail / Library bulk) | Any → `learning` | Sets `nextReviewAt` due today **only if already in Study List** (`inStudyList === true`); otherwise leaves `nextReviewAt` unset (`null`). |
-| **Manual mark → `Mastered`** (Detail / Library bulk) | Any → `mastered` | Single change: 14 days (min interval 7d). Bulk: spread across 7–35 days with FSRS initialized. |
-| **Add to Study List** (Detail, Library bulk, Quiz missed, Review recap, Scanner) | `new` or `mastered` → `learning`; already `learning` stays `learning` | Sets `inStudyList = true`. Schedules `nextReviewAt` due today (preserves existing `nextReviewAt`/`fsrs` if already `learning` with a schedule). |
-| **Remove from Study List** (Detail, Review recap) | **Unchanged** | Sets `inStudyList = false` only; progress and FSRS history are preserved, and the kanji is unqueued from Review. |
-| **Deck Quiz completion** (`/quiz`) | Encountered `new` kanji → `learning` (correct or wrong). `learning` / `mastered` unchanged. | Logs `reviewedCount` and `learnedCount`. Does **not** change `inStudyList`, `nextReviewAt`, or FSRS state. |
-| **Flashcard Review — `Again`** (`/review`) | Any → `learning` | Resets streak (`correctCount = 0`), updates FSRS & `nextReviewAt`, and queues 1 schedule-preserving retry. |
-| **Flashcard Review — `Hard` / `Good` / `Easy`** (`/review`) | Becomes `mastered` if already `mastered`, `correctCount >= 3`, or `Easy` with scheduled interval `>= 7d`; else stays `learning`. | Increments streak and updates FSRS & `nextReviewAt`. (Retries do not change status or schedule.) |
-| **Undo** (Library bulk / Review answer) | Restores exact previous status | Restores exact previous `inStudyList`, `nextReviewAt`, `fsrs` (and activity log in Review). |
+| **Onboarding** (selected known kanji) | `new` → `mastered` | Spreads `fsrsCard.dueAt` across 7–35 days. `isInStudyList` stays `false` unless added later. |
+| **Manual mark → `New`** (Detail / Library bulk) | Any → `new` | Clears `fsrsCard`. |
+| **Manual mark → `Learning`** (Detail / Library bulk) | Any → `learning` | Clears `fsrsCard` when changing status; due immediately **only if in Study List** (`isInStudyList === true`). |
+| **Manual mark → `Mastered`** (Detail / Library bulk) | Any → `mastered` | Single change: 14 days (min interval 7d). Bulk: spread across 7–35 days with `fsrsCard` initialized. |
+| **Add to Study List** (Detail, Library bulk, Quiz missed, Review recap, Scanner) | `new` or `mastered` → `learning`; already `learning` stays `learning` | Sets `isInStudyList = true`. Leaves existing `fsrsCard` untouched when already `learning`; otherwise due immediately. |
+| **Remove from Study List** (Detail, Review recap) | **Unchanged** | Sets `isInStudyList = false` only; progress and `fsrsCard` state are preserved, and the kanji is unqueued from Review. |
+| **Deck Quiz completion** (`/quiz`) | Encountered `new` kanji → `learning` (correct or wrong). `learning` / `mastered` unchanged. | Appends `quizHistory` rows. Does **not** change `isInStudyList` or `fsrsCard` state. |
+| **Flashcard Review — `Again`** (`/review`) | Any → `learning` | Updates `fsrsCard` and queues 1 retry when in short-term learning/relearning steps. |
+| **Flashcard Review — `Hard` / `Good` / `Easy`** (`/review`) | Becomes `mastered` if already `mastered`, `Easy >= 7d`, interval `>= 14d`, or `lapses === 0 && reps >= 3`; else stays `learning`. | Updates `fsrsCard` state and `fsrsCard.dueAt`. |
+| **Undo** (Library bulk / Review answer) | Restores exact previous status | Restores exact previous `isInStudyList`, `fsrsCard` (and removes the `reviewLogs` entry in Review). |
 
 *(Per-kanji **Practice** inside `/kanji/:character` only logs practice activity; status changes only if the user explicitly clicks **Learning** or **Mastered**.)*
 
-### 3.2 How the Study List Works (`inStudyList`)
-- **Review queue gatekeeper**: Only kanji with `inStudyList === true` enter `/review`, appear in Review's `Next review` summary, or move Review out of `Nothing to review yet`. `learning` or `mastered` status alone never queues a kanji for Review.
-- **Due logic**: A Study List kanji is due when `nextReviewAt` is unset or its local date `<= today`. Once reviewed and scheduled ahead, it stays in the Study List and returns automatically when due—even after reaching `mastered`.
-- **Removing doesn't erase progress**: Toggling a kanji out of the Study List only unqueues it from Review; its `status`, review history, and FSRS state remain intact.
+### 3.2 How the Study List Works (`isInStudyList`)
+- **Review queue gatekeeper**: Only kanji with `isInStudyList === true` enter `/review`, appear in Review's `Next review` summary, or move Review out of `Nothing to review yet`. `learning` or `mastered` status alone never queues a kanji for Review.
+- **Due logic**: A Study List kanji is due when `fsrsCard.dueAt` is unset or its local date `<= today`. Once reviewed and scheduled ahead, it stays in the Study List and returns automatically when due—even after reaching `mastered`.
+- **Removing doesn't erase progress**: Toggling a kanji out of the Study List only unqueues it from Review; its `masteryStatus`, review history, and FSRS state remain intact.
 - **Where it's used**:
   - **Home (`/`)**: Count card linking to `/library?filter=study-list` and `/quiz?pool=study-list`; `Today's kanji` prioritizes Study List kanji first (unstudied/non-mastered by frequency, strokes, grade, and Unicode) before falling back to unstudied kanji in the active goal.
   - **Library (`/library`)**: Filter by `All`, `In Study List`, or `Not in Study List`, plus bulk **Add to Study List** (with **Undo**).

@@ -1,8 +1,7 @@
-import type { ActivityLogRecord } from '@/domain/entities/activity';
 import type { JlptLevel, KanjiEntry } from '@/domain/entities/kanji';
-import type { KanjiProgressRecord } from '@/domain/entities/progress';
+import type { KanjiProgress } from '@/domain/entities/progress';
 import type {
-  QuizHistoryRecord,
+  QuizLog,
   QuizMode,
   QuizPoolFilter,
   QuizQuestion,
@@ -26,7 +25,6 @@ import {
   type KanjiQuizHistorySummary,
   type QuizHistorySummary,
 } from '@/domain/services/quizHistoryEngine';
-import { toLocalDateKey } from '@/shared/utils/date';
 
 export class QuizService {
   constructor(
@@ -34,8 +32,20 @@ export class QuizService {
     private readonly strokeService: StrokeService
   ) {}
 
-  isEligibleForMode(entry: KanjiEntry, mode: QuizMode): boolean {
-    return isKanjiEligibleForMode(entry, mode);
+  getMissingComponentEligibleCharacters(): Promise<ReadonlySet<string>> {
+    return this.strokeService.getMissingComponentEligibleCharacters();
+  }
+
+  isEligibleForMode(
+    entry: KanjiEntry,
+    mode: QuizMode,
+    missingComponentEligibleCharacters?: ReadonlySet<string>
+  ): boolean {
+    return isKanjiEligibleForMode(
+      entry,
+      mode,
+      missingComponentEligibleCharacters
+    );
   }
 
   async generateDeckQuiz(params: {
@@ -44,10 +54,12 @@ export class QuizService {
     mode: QuizMode;
     questionCount: number;
   }): Promise<QuizQuestion[]> {
-    const [allKanji, progress] = await Promise.all([
-      this.uow.kanji.getAll(),
-      this.uow.progress.getAll(),
-    ]);
+    const [allKanji, progress, missingComponentEligibleCharacters] =
+      await Promise.all([
+        this.uow.kanji.getAll(),
+        this.uow.progress.getAll(),
+        this.strokeService.getMissingComponentEligibleCharacters(),
+      ]);
 
     return buildDeckQuizQuestions({
       allKanji,
@@ -56,6 +68,7 @@ export class QuizService {
       jlptLevels: params.jlptLevels,
       mode: params.mode,
       questionCount: params.questionCount,
+      missingComponentEligibleCharacters,
     });
   }
 
@@ -92,15 +105,19 @@ export class QuizService {
     characters: readonly string[];
     mode: QuizMode;
   }): Promise<QuizQuestion[]> {
-    const allKanji = await this.uow.kanji.getAll();
+    const [allKanji, missingComponentEligibleCharacters] = await Promise.all([
+      this.uow.kanji.getAll(),
+      this.strokeService.getMissingComponentEligibleCharacters(),
+    ]);
     return buildRetryQuizQuestions({
       allKanji,
       characters: params.characters,
       mode: params.mode,
+      missingComponentEligibleCharacters,
     });
   }
 
-  async getAllHistory(): Promise<QuizHistoryRecord[]> {
+  async getAllHistory(): Promise<QuizLog[]> {
     return this.uow.quizHistory.getAll();
   }
 
@@ -119,10 +136,9 @@ export class QuizService {
   async recordCompletion(
     answeredCount: number,
     encounteredCharacters: readonly string[] = [],
-    historyEntries: readonly Omit<QuizHistoryRecord, 'id'>[] = []
+    historyEntries: readonly Omit<QuizLog, 'id'>[] = []
   ): Promise<{
-    updatedActivityLog?: ActivityLogRecord;
-    updatedProgressRecords: KanjiProgressRecord[];
+    updatedProgressRecords: KanjiProgress[];
     newlyLearnedCharacters: string[];
   }> {
     if (
@@ -135,7 +151,7 @@ export class QuizService {
 
     return this.uow.transaction(async () => {
       const uniqueEncountered = Array.from(new Set(encounteredCharacters));
-      const updatedProgressRecords: KanjiProgressRecord[] = [];
+      const updatedProgressRecords: KanjiProgress[] = [];
       const newlyLearnedCharacters: string[] = [];
 
       if (uniqueEncountered.length > 0) {
@@ -143,7 +159,7 @@ export class QuizService {
         const progress = await this.uow.progress.getAll();
         for (const character of uniqueEncountered) {
           const existing = progress[character];
-          if ((existing?.status ?? 'new') !== 'new') {
+          if ((existing?.masteryStatus ?? 'new') !== 'new') {
             continue;
           }
           const base = existing ?? createDefaultKanjiRecord(character);
@@ -162,26 +178,7 @@ export class QuizService {
         await this.uow.quizHistory.saveMany(historyEntries);
       }
 
-      if (answeredCount <= 0 && newlyLearnedCharacters.length === 0) {
-        return { updatedProgressRecords, newlyLearnedCharacters };
-      }
-
-      const todayKey = toLocalDateKey();
-      const prevLog = (await this.uow.activity.getByDateKey(todayKey)) ?? {
-        dateKey: todayKey,
-        reviewedCount: 0,
-        learnedCount: 0,
-      };
-      const updatedActivityLog: ActivityLogRecord = {
-        ...prevLog,
-        reviewedCount: prevLog.reviewedCount + Math.max(0, answeredCount),
-        learnedCount: prevLog.learnedCount + newlyLearnedCharacters.length,
-      };
-
-      await this.uow.activity.save(updatedActivityLog);
-
       return {
-        updatedActivityLog,
         updatedProgressRecords,
         newlyLearnedCharacters,
       };

@@ -1,3 +1,5 @@
+import { groupBy } from '@/shared/utils/collections';
+
 export interface PartOfSpeechInfo {
   tag: string;
   category: string;
@@ -270,21 +272,7 @@ export function getPartOfSpeechInfo(tag: string): PartOfSpeechInfo {
 }
 
 export function getPartOfSpeechGroups(tags: string[]): PartOfSpeechGroup[] {
-  const groups = new Map<string, PartOfSpeechInfo[]>();
-  const seenTags = new Set<string>();
-
-  for (const tag of tags) {
-    if (seenTags.has(tag)) continue;
-    seenTags.add(tag);
-
-    const info = getPartOfSpeechInfo(tag);
-    const list = groups.get(info.category);
-    if (list) {
-      list.push(info);
-    } else {
-      groups.set(info.category, [info]);
-    }
-  }
-
+  const uniqueInfos = Array.from(new Set(tags), getPartOfSpeechInfo);
+  const groups = groupBy(uniqueInfos, (info) => info.category);
   return Array.from(groups, ([category, details]) => ({ category, details }));
 }

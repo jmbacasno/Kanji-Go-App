@@ -65,7 +65,7 @@ export type QuizQuestion =
 
 export type QuizSource = 'practice' | 'deck' | 'retry';
 
-export interface QuizHistoryRecord {
+export interface QuizLog {
   id?: number;
   sessionId: string;
   character: string;

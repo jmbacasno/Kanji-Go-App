@@ -8,23 +8,29 @@ export interface ResponsiveGridMetrics {
   scrollMargin: number;
 }
 
-const MIN_DESKTOP_TILE_WIDTH = 104;
-const MAX_DESKTOP_COLUMNS = 10;
+const MIN_DESKTOP_TILE_WIDTH = 116;
+const MAX_DESKTOP_COLUMNS = 8;
+const MIN_COLUMNS = 4;
 
 function computeLayout(containerWidth: number, viewportWidth: number) {
   const isSm = viewportWidth >= 640;
   const isMd = viewportWidth >= 768;
   const gap = isSm ? 12 : 8;
-  const tileHeight = isSm ? 104 : 78;
   const columns = isMd
     ? Math.min(
         MAX_DESKTOP_COLUMNS,
         Math.max(
-          1,
+          MIN_COLUMNS,
           Math.floor((containerWidth + gap) / (MIN_DESKTOP_TILE_WIDTH + gap))
         )
       )
-    : 5;
+    : MIN_COLUMNS;
+  const tileWidth = Math.max(
+    64,
+    (containerWidth - gap * (columns - 1)) / columns
+  );
+  // 11:12 portrait aspect ratio (width : height)
+  const tileHeight = Math.round(tileWidth * (12 / 11));
 
   return { columns, gap, tileHeight };
 }

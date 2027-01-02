@@ -1,26 +1,26 @@
-import type { ActivityLogRecord } from '@/domain/entities/activity';
-import type { KanjiProgressRecord } from '@/domain/entities/progress';
-import type { QuizHistoryRecord } from '@/domain/entities/quiz';
-import type { UserRecord } from '@/domain/entities/user';
+import type { KanjiProgress } from '@/domain/entities/progress';
+import type { QuizLog } from '@/domain/entities/quiz';
+import type { ReviewLog } from '@/domain/entities/reviewLog';
+import type { User } from '@/domain/entities/user';
 
 export interface KanjiBackupDto {
   version: number;
   exportedAt: string;
-  user: Partial<UserRecord>;
-  progress: KanjiProgressRecord[];
-  activityLogs: ActivityLogRecord[];
-  quizHistory?: Omit<QuizHistoryRecord, 'id'>[];
+  user: Partial<User>;
+  progress: KanjiProgress[];
+  quizHistory?: Omit<QuizLog, 'id'>[];
+  reviewLogs?: Omit<ReviewLog, 'id'>[];
 }
 
 export function createBackupDto(
-  user: UserRecord,
-  progress: Record<string, KanjiProgressRecord>,
-  activityLogs: Record<string, ActivityLogRecord>,
-  quizHistory: readonly QuizHistoryRecord[] = [],
+  user: User,
+  progress: Record<string, KanjiProgress>,
+  quizHistory: readonly QuizLog[] = [],
+  reviewLogs: readonly ReviewLog[] = [],
   exportedAt: string = new Date().toISOString()
 ): KanjiBackupDto {
   return {
-    version: 3,
+    version: 1,
     exportedAt,
     user: {
       displayName: user.displayName,
@@ -32,7 +32,6 @@ export function createBackupDto(
       soundEnabled: user.soundEnabled,
     },
     progress: Object.values(progress),
-    activityLogs: Object.values(activityLogs),
     quizHistory: quizHistory.map((item) => ({
       sessionId: item.sessionId,
       character: item.character,
@@ -41,9 +40,20 @@ export function createBackupDto(
       isCorrect: item.isCorrect,
       answeredAt: item.answeredAt,
     })),
+    reviewLogs: reviewLogs.map((item) => ({
+      character: item.character,
+      rating: item.rating,
+      reviewedAt: item.reviewedAt,
+      isRetry: item.isRetry,
+      stateBefore: item.stateBefore,
+      intervalBefore: item.intervalBefore,
+      intervalAfter: item.intervalAfter,
+      ...(item.durationMs !== undefined ? { durationMs: item.durationMs } : {}),
+    })),
   };
 }
 
+const VALID_REVIEW_RATINGS = new Set(['again', 'hard', 'good', 'easy']);
 const VALID_QUIZ_SOURCES = new Set(['practice', 'deck', 'retry']);
 const VALID_QUIZ_TYPES = new Set([
   'kanji-to-meaning',
@@ -75,16 +85,13 @@ export function validateBackupDto(raw: string):
     if (!Array.isArray(parsed.progress)) {
       return { valid: false, error: 'Backup progress must be an array.' };
     }
-    if (!Array.isArray(parsed.activityLogs)) {
-      return { valid: false, error: 'Backup activityLogs must be an array.' };
-    }
 
     const validStatuses = new Set(['new', 'learning', 'mastered']);
     for (const item of parsed.progress) {
       if (
         !item ||
         typeof item.character !== 'string' ||
-        !validStatuses.has(item.status)
+        !validStatuses.has(item.masteryStatus)
       ) {
         return { valid: false, error: 'Invalid kanji progress entry detected.' };
       }
@@ -107,6 +114,30 @@ export function validateBackupDto(raw: string):
           return {
             valid: false,
             error: 'Invalid quiz history entry detected.',
+          };
+        }
+      }
+    }
+
+    if (parsed.reviewLogs !== undefined) {
+      if (!Array.isArray(parsed.reviewLogs)) {
+        return { valid: false, error: 'Backup reviewLogs must be an array.' };
+      }
+      for (const item of parsed.reviewLogs) {
+        if (
+          !item ||
+          typeof item.character !== 'string' ||
+          !VALID_REVIEW_RATINGS.has(item.rating) ||
+          typeof item.reviewedAt !== 'number' ||
+          typeof item.isRetry !== 'boolean' ||
+          typeof item.stateBefore !== 'number' ||
+          typeof item.intervalBefore !== 'number' ||
+          typeof item.intervalAfter !== 'number' ||
+          (item.durationMs !== undefined && typeof item.durationMs !== 'number')
+        ) {
+          return {
+            valid: false,
+            error: 'Invalid review log entry detected.',
           };
         }
       }

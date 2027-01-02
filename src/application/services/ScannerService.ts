@@ -6,6 +6,7 @@ import {
   getKanjiRecord,
   isKanjiChar,
 } from '@/domain/services/kanjiEngine';
+import { indexBy } from '@/shared/utils/collections';
 
 export type ScannerTextSegment =
   | { kind: 'text'; value: string }
@@ -50,7 +51,6 @@ export interface ScannerUnknownItem {
 export interface ScannerAnalysisResult {
   uniqueChars: string[];
   inLibraryCount: number;
-  outsideLibrary: string[];
   masteredEntries: KanjiEntry[];
   unknownItems: ScannerUnknownItem[];
   notInStudyListCharacters: string[];
@@ -69,14 +69,10 @@ export class ScannerService {
       this.uow.progress.getAll(),
     ]);
 
-    const byCharacter = new Map<string, KanjiEntry>();
-    for (const entry of kanjiList) {
-      byCharacter.set(entry.character, entry);
-    }
+    const byCharacter = indexBy(kanjiList, (entry) => entry.character);
 
     const uniqueChars = extractUniqueKanjiChars(inputText);
     const inLibrary: KanjiEntry[] = [];
-    const outsideLibrary: string[] = [];
     const jlptCounts: Record<ScannerJlptKey, number> = {
       N5: 0,
       N4: 0,
@@ -98,11 +94,10 @@ export class ScannerService {
           character: ch,
           inLibrary: true,
           jlptLevel: jlptKey,
-          status: rec.status,
+          status: rec.masteryStatus,
           primaryMeaning: entry.meanings[0],
         };
       } else {
-        outsideLibrary.push(ch);
         jlptCounts.none += 1;
         charMap[ch] = {
           character: ch,
@@ -119,25 +114,24 @@ export class ScannerService {
 
     for (const entry of inLibrary) {
       const rec = getKanjiRecord(progress, entry.character);
-      if (rec.status === 'mastered') {
+      if (rec.masteryStatus === 'mastered') {
         masteredEntries.push(entry);
       } else {
-        unknownItems.push({ kanji: entry, status: rec.status });
-        if (!rec.inStudyList) {
+        unknownItems.push({ kanji: entry, status: rec.masteryStatus });
+        if (!rec.isInStudyList) {
           notInStudyListCharacters.push(entry.character);
         }
       }
     }
 
     const knownPct =
-      uniqueChars.length > 0
-        ? Math.round((masteredEntries.length / uniqueChars.length) * 100)
+      inLibrary.length > 0
+        ? Math.round((masteredEntries.length / inLibrary.length) * 100)
         : 0;
 
     return {
       uniqueChars,
       inLibraryCount: inLibrary.length,
-      outsideLibrary,
       masteredEntries,
       unknownItems,
       notInStudyListCharacters,

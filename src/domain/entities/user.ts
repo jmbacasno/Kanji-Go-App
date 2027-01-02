@@ -2,7 +2,7 @@ import type { GoalType } from '@/domain/entities/kanji';
 
 export type ThemePreference = 'light' | 'dark';
 
-export interface UserRecord {
+export interface User {
   displayName: string;
   onboardingCompletedAt: string | null;
   lastBackupExportAt: string | null;
@@ -12,7 +12,7 @@ export interface UserRecord {
   soundEnabled: boolean;
 }
 
-export const DEFAULT_USER: UserRecord = {
+export const DEFAULT_USER: User = {
   displayName: '',
   onboardingCompletedAt: null,
   lastBackupExportAt: null,

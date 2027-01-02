@@ -87,7 +87,7 @@ export function LibraryActionsMenu({
         className={`size-10 shrink-0 ${
           multiSelectMode
             ? 'border-danger bg-[#C83E3B] text-white hover:bg-[#AE322F]'
-            : 'bg-card hover:border-info'
+            : 'bg-surface hover:border-info'
         }`}
       >
         <MoreVertical className="w-4 h-4" aria-hidden="true" />
@@ -95,7 +95,7 @@ export function LibraryActionsMenu({
       <Popover
         placement="bottom end"
         offset={8}
-        className="z-50 min-w-[230px] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none"
+        className="z-50 min-w-[230px] overflow-hidden rounded-md border border-outline-subtle bg-surface text-on-surface shadow-md outline-none"
       >
         <ScrollArea className="max-h-[75vh] overflow-y-auto overflow-x-hidden">
           <Menu
@@ -106,7 +106,7 @@ export function LibraryActionsMenu({
           <MenuItem
             id="toggle-select"
             textValue={multiSelectMode ? 'Exit select' : 'Select'}
-            className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-2 pr-8 pl-2 text-sm outline-none select-none data-focused:bg-accent data-focused:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground"
+            className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-2 pr-8 pl-2 text-base outline-none select-none data-focused:bg-accent data-focused:text-on-accent data-hovered:bg-accent data-hovered:text-on-accent"
           >
             <CheckSquare className="size-4 shrink-0" aria-hidden="true" />
             <span className="flex-1 truncate">
@@ -114,10 +114,10 @@ export function LibraryActionsMenu({
             </span>
           </MenuItem>
 
-          <Separator className="bg-border pointer-events-none -mx-1 my-1 h-px" />
+          <Separator className="bg-outline-subtle pointer-events-none -mx-1 my-1 h-px" />
 
           <MenuSection>
-            <Header className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
+            <Header className="text-on-surface-subtle px-2 py-1.5 text-sm font-medium">
               Sort by
             </Header>
             {SORT_OPTIONS.map((item) => {
@@ -127,7 +127,7 @@ export function LibraryActionsMenu({
                   key={item.id}
                   id={`sort:${item.id}`}
                   textValue={item.label}
-                  className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none data-focused:bg-accent data-focused:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground"
+                  className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-base outline-none select-none data-focused:bg-accent data-focused:text-on-accent data-hovered:bg-accent data-hovered:text-on-accent"
                 >
                   <span className="flex-1 truncate">{item.label}</span>
                   {isSelected && (
@@ -146,7 +146,7 @@ export function LibraryActionsMenu({
                   ? 'Order: Ascending'
                   : 'Order: Descending'
               }
-              className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-3 pl-2 text-xs text-muted-foreground outline-none select-none data-focused:bg-accent data-focused:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground"
+              className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-3 pl-2 text-sm text-on-surface-subtle outline-none select-none data-focused:bg-accent data-focused:text-on-accent data-hovered:bg-accent data-hovered:text-on-accent"
             >
               {sortDirection === 'asc' ? (
                 <ArrowUpNarrowWide className="size-3.5 shrink-0" aria-hidden="true" />
@@ -161,10 +161,10 @@ export function LibraryActionsMenu({
             </MenuItem>
           </MenuSection>
 
-          <Separator className="bg-border pointer-events-none -mx-1 my-1 h-px" />
+          <Separator className="bg-outline-subtle pointer-events-none -mx-1 my-1 h-px" />
 
           <MenuSection>
-            <Header className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
+            <Header className="text-on-surface-subtle px-2 py-1.5 text-sm font-medium">
               Group by
             </Header>
             {LIBRARY_GROUP_OPTIONS.map((opt) => {
@@ -174,7 +174,7 @@ export function LibraryActionsMenu({
                   key={opt.value}
                   id={`group:${opt.value}`}
                   textValue={opt.label}
-                  className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none data-focused:bg-accent data-focused:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground"
+                  className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-base outline-none select-none data-focused:bg-accent data-focused:text-on-accent data-hovered:bg-accent data-hovered:text-on-accent"
                 >
                   <span className="flex-1 truncate">{opt.label}</span>
                   {isSelected && (

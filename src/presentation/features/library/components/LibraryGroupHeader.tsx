@@ -39,28 +39,28 @@ export function LibraryGroupHeader({
         transform: `translateY(${translateY}px)`,
       }}
     >
-      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border">
+      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-outline-subtle">
         <Button
           variant="ghost"
           aria-expanded={!isCollapsed}
           onPress={() => onToggleCollapse(groupKey)}
-          className="px-1 min-w-0 min-h-[36px] text-left text-foreground hover:bg-transparent hover:text-danger "
+          className="px-1 min-w-0 min-h-[36px] text-left text-on-surface hover:bg-transparent hover:text-danger "
         >
           {isCollapsed ? (
             <ChevronRight
-              className="w-4 h-4 shrink-0 text-muted-foreground"
+              className="w-4 h-4 shrink-0 text-on-surface-subtle"
               aria-hidden="true"
             />
           ) : (
             <ChevronDown
-              className="w-4 h-4 shrink-0 text-muted-foreground"
+              className="w-4 h-4 shrink-0 text-on-surface-subtle"
               aria-hidden="true"
             />
           )}
-          <h2 className="font-display text-sm sm:text-base font-bold truncate">
+          <h2 className="font-display text-base font-bold truncate">
             {label}
           </h2>
-          <span className="font-mono text-xs tabular-nums text-muted-foreground shrink-0">
+          <span className="font-mono text-sm tabular-nums text-on-surface-subtle shrink-0">
             {items.length}
           </span>
         </Button>
@@ -70,7 +70,7 @@ export function LibraryGroupHeader({
             variant="outline"
             size="sm"
             onPress={() => onToggleGroupSelection(items)}
-            className="min-h-[36px] px-2.5 text-xs font-medium bg-card hover:border-info shrink-0"
+            className="min-h-[36px] px-2.5 text-sm font-medium bg-surface hover:border-info shrink-0"
           >
             {allGroupSelected ? 'Clear group' : 'Select group'}
           </Button>

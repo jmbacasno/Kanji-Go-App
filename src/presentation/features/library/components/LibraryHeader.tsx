@@ -62,12 +62,12 @@ export function LibraryHeader({
   const hasComponentFilter = selectedComponents.length > 0;
 
   return (
-    <header className="sticky top-0 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 pt-2 pb-3 bg-background/95 backdrop-blur-md border-b border-border space-y-2.5">
+    <header className="sticky top-0 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 pt-2 pb-3 bg-surface-low/95 backdrop-blur-md border-b border-outline-subtle space-y-2.5">
       <div className="flex items-baseline gap-2.5 min-w-0">
         <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight whitespace-nowrap">
           漢字一覧
         </h1>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground whitespace-nowrap">
+        <span className="font-mono text-sm tabular-nums text-on-surface-subtle whitespace-nowrap">
           {isInitialLoading
             ? '...'
             : `${filteredCount}${filteredCount !== totalCount ? ` / ${totalCount}` : ''}`}
@@ -76,9 +76,9 @@ export function LibraryHeader({
 
       <div className="flex items-center gap-2">
         <div className="flex-1 min-w-0">
-          <InputGroup className="h-10 bg-card">
+          <InputGroup className="h-10 bg-surface">
             <InputGroupAddon align="inline-start">
-              <Search className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+              <Search className="w-4 h-4 text-on-surface-subtle" aria-hidden="true" />
             </InputGroupAddon>
             <InputGroupInput
               type="text"
@@ -86,7 +86,7 @@ export function LibraryHeader({
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Search kanji, meaning, kana or romaji..."
               aria-label="Search kanji, meaning, kana or romaji"
-              className="text-sm"
+              className="text-base"
             />
             {query && (
               <InputGroupAddon align="inline-end">
@@ -114,7 +114,7 @@ export function LibraryHeader({
             className={`relative size-10 shrink-0 ${
               hasComponentFilter
                 ? 'border-danger bg-danger/10 text-danger hover:bg-danger/15 hover:text-danger '
-                : 'bg-card hover:border-info'
+                : 'bg-surface hover:border-info'
             }`}
           >
             <Component className="w-4 h-4" aria-hidden="true" />
@@ -122,7 +122,7 @@ export function LibraryHeader({
               <Badge
                 variant="destructive"
                 aria-hidden="true"
-                className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full font-mono text-[10px] font-semibold leading-none tabular-nums bg-[#C83E3B] text-white"
+                className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-xs font-semibold leading-none tabular-nums bg-[#C83E3B] text-white"
               >
                 {selectedComponents.length}
               </Badge>
@@ -131,17 +131,17 @@ export function LibraryHeader({
           <Popover
             placement="bottom end"
             offset={8}
-            className="z-50 w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl p-4 outline-none"
+            className="z-50 w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-outline-subtle bg-surface text-on-surface shadow-xl p-4 outline-none"
           >
             <Dialog aria-label="Filter by components" className="outline-none">
               {({ close }) => (
                 <>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div>
-                      <h2 className="font-display text-sm font-bold text-popover-foreground">
+                      <h2 className="font-display text-base font-bold text-on-surface">
                         Filter by components
                       </h2>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-on-surface-subtle">
                         Combine multiple parts to narrow kanji across all levels
                       </p>
                     </div>
@@ -150,7 +150,7 @@ export function LibraryHeader({
                       size="icon-sm"
                       onPress={close}
                       aria-label="Close component picker"
-                      className="text-muted-foreground"
+                      className="text-on-surface-subtle"
                     >
                       <X className="w-4 h-4" />
                     </Button>

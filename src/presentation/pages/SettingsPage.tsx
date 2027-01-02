@@ -127,11 +127,11 @@ export function SettingsPage() {
 
   return (
     <div className="w-full space-y-6">
-      <header className="border-b border-border pb-5 space-y-1.5">
+      <header className="border-b border-outline-subtle pb-5 space-y-1.5">
         <h1 className="font-display text-3xl font-bold tracking-tight">
           Settings
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base text-on-surface-subtle">
           Manage your profile, daily study target, appearance theme, and portable JSON backups.
         </p>
       </header>
@@ -223,7 +223,7 @@ export function SettingsPage() {
             <Field>
               <div className="flex items-center justify-between gap-2 max-w-md">
                 <FieldTitle>Daily Kanji Review Target</FieldTitle>
-                <span className="font-mono text-xs tabular-nums font-medium text-muted-foreground">
+                <span className="font-mono text-sm tabular-nums font-medium text-on-surface-subtle">
                   {user.dailyReviewTarget} / day
                 </span>
               </div>
@@ -265,7 +265,7 @@ export function SettingsPage() {
                     className="font-mono tabular-nums"
                   />
                   <InputGroupAddon align="inline-end">
-                    <InputGroupText className="text-xs">/day</InputGroupText>
+                    <InputGroupText className="text-sm">/day</InputGroupText>
                   </InputGroupAddon>
                 </InputGroup>
               </div>
@@ -288,7 +288,7 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-2.5">
-            <span className="block text-sm font-medium">Theme</span>
+            <span className="block text-base font-medium">Theme</span>
             <div className="grid grid-cols-2 gap-3 max-w-sm">
               <Button
                 type="button"
@@ -318,7 +318,7 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="pt-5 border-t border-border">
+          <div className="pt-5 border-t border-outline-subtle">
             <Switch
               isSelected={user.soundEnabled ?? true}
               onChange={(checked) => {
@@ -330,20 +330,20 @@ export function SettingsPage() {
               <div className="flex items-start gap-3 min-w-0">
                 {(user.soundEnabled ?? true) ? (
                   <Volume2
-                    className="size-4 mt-0.5 shrink-0 text-foreground"
+                    className="size-4 mt-0.5 shrink-0 text-on-surface"
                     aria-hidden="true"
                   />
                 ) : (
                   <VolumeX
-                    className="size-4 mt-0.5 shrink-0 text-muted-foreground"
+                    className="size-4 mt-0.5 shrink-0 text-on-surface-subtle"
                     aria-hidden="true"
                   />
                 )}
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-foreground">
+                  <div className="text-base font-medium text-on-surface">
                     Quiz Sound Effects
                   </div>
-                  <div className="text-xs font-normal text-muted-foreground mt-0.5">
+                  <div className="text-sm font-normal text-on-surface-subtle mt-0.5">
                     {(user.soundEnabled ?? true)
                       ? 'Play audio cues during quizzes and reviews.'
                       : 'Muted during quizzes and reviews.'}
@@ -404,7 +404,7 @@ export function SettingsPage() {
             <h2 className="font-display text-xl font-bold leading-none">
               Attribution
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-on-surface-subtle">
               View open-source datasets, fonts, and libraries used in Kanji Go.
             </p>
           </div>
@@ -419,9 +419,9 @@ export function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-destructive/40">
+      <Card className="border-danger/40">
         <CardHeader>
-          <CardTitle className="font-display text-xl font-bold text-destructive">
+          <CardTitle className="font-display text-xl font-bold text-danger">
             Reset Progress
           </CardTitle>
           <CardDescription>
@@ -454,7 +454,7 @@ export function SettingsPage() {
               type="button"
               variant="outline"
               onPress={() => setConfirmingReset(true)}
-              className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive data-hovered:bg-destructive/10 data-hovered:text-destructive"
+              className="border-danger/50 text-danger hover:bg-danger/10 hover:text-danger data-hovered:bg-danger/10 data-hovered:text-danger"
             >
               <Trash2 className="size-4" aria-hidden="true" />
               <span>Reset All Data</span>

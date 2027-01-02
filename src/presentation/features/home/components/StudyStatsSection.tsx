@@ -16,7 +16,7 @@ import { formatFinishEstimateDate } from '@/presentation/utils/studyFormatters';
 
 function getIntensityClass(activityScore: number): string {
   if (activityScore <= 0) {
-    return 'bg-muted hover:bg-muted/80 data-hovered:bg-muted/80';
+    return 'bg-surface-high hover:bg-surface-high/80 data-hovered:bg-surface-high/80';
   }
   if (activityScore <= 4) {
     return 'bg-[#A92F25]/30 hover:bg-[#A92F25]/40 data-hovered:bg-[#A92F25]/40';
@@ -24,7 +24,7 @@ function getIntensityClass(activityScore: number): string {
   if (activityScore <= 9) {
     return 'bg-[#A92F25]/65 hover:bg-[#A92F25]/75 data-hovered:bg-[#A92F25]/75';
   }
-  return 'bg-danger-solid hover:bg-danger-solid/90 data-hovered:bg-danger-solid/90';
+  return 'bg-danger hover:bg-danger/90 data-hovered:bg-danger/90';
 }
 
 interface StudyStatsSectionProps {
@@ -61,14 +61,16 @@ export function StudyStatsSection({
     levelBreakdown,
     estimate,
     goalType,
+    dailyTarget,
   } = statsQuery.data;
 
   const selectedDayLog = heatmapDays.find(
     (d) => d.dateKey === selectedDateKey
   ) ?? {
     dateKey: selectedDateKey,
-    reviewedCount: 0,
-    learnedCount: 0,
+    reviewCount: 0,
+    quizCount: 0,
+    totalActivity: 0,
   };
 
   return (
@@ -88,9 +90,9 @@ export function StudyStatsSection({
         >
           <span>{mobileExpanded ? 'Hide stats' : 'Show more stats'}</span>
           {mobileExpanded ? (
-            <ChevronUp className="size-4 text-muted-foreground" aria-hidden="true" />
+            <ChevronUp className="size-4 text-on-surface-subtle" aria-hidden="true" />
           ) : (
-            <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+            <ChevronDown className="size-4 text-on-surface-subtle" aria-hidden="true" />
           )}
         </Button>
       </div>
@@ -108,13 +110,13 @@ export function StudyStatsSection({
                 <h2 className="font-display text-xl font-bold">
                   5-Week Activity
                 </h2>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-on-surface-subtle">
                   {activeDaysTotal} active {activeDaysTotal === 1 ? 'day' : 'days'} logged · Tap a day to inspect
                 </p>
               </div>
-              <div className="font-mono text-xs tabular-nums text-muted-foreground">
-                {selectedDayLog.dateKey} · {selectedDayLog.reviewedCount} rev ·{' '}
-                {selectedDayLog.learnedCount} new
+              <div className="font-mono text-sm tabular-nums text-on-surface-subtle">
+                {selectedDayLog.dateKey} · {selectedDayLog.reviewCount} rev ·{' '}
+                {selectedDayLog.quizCount} quiz
               </div>
             </div>
 
@@ -133,31 +135,31 @@ export function StudyStatsSection({
                       variant="ghost"
                       size="icon-sm"
                       onPress={() => setSelectedDateKey(cell.dateKey)}
-                      aria-label={`${cell.dateKey}: ${cell.reviewedCount} reviews, ${cell.learnedCount} learned`}
+                      aria-label={`${cell.dateKey}: ${cell.reviewCount} reviews, ${cell.quizCount} quiz answers`}
                       className={`w-6 h-6 sm:w-7 sm:h-7 p-0 rounded-[4px] ${getIntensityClass(
                         cell.totalActivity
-                      )} ${isSelected ? 'ring-2 ring-foreground' : ''}`}
+                      )} ${isSelected ? 'ring-2 ring-on-surface' : ''}`}
                     />
                   );
                 })}
               </div>
             </ScrollArea>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
-              <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-subtle">
+              <div className="inline-flex items-center gap-2 text-sm text-on-surface-subtle">
                 <TrendingUp
                   className="size-3.5 text-info"
                   aria-hidden="true"
                 />
                 <span>Total reviews:</span>
-                <span className="font-mono font-semibold tabular-nums text-foreground">
+                <span className="font-mono font-semibold tabular-nums text-on-surface">
                   {totalReviews}
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-1.5 text-xs text-on-surface-subtle">
                 <span>Less</span>
-                <span className="w-3 h-3 rounded-xs bg-muted" />
+                <span className="w-3 h-3 rounded-xs bg-surface-high" />
                 <span className="w-3 h-3 rounded-xs bg-[#A92F25]/30" />
                 <span className="w-3 h-3 rounded-xs bg-[#A92F25]/65" />
                 <span className="w-3 h-3 rounded-xs bg-[#A92F25]" />
@@ -177,13 +179,13 @@ export function StudyStatsSection({
               <div className="space-y-3.5">
                 {levelBreakdown.map((item) => (
                   <div key={item.level} className="space-y-1.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-base">
                       <span className="font-semibold">JLPT {item.level}</span>
-                      <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                      <span className="font-mono text-sm tabular-nums text-on-surface-subtle">
                         {item.mastered}/{item.total} mastered ({item.pct}%)
                       </span>
                     </div>
-                    <div className="h-2.5 w-full bg-muted rounded-full overflow-hidden flex">
+                    <div className="h-2.5 w-full bg-surface-high rounded-full overflow-hidden flex">
                       <div
                         className="h-full bg-success"
                         style={{ width: `${(item.mastered / item.total) * 100}%` }}
@@ -198,9 +200,9 @@ export function StudyStatsSection({
               </div>
             </div>
 
-            <div className="pt-4 border-t border-border flex items-start justify-between gap-3">
+            <div className="pt-4 border-t border-outline-subtle flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <div className="text-xs font-medium text-muted-foreground">
+                <div className="text-sm font-medium text-on-surface-subtle">
                   Estimated Finish Date ({GOAL_LABELS[goalType]})
                 </div>
 
@@ -209,7 +211,7 @@ export function StudyStatsSection({
                     <div className="font-mono text-lg font-semibold tabular-nums text-success">
                       Completed
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-on-surface-subtle">
                       All {totalInGoal} kanji in your goal mastered
                     </p>
                   </>
@@ -217,10 +219,10 @@ export function StudyStatsSection({
 
                 {estimate.status === 'insufficient-data' && (
                   <>
-                    <div className="text-sm font-semibold">
+                    <div className="text-base font-semibold">
                       Keep studying to see an estimate
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-on-surface-subtle">
                       {estimate.activeDays} / {estimate.minActiveDays} active days recorded ·{' '}
                       {estimate.remaining} kanji remaining
                     </p>
@@ -232,9 +234,9 @@ export function StudyStatsSection({
                     <div className="font-mono text-lg font-semibold tabular-nums">
                       {formatFinishEstimateDate(estimate.targetDateKey)}
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-on-surface-subtle">
                       {estimate.remaining} remaining · ~{estimate.daysLeft}{' '}
-                      {estimate.daysLeft === 1 ? 'day' : 'days'} at your pace
+                      {estimate.daysLeft === 1 ? 'day' : 'days'} at {dailyTarget}/day
                     </p>
                   </>
                 )}

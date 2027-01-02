@@ -37,7 +37,7 @@ function FieldLegend({
       className={cn(
         'mb-3 font-medium',
         'data-[variant=legend]:text-base',
-        'data-[variant=label]:text-sm',
+        'data-[variant=label]:text-base',
         className
       )}
       {...props}
@@ -59,7 +59,7 @@ function FieldGroup({ className, ...props }: ComponentProps<'div'>) {
 }
 
 const fieldVariants = cva(
-  'group/field flex w-full gap-2 data-[invalid=true]:text-destructive data-invalid:text-destructive',
+  'group/field flex w-full gap-2 data-[invalid=true]:text-danger data-invalid:text-danger',
   {
     variants: {
       orientation: {
@@ -116,9 +116,9 @@ function FieldLabel({ className, ...props }: AriaLabelProps) {
     <AriaLabel
       data-slot="field-label"
       className={cn(
-        'flex w-fit items-center gap-2 text-sm leading-none font-medium select-none',
+        'flex w-fit items-center gap-2 text-base leading-none font-medium select-none',
         'group-data-[disabled=true]/field:pointer-events-none group-data-[disabled=true]/field:opacity-50',
-        'group-data-[invalid=true]/field:text-destructive',
+        'group-data-[invalid=true]/field:text-danger',
         className
       )}
       {...props}
@@ -131,7 +131,7 @@ function FieldTitle({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="field-label"
       className={cn(
-        'flex w-fit items-center gap-2 text-sm leading-snug font-medium group-data-[disabled=true]/field:opacity-50',
+        'flex w-fit items-center gap-2 text-base leading-snug font-medium group-data-[disabled=true]/field:opacity-50',
         className
       )}
       {...props}
@@ -150,7 +150,7 @@ function FieldDescription({
       slot={slot}
       elementType="p"
       className={cn(
-        'text-muted-foreground text-sm leading-normal font-normal',
+        'text-on-surface-subtle text-base leading-normal font-normal',
         '[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4',
         className
       )}
@@ -171,18 +171,18 @@ function FieldSeparator({
       data-slot="field-separator"
       data-content={!!children}
       className={cn(
-        'relative -my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2',
+        'relative -my-2 h-5 text-base group-data-[variant=outline]/field-group:-mb-2',
         className
       )}
       {...props}
     >
       <div
         aria-hidden="true"
-        className="bg-border absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
+        className="bg-outline-subtle absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
       />
       {children && (
         <span
-          className="bg-background text-muted-foreground relative mx-auto block w-fit px-2"
+          className="bg-surface-low text-on-surface-subtle relative mx-auto block w-fit px-2"
           data-slot="field-separator-content"
         >
           {children}
@@ -226,7 +226,7 @@ function FieldError({
         role="alert"
         data-slot="field-error"
         className={cn(
-          'text-destructive text-sm font-normal',
+          'text-danger text-base font-normal',
           typeof className === 'string' ? className : undefined
         )}
       >
@@ -243,7 +243,7 @@ function FieldError({
         role="alert"
         data-slot="field-error"
         className={cn(
-          'text-destructive text-sm font-normal',
+          'text-danger text-base font-normal',
           typeof className === 'string' ? className : undefined
         )}
       >
@@ -256,7 +256,7 @@ function FieldError({
     <AriaFieldError
       data-slot="field-error"
       className={composeRenderProps(className, (className) =>
-        cn('text-destructive text-sm font-normal', className)
+        cn('text-danger text-base font-normal', className)
       )}
       {...props}
     >

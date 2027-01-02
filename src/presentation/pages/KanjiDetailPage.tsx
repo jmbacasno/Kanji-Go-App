@@ -8,7 +8,6 @@ import {
   BookOpen,
   CheckCircle2,
   CircleDashed,
-  FileText,
   PenLine,
 } from 'lucide-react';
 import { toLocalDateKey } from '@/shared/utils/date';
@@ -27,11 +26,9 @@ import { StatusIndicator } from '@/presentation/components/StatusIndicator';
 import {
   Badge,
   Button,
-  buttonVariants,
   Card,
   CardContent,
 } from '@/presentation/components/ui/primitives';
-import { cn } from '@/presentation/utils/cn';
 import { queryKeys } from '@/presentation/hooks/queryKeys';
 import {
   useKanjiListQuery,
@@ -104,13 +101,13 @@ export function KanjiDetailPage() {
     return (
       <Card className="py-8">
         <CardContent className="space-y-4">
-          <h1 className="font-display text-2xl font-bold text-card-foreground">
+          <h1 className="font-display text-2xl font-bold text-on-surface">
             Kanji not found
           </h1>
           <Button
             variant="ghost"
             onPress={handleBack}
-            className="h-auto px-0 text-sm font-medium text-info hover:bg-transparent hover:underline"
+            className="h-auto px-0 text-base font-medium text-info hover:bg-transparent hover:underline"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>{backLabel}</span>
@@ -125,10 +122,10 @@ export function KanjiDetailPage() {
   const nextKanji = kanjiList[(index + 1) % kanjiList.length];
   const record = getProgressRecord(kanji.character);
 
-  const nextReviewLabel = !record.inStudyList
+  const nextReviewLabel = !record.isInStudyList
     ? 'Not queued'
-    : record.nextReviewAt
-      ? formatReviewDateLabel(toLocalDateKey(record.nextReviewAt)) ??
+    : record.fsrsCard?.dueAt
+      ? formatReviewDateLabel(toLocalDateKey(record.fsrsCard.dueAt)) ??
         'Not scheduled'
       : 'Today';
 
@@ -137,7 +134,7 @@ export function KanjiDetailPage() {
       <KanjiPracticePanel
         key={`practice-${kanji.character}`}
         kanji={kanji}
-        currentStatus={record.status}
+        currentStatus={record.masteryStatus}
         onSetStatus={async (status) => {
           await setStatus({ character: kanji.character, status });
         }}
@@ -162,14 +159,14 @@ export function KanjiDetailPage() {
         <Button
           variant="ghost"
           onPress={handleBack}
-          className="h-auto px-0 text-sm font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+          className="h-auto px-0 text-base font-medium text-on-surface-subtle hover:bg-transparent hover:text-on-surface"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>{backLabel}</span>
         </Button>
 
         <div className="flex items-center gap-2">
-          <StatusIndicator status={record.status} />
+          <StatusIndicator status={record.masteryStatus} />
           <div className="flex items-center gap-1 ml-2">
             <Button
               variant="outline"
@@ -203,8 +200,7 @@ export function KanjiDetailPage() {
         </div>
       </div>
 
-      <Card className="py-6 sm:py-8">
-        <CardContent className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 flex flex-col items-center gap-4">
             <KanjiStrokePlayer
               key={kanji.character}
@@ -219,14 +215,14 @@ export function KanjiDetailPage() {
                   onPress={() => {
                     void toggleStudyList(kanji.character);
                   }}
-                  aria-pressed={record.inStudyList}
-                  className={`w-full h-11 px-4 text-xs font-medium whitespace-nowrap shrink-0 ${
-                    record.inStudyList
+                  aria-pressed={record.isInStudyList}
+                  className={`w-full h-11 px-4 text-sm font-medium whitespace-nowrap shrink-0 ${
+                    record.isInStudyList
                       ? 'border-info bg-info/10 text-info hover:bg-info/15 hover:text-info '
-                      : 'bg-muted/40'
+                      : 'bg-surface-high/40'
                   }`}
                 >
-                  {record.inStudyList ? (
+                  {record.isInStudyList ? (
                     <>
                       <BookmarkCheck className="w-4 h-4" aria-hidden="true" />
                       <span>In Study List</span>
@@ -241,29 +237,17 @@ export function KanjiDetailPage() {
 
                 <Button
                   onPress={() => setIsPracticing(true)}
-                  className="w-full h-11 px-4 text-xs font-semibold whitespace-nowrap shrink-0"
+                  className="w-full h-11 px-4 text-sm font-semibold whitespace-nowrap shrink-0"
                 >
                   <PenLine className="w-4 h-4" aria-hidden="true" />
                   <span>
                     {record.lastPracticedAt ? 'Practice Again' : 'Practice Now'}
                   </span>
                 </Button>
-
-                <Link
-                  to={`/kanji/${encodeURIComponent(kanji.character)}/practice-sheet`}
-                  state={location.state}
-                  className={cn(
-                    buttonVariants({ variant: 'outline' }),
-                    'w-full h-11 px-4 text-xs font-medium whitespace-nowrap shrink-0'
-                  )}
-                >
-                  <FileText className="w-4 h-4" aria-hidden="true" />
-                  <span>Practice Sheet PDF</span>
-                </Link>
               </div>
 
-                <div className="pt-2 space-y-2 border-t border-border">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <div className="pt-2 space-y-2 border-t border-outline-subtle">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-on-surface-subtle">
                     <span className="font-medium">Mastery</span>
                     <span className="font-mono tabular-nums">
                       Next review: {nextReviewLabel}
@@ -272,13 +256,13 @@ export function KanjiDetailPage() {
 
                   <div className="grid grid-cols-3 gap-1.5">
                     {STATUS_ACTIONS.map(({ status, label, Icon }) => {
-                      const active = record.status === status;
+                      const active = record.masteryStatus === status;
                       const activeStyle =
                         status === 'mastered'
                           ? 'border-success bg-success/10 text-success hover:bg-success/15 hover:text-success '
                           : status === 'learning'
                             ? 'border-info bg-info/10 text-info hover:bg-info/15 hover:text-info '
-                            : 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground';
+                            : 'border-primary bg-primary text-on-primary hover:bg-primary/90 hover:text-on-primary';
 
                       return (
                         <Button
@@ -288,10 +272,10 @@ export function KanjiDetailPage() {
                           onPress={() => {
                             void setStatus({ character: kanji.character, status });
                           }}
-                          className={`h-10 px-2 text-xs font-medium whitespace-nowrap shrink-0 ${
+                          className={`h-10 px-2 text-sm font-medium whitespace-nowrap shrink-0 ${
                             active
                               ? activeStyle
-                              : 'text-muted-foreground hover:text-foreground'
+                              : 'text-on-surface-subtle hover:text-on-surface'
                           }`}
                         >
                           <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -306,33 +290,33 @@ export function KanjiDetailPage() {
 
             <div className="lg:col-span-7 flex flex-col justify-between gap-6">
               <div className="space-y-5">
-                <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-card-foreground">
-                  {kanji.character} — {kanji.meanings.join(', ')}
+                <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-on-surface">
+                  {kanji.meanings.join(', ')}
                 </h1>
 
-                <div className="divide-y divide-border/70 border-y border-border">
+                <div className="divide-y divide-outline-subtle/70 border-y border-outline-subtle">
                   <div className="py-3">
-                    <div className="text-xs font-medium text-muted-foreground">
+                    <div className="text-sm font-medium text-on-surface-subtle">
                       On&apos;yomi (Sino-Japanese)
                     </div>
-                    <div className="mt-1 font-display text-lg font-semibold text-card-foreground">
+                    <div className="mt-1 font-display text-lg font-semibold text-on-surface">
                       {kanji.onyomi.join('、') || '—'}
                     </div>
                   </div>
                   <div className="py-3">
-                    <div className="text-xs font-medium text-muted-foreground">
+                    <div className="text-sm font-medium text-on-surface-subtle">
                       Kun&apos;yomi (Native Japanese)
                     </div>
-                    <div className="mt-1 font-display text-lg font-semibold text-card-foreground">
+                    <div className="mt-1 font-display text-lg font-semibold text-on-surface">
                       {kanji.kunyomi.join('、') || '—'}
                     </div>
                   </div>
                   {kanji.nanori.length > 0 && (
                     <div className="py-3">
-                      <div className="text-xs font-medium text-muted-foreground">
+                      <div className="text-sm font-medium text-on-surface-subtle">
                         Nanori (Name Readings)
                       </div>
-                      <div className="mt-1 font-display text-base font-medium text-card-foreground">
+                      <div className="mt-1 font-display text-base font-medium text-on-surface">
                         {kanji.nanori.join('、')}
                       </div>
                     </div>
@@ -357,7 +341,7 @@ export function KanjiDetailPage() {
 
                 {kanjiComponents.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-xs font-medium text-muted-foreground">
+                    <div className="text-sm font-medium text-on-surface-subtle">
                       Components
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -372,18 +356,18 @@ export function KanjiDetailPage() {
                                 ? `${comp.display} — ${comp.meanings.join(', ')}`
                                 : comp.display
                             }
-                            className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-border bg-muted/40 text-sm hover:border-info transition-colors"
+                            className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border border-outline-subtle bg-surface-high/40 text-base hover:border-info transition-colors"
                           >
                             <span className="font-display font-bold leading-none">
                               {comp.display}
                             </span>
                             {position && (
-                              <span className="font-mono text-[10px] text-muted-foreground">
+                              <span className="font-mono text-xs text-on-surface-subtle">
                                 {position}
                               </span>
                             )}
                             {comp.meanings[0] && (
-                              <span className="text-xs text-muted-foreground">
+                              <span className="text-sm text-on-surface-subtle">
                                 {comp.meanings[0]}
                               </span>
                             )}
@@ -395,23 +379,23 @@ export function KanjiDetailPage() {
                 )}
 
                 <div>
-                  <h2 className="text-xs font-medium text-muted-foreground mb-2">
+                  <h2 className="text-sm font-medium text-on-surface-subtle mb-2">
                     Vocabulary Words
                   </h2>
                   {kanji.words.length > 0 ? (
-                    <div className="divide-y divide-border border border-border rounded-xl overflow-hidden">
+                    <ul className="space-y-3.5">
                       {kanji.words.map((entry) => {
                         const posGroups = getPartOfSpeechGroups(entry.partOfSpeech);
                         return (
-                          <div
+                          <li
                             key={entry.word}
-                            className="flex flex-col gap-1 px-4 py-3 bg-card"
+                            className="flex flex-col gap-1"
                           >
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                              <span className="font-display text-lg font-bold leading-snug shrink-0">
+                              <span className="text-xl leading-snug shrink-0">
                                 {entry.word}
                               </span>
-                              <span className="text-xs text-muted-foreground">
+                              <span className="text-base text-on-surface-subtle">
                                 {entry.reading}
                               </span>
                               {entry.jlptLevel && (
@@ -426,28 +410,28 @@ export function KanjiDetailPage() {
                                 />
                               ))}
                             </div>
-                            <span className="text-sm text-card-foreground">
+                            <span className="text-base text-on-surface">
                               {entry.meanings.join(', ')}
                             </span>
-                          </div>
+                          </li>
                         );
                       })}
-                    </div>
+                    </ul>
                   ) : (
-                    <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+                    <p className="text-sm text-on-surface-subtle">
                       No linked vocabulary words for this kanji.
-                    </div>
+                    </p>
                   )}
                 </div>
               </div>
 
               {quizHistory && quizHistory.totalAnswered > 0 && (
-                <div className="pt-4 border-t border-border space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-muted-foreground">
+                <div className="pt-4 border-t border-outline-subtle space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="font-medium text-on-surface-subtle">
                       Quiz History
                     </span>
-                    <span className="font-mono tabular-nums text-muted-foreground">
+                    <span className="font-mono tabular-nums text-on-surface-subtle">
                       <span
                         className={`font-semibold ${
                           quizHistory.accuracyPct >= 80
@@ -462,7 +446,7 @@ export function KanjiDetailPage() {
                       ({quizHistory.totalCorrect}/{quizHistory.totalAnswered})
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-on-surface-subtle">
                     {quizHistory.byType.map((item) => (
                       <span key={item.type} className="font-mono tabular-nums">
                         <span className="font-body">
@@ -475,8 +459,7 @@ export function KanjiDetailPage() {
                 </div>
               )}
             </div>
-        </CardContent>
-      </Card>
+      </div>
     </div>
   );
 }

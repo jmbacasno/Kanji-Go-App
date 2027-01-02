@@ -160,7 +160,7 @@ export function KanjiListPage() {
         ? groupKanjiEntries(
             filteredKanji,
             libraryView.groupBy,
-            (character) => getProgressRecord(character).status
+            (character) => getProgressRecord(character).masteryStatus
           )
         : [],
     [filteredKanji, libraryView.groupBy, isGrouped, getProgressRecord]
@@ -340,7 +340,7 @@ export function KanjiListPage() {
       {isInitialLoading ? (
         <Card className="py-10">
           <CardContent className="text-center">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-on-surface-subtle">
               Loading kanji library...
             </p>
           </CardContent>
@@ -348,12 +348,12 @@ export function KanjiListPage() {
       ) : filteredKanji.length === 0 ? (
         <Card className="py-10">
           <CardContent className="text-center space-y-4">
-            <p className="text-sm font-medium text-card-foreground">
+            <p className="text-base font-medium text-on-surface">
               No kanji match your search or filters.
             </p>
             <Button
               onPress={handleClearFilters}
-              className="min-h-[44px] px-5 bg-[#C83E3B] hover:bg-[#AE322F] text-white text-xs font-medium"
+              className="min-h-[44px] px-5 bg-[#C83E3B] hover:bg-[#AE322F] text-white text-sm font-medium"
             >
               Clear filters
             </Button>
@@ -413,7 +413,7 @@ export function KanjiListPage() {
                     <KanjiTile
                       key={kanji.character}
                       kanji={kanji}
-                      status={getProgressRecord(kanji.character).status}
+                      status={getProgressRecord(kanji.character).masteryStatus}
                       tileHeight={tileHeight}
                       multiSelectMode={selection.multiSelectMode}
                       isSelected={selection.selectedCharacters.has(

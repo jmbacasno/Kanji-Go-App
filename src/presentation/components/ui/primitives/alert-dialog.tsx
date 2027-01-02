@@ -59,7 +59,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-alert-dialog-content=""
         className={cn(
-          'bg-popover text-popover-foreground border border-border w-full max-w-[calc(100%-2rem)] sm:max-w-lg rounded-xl p-6 shadow-xl outline-none',
+          'bg-surface text-on-surface border border-outline-subtle w-full max-w-[calc(100%-2rem)] sm:max-w-lg rounded-xl p-6 shadow-xl outline-none',
           contentClassName
         )}
       >
@@ -104,7 +104,7 @@ function AlertDialogTitle({ className, ...props }: AriaHeadingProps) {
       slot="title"
       data-slot="alert-dialog-title"
       className={cn(
-        'text-foreground text-lg font-semibold leading-none',
+        'text-on-surface text-xl font-semibold leading-none',
         className
       )}
       {...props}
@@ -116,7 +116,7 @@ function AlertDialogDescription({ className, ...props }: ComponentProps<'p'>) {
   return (
     <p
       data-slot="alert-dialog-description"
-      className={cn('text-muted-foreground text-sm', className)}
+      className={cn('text-on-surface-subtle text-base', className)}
       {...props}
     />
   );

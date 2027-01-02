@@ -1,22 +1,18 @@
 import type { StrokeProvider } from '@/application/ports/providers/StrokeProvider';
 import type { KanjiStrokeData } from '@/domain/entities/stroke';
-import { kanjiVgCdnClient } from '@/infrastructure/external/KanjiVgCdnClient';
+import { hexCodeToCharacter } from '@/shared/utils/unicode';
 
 const BUNDLED_STROKES_URL = '/data/kanji-strokes.json';
 
 /**
- * Lazily loads the bundled `kanji-strokes.json` once into memory for instant,
- * offline-capable stroke lookups across the kanji deck, and falls back to
- * KanjiVG CDN for characters outside the bundle (e.g. rare Scanner kanji).
+ * Lazily loads the bundled `kanji-strokes.json` (keyed by kanji character) once
+ * into memory for instant, offline-capable lookups across the kanji deck.
  */
 export class BundledKanjiStrokeProvider implements StrokeProvider {
   private bundlePromise: Promise<Record<string, KanjiStrokeData> | null> | null =
     null;
 
-  constructor(
-    private readonly fallbackProvider: StrokeProvider = kanjiVgCdnClient,
-    private readonly bundleUrl: string = BUNDLED_STROKES_URL
-  ) {}
+  constructor(private readonly bundleUrl: string = BUNDLED_STROKES_URL) {}
 
   private loadBundle(): Promise<Record<string, KanjiStrokeData> | null> {
     if (!this.bundlePromise) {
@@ -31,12 +27,18 @@ export class BundledKanjiStrokeProvider implements StrokeProvider {
   }
 
   async fetchStrokeData(code: string): Promise<KanjiStrokeData | null> {
+    const character = hexCodeToCharacter(code);
+    if (!character) return null;
     const bundle = await this.loadBundle();
-    const bundled = bundle?.[code];
+    const bundled = bundle?.[character];
     if (bundled && bundled.paths.length > 0) {
       return bundled;
     }
-    return this.fallbackProvider.fetchStrokeData(code);
+    return null;
+  }
+
+  async getStrokeDataMap(): Promise<Record<string, KanjiStrokeData> | null> {
+    return this.loadBundle();
   }
 }
 

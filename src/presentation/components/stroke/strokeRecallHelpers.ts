@@ -12,21 +12,12 @@ export function hashSeed(input: string): number {
 
 export function selectMissingComponentGroup(
   groups: readonly KanjiStrokeGroup[] | undefined,
-  totalStrokes: number,
+  validIndices: readonly number[],
   seedKey: string
 ): KanjiStrokeGroup | null {
-  if (!groups || groups.length < 2 || totalStrokes < 3) {
-    return null;
-  }
+  if (!groups || validIndices.length === 0) return null;
 
-  const valid = groups.filter(
-    (g) =>
-      g.strokeIndices.length >= 1 &&
-      g.strokeIndices.length < totalStrokes &&
-      totalStrokes - g.strokeIndices.length >= 1
-  );
-  if (valid.length === 0) return null;
-
+  const valid = validIndices.map((idx) => groups[idx]);
   const multiStroke = valid.filter((g) => g.strokeIndices.length >= 2);
   const candidates = multiStroke.length > 0 ? multiStroke : valid;
   return candidates[hashSeed(seedKey) % candidates.length];

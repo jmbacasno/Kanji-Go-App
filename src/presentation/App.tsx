@@ -13,10 +13,8 @@ import { writeThemeHint } from '@/presentation/utils/themeHint';
 import { HomePage } from '@/presentation/pages/HomePage';
 import { KanjiDetailPage } from '@/presentation/pages/KanjiDetailPage';
 import { KanjiListPage } from '@/presentation/pages/KanjiListPage';
-import { KanjiPracticeSheetPage } from '@/presentation/pages/KanjiPracticeSheetPage';
 import { OnboardingPage } from '@/presentation/pages/OnboardingPage';
 import { QuizPage } from '@/presentation/pages/QuizPage';
-import { ResourcesPage } from '@/presentation/pages/ResourcesPage';
 import { ReviewPage } from '@/presentation/pages/ReviewPage';
 import { ScannerPage } from '@/presentation/pages/ScannerPage';
 import { SettingsPage } from '@/presentation/pages/SettingsPage';
@@ -27,7 +25,7 @@ function RootRoute() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted-foreground">
+      <div className="min-h-screen bg-surface-low flex items-center justify-center text-base text-on-surface-subtle">
         Loading Kanji Go...
       </div>
     );
@@ -49,7 +47,7 @@ function OnboardingRoute() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen bg-[#F7F3EA] text-[#5E5951] flex items-center justify-center text-sm">
+      <div className="min-h-screen bg-[#F7F3EA] text-[#5E5951] flex items-center justify-center text-base">
         Loading Kanji Go...
       </div>
     );
@@ -95,10 +93,6 @@ const router = createBrowserRouter([
         ),
       },
       {
-        path: '/kanji/:character/practice-sheet',
-        element: <KanjiPracticeSheetPage />,
-      },
-      {
         path: '/review',
         element: (
           <AppShell>
@@ -119,14 +113,6 @@ const router = createBrowserRouter([
         element: (
           <AppShell>
             <ScannerPage />
-          </AppShell>
-        ),
-      },
-      {
-        path: '/resources',
-        element: (
-          <AppShell>
-            <ResourcesPage />
           </AppShell>
         ),
       },

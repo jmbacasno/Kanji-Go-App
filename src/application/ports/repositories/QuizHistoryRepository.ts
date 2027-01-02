@@ -1,8 +1,8 @@
-import type { QuizHistoryRecord } from '@/domain/entities/quiz';
+import type { QuizLog } from '@/domain/entities/quiz';
 
 export interface QuizHistoryRepository {
-  getAll(): Promise<QuizHistoryRecord[]>;
-  getByCharacter(character: string): Promise<QuizHistoryRecord[]>;
-  saveMany(records: readonly Omit<QuizHistoryRecord, 'id'>[]): Promise<void>;
+  getAll(): Promise<QuizLog[]>;
+  getByCharacter(character: string): Promise<QuizLog[]>;
+  saveMany(records: readonly Omit<QuizLog, 'id'>[]): Promise<void>;
   clear(): Promise<void>;
 }
